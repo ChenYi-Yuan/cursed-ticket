@@ -1,12 +1,15 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
-const url = new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href;
+const live = process.env.CT_PAGES === "1";
+const url = live
+  ? "https://chenyi-yuan.github.io/cursed-ticket/"
+  : new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href;
 await Promise.all(
-  ["chrome", "msedge"].map(async (channel) => {
+  (live ? ["chrome"] : ["chrome", "msedge"]).map(async (channel) => {
     const b = await chromium.launch({ channel });
     try {
       const p = await b.newPage({
-          offline: true,
+          offline: !live,
           hasTouch: true,
           viewport: { width: 390, height: 844 },
         }),
@@ -19,7 +22,14 @@ await Promise.all(
         console.error(e);
       });
       p.setDefaultTimeout(8000);
-      await p.goto(url);
+      const response = await p.goto(url);
+      if (live) {
+        assert.equal(response.status(), 200);
+        await p
+          .getByText(/Public Preview/)
+          .first()
+          .waitFor();
+      }
       await btn("有拜有票特別場").tap();
       await sel(".ritual").waitFor();
       for (const [width, height] of [

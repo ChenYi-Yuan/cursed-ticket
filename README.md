@@ -1,6 +1,6 @@
 # 一鍵難求：拖延售票有限公司
 
-**Cursed Ticket · Cursed UI Challenge · v0.2.0 Taiwanese Chaos｜臺灣式混亂 · Competition MVP**
+**Cursed Ticket · Cursed UI Challenge · v0.2.0 Taiwanese Chaos｜臺灣式混亂 · Public Preview**
 
 有拜有保庇，有按沒保證。
 
@@ -8,13 +8,17 @@
 
 本作品為獨立製作的虛構售票互動遊戲，旨在探討人機互動、反向介面設計及操作摩擦。與任何真實售票平台均無關聯，不提供實際購票及付款服務。
 
+[首次發布驗收](docs/PUBLIC_LAUNCH_REPORT.md) · [競賽時程](docs/COMPETITION_ROADMAP.md) · [回報問題](https://github.com/ChenYi-Yuan/cursed-ticket/issues)
+
+遊戲免登入。回報問題時請勿提供私人資訊。結算回饋預設只留在本機。
+
 ## 初選交付
 
 [提案影片](artifacts/v0.2.0/TNDA-Cursed-Ticket.mp4) · [真人試玩流程](docs/PLAYTEST.md) · [匿名試玩表](docs/PLAYTEST.html) · [初選功能凍結](docs/FEATURE_FREEZE.md)
 
 ## 立即遊玩
 
-在瀏覽器開啟 [單檔離線版](dist-offline/Cursed-Ticket.html)。原始碼儲存庫不追蹤建置產物，從原始碼開始時請先依下方方式建置。
+下載 [GitHub Releases](https://github.com/ChenYi-Yuan/cursed-ticket/releases) 中預覽版本的單檔 HTML，用瀏覽器開啟。原始碼儲存庫不追蹤建置產物，從原始碼開始時請先依下方方式建置。
 
 - **開始受苦** 進入母湯售票。60 秒內追上同一張黃座位、長按發電、勾選並清空條款、抓住送出按鈕。
 - **有拜有票特別場** 依序擲筊、追座位、集香火、抓拖拖。60 秒獨立成績。選「求神拜佛」可單練擲筊。
@@ -39,7 +43,7 @@ npm run test:e2e
 
 build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v0.2.0/，逾時案例會真的等 63 秒。
 
-React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 處理條款與筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。手動 GitHub Actions 僅驗證建置，沒有部署步驟。
+React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 處理條款與筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。使用 CT_PAGES=1 可切換 play、divine、timeout 測試到公開頁面。
 
 ## 設計與限制
 

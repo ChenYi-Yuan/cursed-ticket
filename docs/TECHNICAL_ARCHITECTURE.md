@@ -32,3 +32,6 @@ tests/game.test.ts 測同步狀態。tests/play.mjs 以實裝瀏覽器及 file:/
 - Tardy Frequencies 在 audio.ts 中用五聲音階動機、電子鐘與木質短音變奏。音量由共用匯流排控制，最多 16 個活動振盪器。台語僅派送 tardy-voice 事件，沒有錄音。
 - certificate.ts 用結算資料填入 1080 × 1350 證書，事件稱號取自已完成關卡或同模式結算次數。未嵌入未發布網址。
 - tests/divine.mjs 驗證特殊場、旋轉、加持、拖曳與鍵盤。node tests/competition.mjs 另驗證試玩表、重複退出與 MP4 長寬時間。scripts/film.mjs 只在錄製用瀏覽器疊加指標、字幕和音訊分流。scripts/score.mjs 為原創影片配樂，與遊戲套件分離。
+## 公開預覽管線
+
+Vite 使用 ./ 相對資源路徑，支援 /cursed-ticket/。部署工作流以 Node 22、npm ci、單測及正式建置比對兩份 HTML，僅 main 可上傳與部署 Pages。PR 僅具 contents: read，部署作業另有 pages: write 和 id-token: write。離線檔不依賴 GitHub，僅在玩家主動開啟 Issues 時連外。

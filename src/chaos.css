@@ -812,3 +812,19 @@ details select {
     min-height: 49px;
   }
 }
+.preview {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-size: 13px;
+  min-height: 32px;
+  padding: 6px 0;
+  color: #8c1f18;
+}
+.preview:hover {
+  text-decoration: underline;
+  background: none;
+}
+.intro h3 {
+  margin-top: 6px;
+}

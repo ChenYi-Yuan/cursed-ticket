@@ -173,6 +173,9 @@ export function Home({
           <span className="tag">✦　CURSED UI CHALLENGE</span>
           <h1>一鍵難求</h1>
           <div className="english">CURSED TICKET</div>
+          <button className="preview" onClick={() => open("遊戲回饋")}>
+            v0.2.0 · Public Preview　虛構互動遊戲　／　回饋 ↗
+          </button>
           <h3>有拜有保庇，有按沒保證。</h3>
           <p>
             你有 <b>60 秒</b>，搶到一張根本不存在的票。
@@ -238,6 +241,7 @@ export function Home({
       </section>
       <footer>
         <span>{notice}</span>
+        <button onClick={() => open("遊戲回饋")}>意見回饋</button>
         <button onClick={() => open("關於拖延售票")}>關於拖延售票</button>
         {location.protocol === "file:" ? (
           <b>單檔離線版</b>
@@ -249,7 +253,7 @@ export function Home({
         <span>
           Design Against Usability.
           <br />
-          v0.2.0　臺灣式混亂
+          v0.2.0　Public Preview · 臺灣式混亂
         </span>
       </footer>
     </>
@@ -274,6 +278,24 @@ export function Lobby({
   open: (s: string) => void;
 }) {
   const [q, ask] = useState(-1);
+  if (menu === "遊戲回饋")
+    return (
+      <>
+        <b>本公司歡迎您的抱怨，但不保證會改善。</b>
+        <p>這是一款公開測試中的互動遊戲，歡迎提供實際遊玩心得與問題回報。</p>
+        <p>
+          結算後可選填本機回饋，資料只保留在你的裝置。若想讓開發者看到，請自行到
+          GitHub Issues 留言。公開留言需登入 GitHub，請勿提供個人資料。
+        </p>
+        <a
+          href="https://github.com/ChenYi-Yuan/cursed-ticket/issues"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          開啟 GitHub Issues ↗
+        </a>
+      </>
+    );
   if (menu === "選單")
     return (
       <div className="menu">

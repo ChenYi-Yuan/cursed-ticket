@@ -1,19 +1,23 @@
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const url = new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href;
+const live = process.env.CT_PAGES === "1";
+const url = live
+  ? "https://chenyi-yuan.github.io/cursed-ticket/"
+  : new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href;
 async function verify(channel) {
   const browser = await chromium.launch({ channel });
   try {
-    const p = await browser.newPage({ offline: true, hasTouch: true });
-    p.setDefaultTimeout(7000);
+    const p = await browser.newPage({ offline: !live, hasTouch: true });
+    p.setDefaultTimeout(12000);
     const errors = [];
     p.on("pageerror", (e) => {
       console.error(e);
       errors.push(e);
     });
     p.on("request", (r) => {
-      if (r.url().startsWith("http")) errors.push(r.url());
+      if (r.url().startsWith("http") && (!live || !r.url().startsWith(url)))
+        errors.push(r.url());
     });
     const sel = (s) => p.locator(s),
       btn = (name) => p.getByRole("button", { name }),
@@ -24,7 +28,14 @@ async function verify(channel) {
         await p.screenshot({ path: dir + n + ".png", fullPage: true });
     };
     const resize = (width, height) => p.setViewportSize({ width, height });
-    await p.goto(url);
+    const response = await p.goto(url);
+    if (live) {
+      assert.equal(response.status(), 200);
+      await p
+        .getByText(/Public Preview/)
+        .first()
+        .waitFor();
+    }
     assert.equal(await p.title(), "一鍵難求：拖延售票有限公司｜Cursed Ticket");
     await btn("開始受苦").waitFor();
     for (const [w, h] of [
@@ -237,4 +248,4 @@ async function verify(channel) {
     await browser.close();
   }
 }
-await Promise.all(["chrome", "msedge"].map(verify));
+await Promise.all((live ? ["chrome"] : ["chrome", "msedge"]).map(verify));

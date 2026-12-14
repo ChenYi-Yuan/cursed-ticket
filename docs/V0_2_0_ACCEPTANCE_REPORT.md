@@ -5,7 +5,7 @@
 2026/12/14，TNDA 期末提案賽創意互動賽道，Competition MVP。
 
 1. **判定**　本機工程 PASS。競賽發布 PARTIAL PASS，尚待公開授權、外網驗收與人工確認。未送件。
-2. **基準**　C:/TNDA-projects/cursed-ticket，main，b154292，工作樹乾淨，無遠端與標籤。升級前 4 組單測、release 建置、Chrome 與 Edge 既有三模式、真實逾時及 lifecycle 全通過。舊截圖留存，基準重跑寫到忽略目錄。
+2. **基準**　C:/TNDA-projects/cursed-ticket，main，2ea6243，工作樹乾淨，無遠端與標籤。升級前 4 組單測、release 建置、Chrome 與 Edge 既有三模式、真實逾時及 lifecycle 全通過。舊截圖留存，基準重跑寫到忽略目錄。
 3. **交付**　MVP、可獨立執行 HTML、網站建置、18 張截圖、證明書、試玩表、影片。影片 60.00 秒，1280 × 720，24 fps，H.264 / AAC，3,751,805 bytes。Chrome 自動操作實錄分段剪接，含字幕、遊戲聲與原創配樂，無真人旁白。用 FFmpeg 檢查畫面及音軌，Chrome 讀取片長，未人工試聽。
 4. **世界觀**　虛構企業七部門、宗旨、公告、臉色不佳的拖拖。無真實交易、帳戶、金鑰或第三方追蹤。
 5. **首頁**　直接開局、特別場、正常、練習與四張活動卡。小螢幕次要入口收合至選單。
@@ -27,7 +27,7 @@
 21. **大小**　353,767 → 378,976 bytes，增加 25,209。遊戲新增依賴 0 bytes。影片編碼工具另裝於忽略目錄，不隨遊戲打包。兩份 HTML SHA-256 均為 C2D21C2288D5F666D1D5342D1D9F8AAFB3F80501B725D5D1F4A9DEE01F26267A。
 22. **素材**　artifacts/v0.2.0/ 內 01–18、certificate.png、TNDA-Cursed-Ticket.mp4。
 23. **遊戲**　C:/TNDA-projects/cursed-ticket/dist-offline/Cursed-Ticket.html。站點 dist/，下載副本 dist/downloads/Cursed-Ticket.html。
-24. **Git**　產品凍結 98a2633，影片與實測素材 86d74b8。最終含報告提交見 git rev-parse HEAD。未推送、未建立正式 Release。
+24. **Git**　產品凍結 a4fbb94，影片與實測素材 c903cc7。最終含報告提交見 git rev-parse HEAD。未推送、未建立正式 Release。
 25. **已知限制**　手機為模擬。長期記憶體、公開網址及檔案搬移後儲存尚未確認。各段實錄有變速，非即時比賽紀錄。
 26. **未做**　直式限動版、每日挑戰、語音錄音、大型成就與跨版本規劃均延期。無正式使用者研究。
 27. **下一步**　依 PLAYTEST.md 由開發者試玩、檢視畫面、試聽、確認影片及送件規格。依 FEATURE_FREEZE.md 僅修必要問題。等待開發者授權後才進行公開驗收。
