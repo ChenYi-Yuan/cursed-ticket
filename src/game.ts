@@ -1,9 +1,16 @@
-export const modes = ["母湯售票", "正常售票", "無限輪迴"];
+export const modes = [
+  "母湯售票",
+  "正常售票",
+  "無限輪迴",
+  "有拜有票特別場",
+  "擲筊練習",
+];
 export const levels = [
   "歹勢，這位有人坐",
   "手速不夠，信仰來湊",
   "條款落落長",
   "母湯按這顆",
+  "有拜有保庇",
 ];
 export const normal = ["選擇座位", "會員驗證", "服務條款", "確認訂單"];
 export const grades = [
@@ -40,6 +47,31 @@ export function save(k: string, v: unknown) {
     return false;
   }
 }
+export const routes = [
+  [0, 1, 2, 3],
+  [0, 1, 2, 3],
+  [0, 1, 2, 3],
+  [4, 0, 1, 3],
+  [4],
+];
+export const rules = [
+  "classic-1",
+  "normal-1",
+  "practice-1",
+  "taiwan-1",
+  "divine-practice-1",
+];
+export const chaos = (ms: number, progress: number, tricks: number) =>
+  Math.round(clamp(ms / 1500 + progress * 36 + tricks * 5, 100));
+export const stages = ["一切正常", "略微母湯", "開始起肖", "系統往生"];
+export const stage = (n: number) =>
+  stages[Math.min(3, Math.floor(clamp(n, 100) / 25))];
+export const events = [
+  ["404 NOT FOUND 世界巡迴演唱會", "找得到人，找不到票。", "今日依然不開賣。"],
+  ["伺服器告別演唱會", "讓我們一起送走伺服器。", "系統往生中。"],
+  ["系統維護音樂祭", "開演日期將另行通知。", "延期至下輩子。"],
+  ["有拜有票音樂祭", "三分靠手速，七分靠神明。", "神明審核中。"],
+];
 export class Game {
   phase:
     | "HOME"
@@ -51,6 +83,40 @@ export class Game {
   paused = false;
   times: number[] = [];
   mode = 0;
+  event = 0;
+  seat = "";
+  casts = 0;
+  blessed = false;
+  travel = { mouse: 0, touch: 0 };
+  prev = new Map<number, [number, number]>();
+  track(id: number, kind: string, x: number, y: number) {
+    if (
+      this.paused ||
+      this.phase !== "PLAYING" ||
+      (kind !== "mouse" && kind !== "touch")
+    )
+      return;
+    const old = this.prev.get(id);
+    if (old) this.travel[kind] += Math.hypot(old[0] - x, old[1] - y);
+    this.prev.set(id, [x, y]);
+  }
+  get route() {
+    return routes[this.mode];
+  }
+  get step() {
+    return this.route[this.level];
+  }
+  get practice() {
+    return this.mode === 2 || this.mode === 4;
+  }
+  get chaos() {
+    return chaos(
+      this.practice ? 0 : this.elapsed,
+      this.level / this.route.length,
+      this.tricks,
+    );
+  }
+
   assist = false;
   elapsed = 0;
   last = 0;
@@ -61,7 +127,11 @@ export class Game {
   tricks = 0;
   clicks = 0;
   get name() {
-    return modes[this.mode] + (this.assist ? "・輔助" : "");
+    return (
+      modes[this.mode] +
+      (this.blessed ? "・加持" : "") +
+      (this.assist ? "・輔助" : "")
+    );
   }
   get level() {
     return this.times.length;
@@ -91,7 +161,7 @@ export class Game {
       this.phase = "PLAYING";
     }
     this.elapsed += dt;
-    if (this.mode !== 2 && this.elapsed >= 60000) {
+    if (!this.practice && this.elapsed >= 60000) {
       this.phase = "TIMEOUT";
       this.elapsed = 60000;
     }
@@ -99,6 +169,7 @@ export class Game {
   pause(t: number) {
     this.tick(t);
     if (!this.done) this.paused = true;
+    this.prev.clear();
   }
   resume(t: number) {
     this.last = t;
@@ -114,15 +185,28 @@ export class Game {
     }
     this.valid++;
     if (pass) {
+      this.prev.clear();
       this.times.push(this.elapsed - this.since);
       this.since = this.elapsed;
-      this.phase = this.level === 4 ? "SUCCESS" : "LEVEL_COMPLETE";
+      this.phase =
+        this.level === this.route.length ? "SUCCESS" : "LEVEL_COMPLETE";
       this.wait = 850;
     }
   }
   result() {
     return {
       name: this.name,
+      version: "0.2.0",
+      rulesetId:
+        rules[this.mode] +
+        (this.assist ? "-assist" : "") +
+        (this.blessed ? "-guided" : ""),
+      event: this.event,
+      seat: this.seat,
+      casts: this.casts,
+      blessed: this.blessed,
+      travel: { ...this.travel },
+      chaos: this.chaos,
       mode: this.mode,
       elapsed: this.elapsed,
       won: this.won,
@@ -136,7 +220,7 @@ export class Game {
 }
 export type Result = ReturnType<Game["result"]>;
 export function rating(r: Result) {
-  if (r.mode !== 0)
+  if (r.mode !== 0 && r.mode !== 3)
     return [r.won ? "OK" : "END", r.mode === 1 ? "正常售票" : "不限時練習"];
   if (!r.won) return ["F", "拖延售票受害者"];
   const [, g, title] = grades.find(([max]) => r.elapsed <= max)!;
@@ -155,7 +239,13 @@ export function joke(r: Result) {
 }
 export type History = Record<
   string,
-  { best?: number; count: number; last: Result }
+  {
+    best?: number;
+    count: number;
+    last: Result;
+    attempts?: number;
+    wins?: number;
+  }
 >;
 export function record(h: History, r: Result): History {
   const old = h[r.name];
@@ -163,6 +253,8 @@ export function record(h: History, r: Result): History {
     ...h,
     [r.name]: {
       last: r,
+      attempts: (old?.attempts ?? 0) + 1,
+      wins: (old?.wins ?? 0) + Number(r.won),
       best: r.won ? Math.min(old?.best ?? Infinity, r.elapsed) : old?.best,
       count: (old?.count ?? 0) + Number(r.won),
     },

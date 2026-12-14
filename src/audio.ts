@@ -30,6 +30,7 @@ class Sound {
   tone(f: number, to = f, d = 0.11, offset = 0, bgm = false) {
     const c = this.ctx;
     if (
+      this.nodes.size >= 16 ||
       !c ||
       !this.bus ||
       !(bgm ? this.opts.music : this.opts.sfx) ||
@@ -58,14 +59,21 @@ class Sound {
     n.start(t);
     n.stop(t + d + 0.01);
   }
-  beat(left: number) {
+  wood() {
+    this.tone(580, 210, 0.078);
+    this.tone(265, 110, 0.11, 0.022);
+  }
+  beat(left: number, chaos = 0) {
     const c = this.ctx;
     if (!c || c.currentTime < this.next) return;
     const i = this.step++ % 16;
-    const note = [0, 7, 12, 3, 10, 7, 3, 7, 0, 5, 12, 15, 10, 5, 3, -2][i];
+    const note = [0, 7, 9, 12, 14, 12, 7, 4, 2, 4, 7, 9, 16, 14, 9, 7][i];
     this.tone(147 * 2 ** (note / 12), 147 * 2 ** (note / 12), 0.112, 0, true);
+    if (i === 3 || i === 11 || (chaos >= 75 && i % 4 === 1))
+      this.tone(460, 195, 0.068, 0, true);
+    if (i === 0) this.tone(880, 872, 0.31, 0, true);
     if (i % 2 === 0) this.tone(112, 45, 0.09, 0, true);
-    this.next = c.currentTime + (left < 15 ? 0.145 : 0.207);
+    this.next = c.currentTime + (left < 15 ? 0.145 : 0.226 - chaos * 0.00065);
   }
   finish(win: boolean) {
     (win ? [392, 494, 587, 784] : [330, 247, 156, 110]).forEach((f, i) =>
@@ -74,3 +82,16 @@ class Sound {
   }
 }
 export const sound = new Sound();
+
+export const lines = {
+  seat: "歹勢啦！",
+  run: "毋通閣按矣！",
+  rush: "你是咧急啥？",
+  wait: "神明嘛需要休息啦！",
+  win: "恭喜喔，搶著一張寂寞！",
+};
+export function voice(key: keyof typeof lines) {
+  window.dispatchEvent(
+    new CustomEvent("tardy-voice", { detail: { key, line: lines[key] } }),
+  );
+}
