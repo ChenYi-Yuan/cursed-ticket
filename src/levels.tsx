@@ -4,7 +4,7 @@ import {Game,energy,clamp} from './game'
 import {sound} from './audio'
 export type Props={g:Game,paused:boolean,reduce:boolean,act:(ok:boolean,pass?:boolean)=>void}
 export const prompts=['請選擇您的座位。','請證明您不是機器人。','請閱讀並同意服務條款。','最後一步！請送出訂單。']
-export const tips=['追著同一個黃座位點，它最多逃兩次。','連按或長按發電，也可以按住空白鍵。','先勾選，再把掉落的條款拉到上方回收區，或按逐條移除。','追著按鈕點，跑累了它就會停下來。']
+export const tips=['追著同一個黃座位點，它最多逃兩次。','連按或長按集滿香火值，也可以按住空白鍵。','先勾選，再把掉落的條款拉到上方回收區，或按逐條移除。','追著按鈕點，跑累了它就會停下來。']
 export function Seats({g,act,reduce}:Props){
  const [slots,set]=useState(()=>Array.from({length:16},(_,i)=>i))
  const runs=useRef(Array(16).fill(0)), cooldown=useRef(0)
@@ -51,9 +51,9 @@ export function Pump({g,paused,reduce,act}:Props){
  frame=requestAnimationFrame(loop);return()=>cancelAnimationFrame(frame)
  },[paused,reduce])
  if(g.mode===1)return <button className="primary" onClick={()=>act(true,true)}>✓ 我不是機器人</button>
- return <><b>驗證伺服器沒電，請自行發電。</b><div className="pump"><canvas ref={canvas} width="300" height="116"/><div style={{transform:!reduce&&g.elapsed-last.current<150&&v?'translateY(16px)':'none'}}>━┳━</div><strong>⚡</strong></div>
+ return <><b>伺服器沒電，請發電累積香火值！</b><div className="pump"><canvas ref={canvas} width="300" height="116"/><div style={{transform:!reduce&&g.elapsed-last.current<150&&v?'translateY(16px)':'none'}}>━┳━</div><strong>⚡</strong></div>
  <div className="meter"><div style={{width:v+'%'}}/><b>{Math.floor(v)}%</b></div>
- <button className="primary" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);held.current=true;push()}} onLostPointerCapture={()=>held.current=false} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat){held.current=true;push()}}}} onKeyUp={()=>held.current=false} onBlur={()=>held.current=false} onClick={e=>{if(!e.detail&&!held.current)push()}}>⚡ 用力發電</button></>
+ <button className="primary" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);held.current=true;push()}} onLostPointerCapture={()=>held.current=false} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat){held.current=true;push()}}}} onKeyUp={()=>held.current=false} onBlur={()=>held.current=false} onClick={e=>{if(!e.detail&&!held.current)push()}}>⚡ 發電添香火</button></>
 }
 const terms=['本系統不保證您搶得到票。','搶不到票不得責怪自己的手速。','本系統保留突然變難用的權利。','如果系統發生錯誤，那也是遊戲的一部分。']
 export function Terms({g,paused,act}:Props){

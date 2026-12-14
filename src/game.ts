@@ -1,7 +1,7 @@
-export const modes=['詛咒模式','正常介面模式','練習模式']
-export const levels=['有自己想法的座位','人力驗證系統','條款障礙賽','落跑的送出按鈕']
+export const modes=['母湯售票','正常售票','無限輪迴']
+export const levels=['歹勢，這位有人坐','手速不夠，信仰來湊','條款落落長','母湯按這顆']
 export const normal=['選擇座位','會員驗證','服務條款','確認訂單']
-export const grades=[[20000,'SSS','系統馴獸師'],[35000,'SS','搶票界傳奇'],[45000,'S','耐心超人'],[60000,'A','人類最後希望']] as const
+export const grades=[[20000,'SSS','拖延系統馴獸師'],[35000,'SS','搶票界傳奇'],[45000,'S','耐心超人'],[60000,'A','人類最後希望']] as const
 export const clamp=(n:number,max:number)=>Math.max(0,Math.min(max,n))
 export const energy=(e:number,dt:number,add=0)=>clamp(Math.max(0,e-dt*.004)+add,100)
 export const sec=(ms:number)=> (ms/1000).toFixed(2)+' 秒'
@@ -45,8 +45,8 @@ export class Game{
 }
 export type Result=ReturnType<Game['result']>
 export function rating(r:Result){
- if(r.mode!==0)return [r.won?'OK':'END',r.mode===1?'正常介面':'不限時練習']
- if(!r.won)return ['F','被介面擊敗的人類']
+ if(r.mode!==0)return [r.won?'OK':'END',r.mode===1?'正常售票':'不限時練習']
+ if(!r.won)return ['F','拖延售票受害者']
  const [,g,title]=grades.find(([max])=>r.elapsed<=max)!
  return [g,title]
 }
