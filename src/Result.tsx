@@ -1,3 +1,6 @@
+import { Tardy, notice } from "./Home";
+import { events, routes, save } from "./game";
+import { paint } from "./certificate";
 import { useRef, useEffect, useState } from "react";
 import { type Result, type History, sec, rating, joke, modes } from "./game";
 const theory = [
@@ -20,7 +23,7 @@ const theory = [
     "讀條文、清障礙、盯倒數，三件事同時爭奪注意力。",
   ],
   ["Friction Design｜操作摩擦", "驗證本可一次完成，手動發電刻意增加成本。"],
-  ["Feedback｜回饋", "電量條和升調音效告訴你，剛才那一下確實有用。"],
+  ["Feedback｜回饋", "香火值和升調音效告訴你，剛才那一下確實有用。"],
 ];
 export function Records({ h }: { h: History }) {
   const a = h[modes[0]]?.best,
@@ -35,8 +38,23 @@ export function Records({ h }: { h: History }) {
           </b>
           <br />
           上次{v.last.won ? "成功" : "逾時"}・{sec(v.last.elapsed)}・
-          {v.last.times.length}/4 關・有效 {v.last.valid} ／ 無效{" "}
-          {v.last.invalid}
+          {v.last.times.length}/{routes[v.last.mode].length} 關・有效{" "}
+          {v.last.valid} ／ 無效 {v.last.invalid} ／ 刁難 {v.last.tricks}
+          <br />
+          {v.attempts ? (
+            <>
+              新版完成率 {v.wins}/{v.attempts}（
+              {Math.round((100 * (v.wins ?? 0)) / v.attempts)}%）
+            </>
+          ) : (
+            "舊版無完成率"
+          )}
+          {v.last.travel && (
+            <>
+              　滑鼠 {Math.round(v.last.travel.mouse)} px　觸控{" "}
+              {Math.round(v.last.travel.touch)} px
+            </>
+          )}
         </p>
       ))}
       {a !== undefined && b !== undefined && (
@@ -75,74 +93,16 @@ export function ResultView({
         : "只完成 " + r.times.length + " 關，換你試試！");
   const rows = [
     [r.won ? "通關時間" : "挑戰時間", sec(r.elapsed)],
-    ["完成關卡", r.times.length + " / 4"],
+    ["完成關卡", r.times.length + " / " + routes[r.mode].length],
     ["點擊次數", r.clicks],
     ["系統刁難", r.tricks],
     ["有效操作", r.valid],
     ["無效操作", r.invalid],
   ];
   useEffect(() => {
-    const c = canvas.current!.getContext("2d")!;
-    c.fillStyle = "#171717";
-    c.fillRect(0, 0, 1080, 1350);
-    c.fillStyle = "#f5de43";
-    c.fillRect(45, 45, 990, 1260);
-    function label(
-      s: string,
-      x: number,
-      y: number,
-      size: number,
-      color = "#171717",
-      max = 900,
-    ) {
-      c.fillStyle = color;
-      c.font = "900 " + size + "px Arial, sans-serif";
-      c.fillText(s, x, y, max);
-    }
-    label("搶票受難證明書   /   拖延售票有限公司", 95, 139, 44);
-    label("一鍵難求", 87, 289, 130);
-    label("CURSED TICKET   /   " + r.name, 95, 345, 32);
-    c.save();
-    c.translate(800, 284);
-    c.rotate(-0.15);
-    c.strokeStyle = "#d32b20";
-    c.lineWidth = 13;
-    c.strokeRect(-130, -99, 282, 146);
-    label(grade, -109, 10, 102, "#d32b20", 239);
-    label("受難認證", -78, 92, 41, "#d32b20");
-    c.restore();
-    label(
-      (r.won ? "搶票成功" : "挑戰逾時") + "   /   " + title,
-      95,
-      426,
-      48,
-      undefined,
-      570,
-    );
-    c.fillRect(95, 462, 890, 8);
-    rows.forEach(([k, v], i) => {
-      const x = 98 + (i % 2) * 470,
-        y = 537 + Math.floor(i / 2) * 142;
-      label(String(k), x, y, 34);
-      label(String(v), x, y + 67, 61);
-    });
-    label(joke(r), 95, 976, 43);
-    c.lineWidth = 6;
-    c.setLineDash([22, 13]);
-    c.strokeStyle = "black";
-    c.beginPath();
-    c.moveTo(45, 1036);
-    c.lineTo(1035, 1036);
-    c.stroke();
-    for (let i = 0; i < 100; i++)
-      c.fillRect(95 + 9 * i, 1092, 1 + ((i * 7) % 8), 89);
-    label(
-      "v0.1.0  /  預定網址（尚未上線） chenyi-yuan.github.io/cursed-ticket/",
-      95,
-      1254,
-      28,
-    );
-  }, [r]);
+    paint(canvas.current!, r, rows, h[r.name]?.attempts ?? 1);
+  }, [r, h]);
+  const [feedback, respond] = useState("");
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
@@ -161,7 +121,13 @@ export function ResultView({
         <strong className="grade">
           {grade}　{title}
         </strong>
-        <p>{joke(r)}</p>
+        <p>
+          <Tardy mood={r.won ? "celebrate" : "fail"} /> {joke(r)}
+        </p>
+        <b>{events[r.event][0]}</b>
+        <p>
+          系統崩潰指數 {r.mode === 1 ? 0 : r.chaos}%　{r.seat}
+        </p>
         <div className="stats">
           {rows.map(([k, v]) => (
             <div key={k}>
@@ -204,7 +170,10 @@ export function ResultView({
         <small role="status">{status}</small>
       </div>
       <div className="wide">
-        <p>拖延售票，祝您搶票失敗。</p>
+        <p>
+          拖延售票，祝您搶票失敗。　
+          <small>虛構遊戲戰績。耐心值評級不是心理測驗。</small>
+        </p>
         <details>
           <summary>各關用時與個人比較</summary>
           {r.times.map((t, i) => (
@@ -216,6 +185,48 @@ export function ResultView({
         </details>
         <details>
           <summary>為什麼這個網站這麼難用？</summary>
+          <h2>拖延售票・人類實驗室</h2>
+          <b>Human Laboratory</b>
+          <p>
+            我們刻意讓 UI
+            變得難用，透過遊戲觀察操作摩擦。擲筊把無關的驗證加進購票，力度提示讓你在不確定中找回控制感。
+          </p>
+          <div className="lab">
+            {[0, 1].map((m) => {
+              const v = h[modes[m]],
+                a = v?.last;
+              return (
+                <article key={m}>
+                  <b>
+                    {modes[m]}　
+                    {!a ? "尚無紀錄" : a.won ? sec(a.elapsed) : "未完成"}
+                  </b>
+                  {a && (
+                    <div>
+                      完成率{" "}
+                      {v.attempts
+                        ? Math.round((100 * (v.wins ?? 0)) / v.attempts) + "%"
+                        : "舊版無資料"}
+                      　操作 {a.valid + a.invalid} 次（無效 {a.invalid}）　刁難{" "}
+                      {a.tricks} 次<br />
+                      {a.travel
+                        ? "滑鼠 " +
+                          Math.round(a.travel.mouse) +
+                          " px ／ 觸控 " +
+                          Math.round(a.travel.touch) +
+                          " px"
+                        : "舊版無距離資料"}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          <p>
+            僅比較兩種非輔助模式的最近結算。完成率從本版起算。面板內指標移動以
+            CSS
+            像素估計，並非手部距離。移動目標不是標準費茲定律實驗。個人紀錄無法代表嚴謹研究結果。
+          </p>
           <div className="theory">
             {theory.map(([key, t]) => (
               <article key={key}>
@@ -227,6 +238,44 @@ export function ResultView({
           </div>
           <p>HCI 原則的遊戲化展示。耐心評級僅供娛樂，無心理測驗意義。</p>
         </details>
+        <details>
+          <summary>自願回饋・只在這台裝置保存</summary>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const answers = Object.fromEntries(
+                new FormData(e.currentTarget).entries(),
+              );
+              respond(
+                save("feedback", { mode: r.rulesetId, answers })
+                  ? "已保存本機最新回饋"
+                  : "瀏覽器未允許保存",
+              );
+            }}
+          >
+            {[
+              "你覺得有多難用？",
+              "你覺得有多好笑？",
+              "你覺得有多挫折？",
+              "你願意再挑戰一次嗎？",
+            ].map((s, i) => (
+              <label key={s}>
+                {s}
+                <select name={s}>
+                  <option value="">略過</option>
+                  {(i === 3
+                    ? ["願意", "不確定", "不願意"]
+                    : [1, 2, 3, 4, 5]
+                  ).map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <button>保存回饋</button> <span role="status">{feedback}</span>
+          </form>
+        </details>
+        <small>{notice}</small>
       </div>
     </main>
   );
