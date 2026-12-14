@@ -9,9 +9,10 @@ src/main.tsx 以 performance.now() 和 requestAnimationFrame 的單調時間戳�
 ## 互動、圖學、物理
 
 - src/Home.tsx 的原創 SVG 用 path、pattern、旋轉、條碼與星形極座標生成票面。CSS 負責小幅擺動、色偏及減少動態選項。
-- src/levels.tsx 座位以 click 統一計數，排除拖移與按鍵連發。先鄰格位移，再交換空位，第三次位移後疲勞。按鈕對游標距離設閾值，正規化方向後計算加速度，用時間差、指數阻尼與速度上限積分，依容器和按鈕尺寸夾住位置。觸控可直接點按。
+- src/Selection.tsx 座位以 click 統一計數，排除拖移與按鍵連發。先鄰格位移，再交換空位，第三次位移後疲勞。按鈕對游標距離設閾值，正規化方向後計算加速度，用時間差、指數阻尼與速度上限積分，依容器和按鈕尺寸夾住位置。觸控可直接點按。
 - 香火值按有效毫秒衰減，Canvas 使用極座標繪製短命火花。沒有累積粒子陣列。
-- 條款有四個 244 × 43 動態矩形及四面靜態牆。Matter.js 使用預設密度與重力、摩擦 0.65、恢復係數 0.22。每步 1/60 秒，單幀最多累積 80 ms。碰撞事件限頻發聲。自訂指標捕捉把 CSS 邊界轉為 320 × 300 世界座標，以 translate / rotate 呈現。離界會重新定位，重疊時可重整障礙，重新配置全部四個剛體。卸載取消動畫，清掉事件、Composite 和 Engine，不使用獨立 Runner。
+- 車廂使用 ResizeObserver 及視窗變動事件量測扣掉 HUD、設施、資訊列後的座位區，以座格最小高度加間距計算可見排數，最多 13 排。依最後操作的合法座號保留其所在排，交換索引始終指向完整車廂。卸載時移除監聽。
+- Game.start 只為經典與練習抽取 ackIndex。src/levels.tsx 的 Terms 用兩個獨立狀態及原生核取方塊。錯誤訊息位於固定區，保留勾選、焦點與捲動位置。正常模式只需底部勾選。Matter.js 繼續用於擲筊。
 - src/Result.tsx 在 1080 × 1350 Canvas 繪製認證印章、票券、條碼與本局數據。PNG 在本機匯出，剪貼簿失敗時顯示可手選文字。沒有 QR Code 或上傳。
 
 ## 音訊與持久化
@@ -26,7 +27,7 @@ tests/game.test.ts 測同步狀態。tests/play.mjs 以實裝瀏覽器及 file:/
 
 ## v0.2.0 增量
 
-- Game.route 描述步驟，level 是已完成數，step 是當前關卡代號。src/scenarios.ts 以 concert、course、rail 共用流程。classic-3、practice-3、taiwan-3 依情境、模式名含輔助後綴及規則區隔。演唱會 normal-1 和 divine-practice-2 沿用原鍵。舊鍵保留，ct01badges 為獨立收藏，結算僅讀當局 earned。
+- Game.route 描述步驟，level 是已完成數，step 是當前關卡代號。src/scenarios.ts 以 concert、course、rail 共用流程。classic-4、practice-4、taiwan-3 依情境、模式名含輔助後綴及規則區隔。選課加 -layout2，返鄉加 -cabin3，擲筊單練不加。演唱會 normal-1 和 divine-practice-2 沿用原鍵。舊鍵保留，ct01badges 為獨立收藏，結算僅讀當局 earned。
 - Home.tsx 以資料表供應客服、四場虛構活動和公告。拖拖為原創 SVG，證書另用 Canvas 重繪。首頁不啟動音樂。
 - cups.ts 只管理物理世界，Divine.tsx 只在出手與落地切換階段，中間由固定時間步進直接更新 SVG。完整條件見 PHYSICS_ENGINE.md。
 - Tardy Frequencies 在 audio.ts 中用五聲音階動機、電子鐘與木質短音變奏。音量由共用匯流排控制，最多 16 個活動振盪器。台語僅派送 tardy-voice 事件，沒有錄音。

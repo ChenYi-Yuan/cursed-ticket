@@ -38,8 +38,7 @@ footer button:hover {
 .modes,
 .reply,
 .eventTitle,
-.tip,
-.clear {
+.tip {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -439,10 +438,7 @@ footer a {
   font-size: 24px;
   z-index: 2;
 }
-.clear button {
-  font-size: 14px;
-  padding: 8px;
-}
+
 .pump div {
   font-size: 0;
 }
@@ -564,10 +560,7 @@ footer a {
     opacity: 0;
   }
 }
-.block:focus-visible {
-  outline: 4px solid #1435aa;
-  z-index: 3;
-}
+
 .wonSeat {
   background: #65dc92;
   border: 3px solid;
@@ -809,12 +802,7 @@ details select {
   .shows {
     grid-template-columns: 1fr;
   }
-  .clear {
-    gap: 8px;
-  }
-  .clear button {
-    padding: 6px;
-  }
+
   .divine button {
     font-size: 13px;
   }

@@ -10,6 +10,7 @@ import { targets, courseRows, train, reorder, type Target } from "./scenarios";
 import type { Props } from "./levels";
 type ViewProps = {
   slots: Target[];
+  tracked: string;
   msg: string;
   button: (
     index: number,
@@ -24,6 +25,7 @@ export function Seats({ g, act, reduce }: Props) {
   const press = useRef<{ id: string; x: number; y: number; p: number } | null>(
     null,
   );
+  const tracked = useRef("");
   const follow = useRef<string>("");
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -54,6 +56,7 @@ export function Seats({ g, act, reduce }: Props) {
       act(true, true);
       return;
     }
+    tracked.current = id;
     follow.current = id;
     set(reorder(g.scenarioId, slots, i, n));
     say(g.scene.denied[n]);
@@ -124,7 +127,7 @@ export function Seats({ g, act, reduce }: Props) {
   }[g.scenarioId];
   return (
     <div ref={root} className="selection">
-      <View slots={slots} msg={msg} button={button} />
+      <View tracked={tracked.current} slots={slots} msg={msg} button={button} />
     </div>
   );
 }
@@ -242,7 +245,34 @@ function Icon({ type }: { type: "bag" | "door" | "wc" | "train" }) {
     </svg>
   );
 }
-function RailCarriageView({ slots, button, msg }: ViewProps) {
+function RailCarriageView({ slots, button, msg, tracked }: ViewProps) {
+  const cabin = useRef<HTMLDivElement>(null);
+  const [rows, setRows] = useState(1);
+  useLayoutEffect(() => {
+    const el = cabin.current!;
+    function measure() {
+      const css = getComputedStyle(el),
+        gap = parseFloat(css.rowGap),
+        min = parseFloat(css.getPropertyValue("--seatHeight"));
+      const h =
+        el.clientHeight -
+        parseFloat(css.paddingTop) -
+        parseFloat(css.paddingBottom);
+      setRows(Math.min(13, Math.max(1, Math.floor((h + gap) / (min + gap)))));
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  // Keep the last pursued row in view. Indices still refer to the full carriage.
+  const focusRow = Math.floor(slots.findIndex((s) => s.id === tracked) / 5);
+  const first = Math.max(0, focusRow + 1 - rows);
+
   return (
     <div className="railLayout">
       <aside className="railInfo">
@@ -279,25 +309,29 @@ function RailCarriageView({ slots, button, msg }: ViewProps) {
           </span>
         </div>
         <div
-          className="scrollTargets cabin"
+          className="cabin"
+          ref={cabin}
+          style={{ gridTemplateRows: "repeat(" + rows + ", minmax(0,1fr))" }}
           role="group"
           aria-label="第 06 車座位圖，中間為走道"
         >
-          {Array.from({ length: 13 }, (_, row) => (
+          {Array.from({ length: rows }, (_, row) => (
             <span
               className="aisle"
               key={row}
               style={{ gridColumn: 4, gridRow: row + 1 }}
             >
-              {row + 1}
+              {first + row + 1}
             </span>
           ))}
-          {slots.map(({ id, available }, i) =>
-            button(i, id, id + (available ? " 空位" : " 已訂"), {
-              gridColumn: [1, 2, 3, 5, 6][i % 5],
-              gridRow: Math.floor(i / 5) + 1,
-            }),
-          )}
+          {slots
+            .slice(first * 5, (first + rows) * 5)
+            .map(({ id, available }, i) =>
+              button(first * 5 + i, id, id + (available ? " 空位" : " 已訂"), {
+                gridColumn: [1, 2, 3, 5, 6][i % 5],
+                gridRow: Math.floor(i / 5) + 1,
+              }),
+            )}
         </div>
       </div>
     </div>

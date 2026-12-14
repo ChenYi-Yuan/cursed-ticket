@@ -224,7 +224,6 @@
     );
   gap: 5px 7px;
   padding: 6px 8px;
-  max-height: clamp(255px, calc(100dvh - 435px), 560px);
   background: linear-gradient(90deg, #fffcf6 52%, #eeeae0 52% 64%, #fffcf6 64%);
 }
 .cabin button {
@@ -249,14 +248,6 @@
   align-self: center;
   font: bold 13px Arial;
   color: #68665e;
-}
-@media (min-width: 801px) and (min-height: 880px) and (pointer: fine) {
-  .cabin {
-    row-gap: clamp(3px, calc(2vh - 15px), 5px);
-  }
-  .cabin button {
-    min-height: clamp(31px, calc(4vh - 5px), 36px);
-  }
 }
 @media (max-width: 800px) {
   .railLayout {
@@ -308,7 +299,6 @@
   .cabin {
     gap: 5px 4px;
     padding: 5px 2px;
-    max-height: clamp(205px, calc(100dvh - 498px), 480px);
   }
   .cabin button {
     min-height: 44px;
@@ -379,8 +369,278 @@
   .hud {
     position: sticky;
   }
-  .cabin,
   .registrar .scrollTargets {
     max-height: 50dvh;
+  }
+}
+
+/* The HUD and controls keep their natural height. Only the middle panel flexes. */
+.app:has(.play:is([data-pick="rail"], [data-reading])) {
+  height: 100dvh;
+  min-height: 0;
+}
+.app:has(.play:is([data-pick="rail"], [data-reading])) .hud {
+  flex: none;
+}
+.play:is([data-pick="rail"], [data-reading]) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.play:is([data-pick="rail"], [data-reading]) .board {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  max-height: 740px;
+}
+.play[data-pick="rail"] .selection {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.railLayout {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+.carriage {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cabin {
+  --seatHeight: 36px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.cabin button {
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+}
+.cabin button:focus-visible {
+  outline-offset: -3px;
+}
+.cabin button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+@media (pointer: coarse), (max-width: 800px) {
+  .cabin {
+    --seatHeight: 44px;
+  }
+}
+@media (max-width: 800px) {
+  .railLayout {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+.play[data-reading] .board {
+  background: #fffefa;
+  text-align: left;
+  align-items: stretch;
+  max-height: 580px;
+}
+.readerHead,
+.agreement {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px;
+}
+.readerHead {
+  background: var(--tint);
+  border-bottom: var(--line);
+}
+.readerHead span {
+  font-size: 14px;
+  font-weight: bold;
+}
+.reader {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  flex: 1;
+  min-height: 0;
+  padding: 0 18px;
+  scroll-padding: 10px;
+  scrollbar-gutter: stable;
+}
+.reader:focus-visible {
+  outline-offset: -4px;
+}
+.clause {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  line-height: 1.65;
+  padding: 14px 0;
+  border-bottom: 1px dashed #aaa;
+}
+.clause > b {
+  font-size: 14px;
+  line-height: 26px;
+  color: #65472e;
+}
+.play[data-reading] label {
+  justify-content: flex-start;
+  gap: 10px;
+  border: 0;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 4px 0;
+}
+.play[data-reading] input {
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+.agreement {
+  border-top: var(--line);
+  background: #fff5df;
+  padding-bottom: 6px;
+}
+.agreement button {
+  background: var(--tint);
+  padding: 8px 18px;
+}
+.readingStatus {
+  background: #fff5df;
+  min-height: 32px;
+  padding: 0 18px 7px;
+  color: #ac2219;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.45;
+}
+@media (max-width: 540px) {
+  .readerHead,
+  .agreement {
+    padding: 6px 12px;
+  }
+  .reader {
+    padding: 0 12px;
+    scrollbar-gutter: auto;
+  }
+  .clause {
+    grid-template-columns: 54px 1fr;
+  }
+  .agreement {
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+    padding-top: 0;
+  }
+  .readingStatus {
+    padding: 4px 12px;
+    min-height: 50px;
+    font-size: 14px;
+  }
+}
+@media (max-height: 730px) {
+  .play:is([data-pick="rail"], [data-reading]) .tip,
+  .play:is([data-pick="rail"], [data-reading]) .dept {
+    display: none;
+  }
+  .play:is([data-pick="rail"], [data-reading]) .board {
+    margin: 7px 0;
+  }
+  .play:is([data-pick="rail"], [data-reading]) h2 {
+    font-size: 21px;
+  }
+  .railLayout {
+    padding: 6px;
+    gap: 6px;
+  }
+}
+@media (max-height: 580px) {
+  .app:has(.play:is([data-pick="rail"], [data-reading])) .hud {
+    height: 50px;
+  }
+  .play:is([data-pick="rail"], [data-reading]) :is(.chaos, .progress),
+  .play:is([data-pick="rail"], [data-reading]) > b,
+  .railInfo small {
+    display: none;
+  }
+  .railBar,
+  .route,
+  .legend,
+  .facility {
+    padding: 3px;
+  }
+  .railMsg {
+    margin: 4px;
+  }
+  .readerHead {
+    padding: 4px 10px;
+  }
+  .agreement {
+    padding-block: 1px;
+  }
+}
+@media (max-height: 490px) and (min-width: 560px) {
+  .railLayout {
+    grid-template-columns: 38% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .railInfo {
+    display: block;
+  }
+  .railBar {
+    border-bottom: 1px solid;
+  }
+  .carriage {
+    padding: 0 5px;
+  }
+  .cabin {
+    padding-inline: 2px;
+    gap: 4px;
+  }
+}
+@media (max-height: 415px) {
+  .play:is([data-pick="rail"], [data-reading]) h2 {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .hud small {
+    max-width: 65px;
+  }
+  .hud strong {
+    left: 38%;
+    font-size: 24px;
+  }
+  .railBar {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .railBar svg {
+    display: none;
+  }
+  .route {
+    font-size: 15px;
+  }
+}
+@media (max-height: 490px) and (min-width: 560px) {
+  .carriage {
+    border-radius: 12px;
+  }
+}
+@media (max-height: 415px) and (max-width: 650px) {
+  .railInfo {
+    font-size: 13px;
+  }
+  .railInfo .legend {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .railInfo .railMsg {
+    font-size: 13px;
+  }
+  .railInfo .route {
+    font-size: 16px;
   }
 }

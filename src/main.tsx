@@ -92,7 +92,7 @@ function App() {
   const tips = [
     scene.hint,
     "連按或長按集滿" + scene.energy + "，也可以按住空白鍵。",
-    "先勾選。請將掉落的條款，逐一拖到上方回收區，再勾選。鍵盤用空白鍵抓放、↑ 搬運。",
+    "請仔細閱讀條款，完成必要確認後送出。",
     scene.runnerTip,
     scene.prayer,
   ];
@@ -323,6 +323,7 @@ function App() {
         <main
           className="play"
           data-scene={g.scenarioId}
+          data-reading={playing && g.step === 2 ? "yes" : undefined}
           data-pick={playing && g.step === 0 ? g.scenarioId : undefined}
           style={{ "--tint": scene.color } as React.CSSProperties}
         >
@@ -402,7 +403,9 @@ function App() {
                         g.mode === 1
                           ? "驗證完成"
                           : scene.energy + "已滿，伺服器有救了。",
-                        "已同意虛構" + scene.termsTitle,
+                        g.mode === 1
+                          ? "已同意虛構" + scene.termsTitle
+                          : scene.readSuccess,
                         "",
                         "聖筊！神明已讀，准你繼續挑戰。",
                       ][g.route[g.level - 1]]
@@ -509,7 +512,7 @@ function App() {
                 ),
               )}
               <p>
-                輔助可減少逃跑與發電次數，獨立計分。條款仍須手動搬運。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
+                輔助可減少逃跑與發電次數，獨立計分。條款仍須閱讀確認。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
               </p>
             </>
           )}
@@ -518,8 +521,9 @@ function App() {
               <p>
                 《一位難求》按「開始挑戰」選擇演唱會、大學選課或高鐵返鄉，60
                 秒內依序通過四關。過場不扣時，Esc 可暫停。也能用 Tab
-                選取、空白鍵或 Enter 操作按鈕。條款可拖曳，或用空白鍵抓取、↑
-                移動、空白鍵放開。擲筊可向上拖或調整滑桿。
+                選取、空白鍵或 Enter
+                操作按鈕。條款可用滾輪、滑動或方向鍵捲動，Tab
+                切換焦點，空白鍵勾選。擲筊可向上拖或調整滑桿。
               </p>
               {tips.map((s, i) => (
                 <p key={i}>

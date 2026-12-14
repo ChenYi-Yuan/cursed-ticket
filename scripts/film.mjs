@@ -174,21 +174,15 @@ try {
   await p.mouse.down();
   await loc(".paper").waitFor();
   await p.mouse.up();
-  await cap(9, "03  /  條款落落長", "條款真的掉下來了。<br>把它們搬走！");
-  await wait(720);
-  const check = p.getByRole("checkbox");
-  await check.click();
-  await wait(1050);
-  for (let i = 0; i < 4; i++) {
-    const box = await loc(".block").first().boundingBox(),
-      a = await loc(".field").boundingBox();
-    await p.mouse.move(box.x + 115, box.y + 22);
-    await p.mouse.down();
-    await p.mouse.move(a.x + 146, a.y + 30, { steps: 15 });
-    await p.mouse.up();
-    await wait(300);
-  }
-  await check.click();
+  await cap(9, "03  /  條款落落長", "你真的有讀完嗎？<br>條文裡還有一格！");
+  await loc(".agreement input").click();
+  await btn("同意並繼續").click();
+  await wait(1200);
+  await loc(".reader input").scrollIntoViewIfNeeded();
+  await wait(650);
+  await loc(".reader input").click();
+  await wait(750);
+  await btn("同意並繼續").click();
   const submit = btn("確認購票");
   await submit.waitFor();
   await cap(8, "04  /  母湯按這顆", "只差送出。<br>拖拖你麥走！");

@@ -176,7 +176,7 @@ export function Home({
           >
             開始挑戰　→
           </button>
-          <small>虛構互動遊戲　／　座位會跑，條款會掉</small>
+          <small>虛構互動遊戲　／　座位會跑，條款藏玄機</small>
         </div>
         <div className="bill">
           <div className="sun" />

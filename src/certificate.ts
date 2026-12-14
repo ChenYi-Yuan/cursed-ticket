@@ -9,7 +9,7 @@ export function certificateText(r: Result, attempts: number) {
         : r.won && r.mode !== 1
           ? "職業按鈕捕手"
           : r.mode === 0 && r.times.length >= 3
-            ? "條款搬運工"
+            ? "條文鑑識員"
             : r.mode === 0 && r.times.length >= 2
               ? scenarios[r.scenarioId].energy + "專業工程師"
               : "拖延售票・遊戲認證";

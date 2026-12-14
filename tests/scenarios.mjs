@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
-import { recycleTerms } from "./terms.mjs";
-const base = "artifacts/v0.2.1/";
+import { readTerms } from "./terms.mjs";
+const base = "artifacts/v0.2.1/mod21-22/";
 for (const channel of ["chrome", "msedge"]) {
   const browser = await chromium.launch({ channel });
   try {
@@ -68,7 +68,7 @@ for (const channel of ["chrome", "msedge"]) {
       const use = async (l) => (touch ? l.tap() : l.click());
       await use(btn("開始挑戰"));
       await use(btn(label));
-      const target = p.locator('[data-target="' + code + '"]');
+      let target = p.locator('[data-target="' + code + '"]');
       await target.waitFor();
       const capture = async (level) => {
         assert.equal(
@@ -96,6 +96,42 @@ for (const channel of ["chrome", "msedge"]) {
           fullPage: true,
         });
       };
+      const assertCabin = async () => {
+        await wait(180);
+        const result = await p.locator(".cabin").evaluate((el) => {
+          const root = document.documentElement,
+            seats = [...el.querySelectorAll("button")],
+            hud = document.querySelector(".hud").getBoundingClientRect(),
+            box = el.getBoundingClientRect();
+          return {
+            n: seats.length,
+            rows: el.querySelectorAll(".aisle").length,
+            overflow: [
+              root.scrollHeight - innerHeight,
+              root.scrollWidth - innerWidth,
+              el.scrollHeight - el.clientHeight,
+              el.scrollWidth - el.clientWidth,
+            ],
+            visible: seats.every((s) => {
+              const r = s.getBoundingClientRect();
+              return (
+                r.height >= 40 &&
+                r.width >= 36 &&
+                r.top >= box.top &&
+                r.top >= hud.bottom &&
+                r.bottom <= Math.min(innerHeight, box.bottom) &&
+                r.left >= box.left &&
+                r.right <= box.right
+              );
+            }),
+          };
+        });
+        console.log(channel, p.viewportSize(), result);
+        assert.equal(result.n, result.rows * 5);
+        assert.ok(result.rows > 0 && result.rows <= 13 && result.visible);
+        assert.deepEqual(result.overflow, [0, 0, 0, 0]);
+        return result.rows;
+      };
       await capture(1);
       if (id === "course") {
         assert.equal(await p.locator("tbody tr").count(), 8);
@@ -103,11 +139,13 @@ for (const channel of ["chrome", "msedge"]) {
         await p.locator("[data-target=CS002]").click({ force: true });
         assert.match(await p.locator(".bulletin").innerText(), /額滿/);
       } else {
-        assert.equal(await p.locator(".cabin button").count(), 65);
-        assert.equal(await p.locator(".aisle").count(), 13);
-        await p.locator('[data-target="13E"]').scrollIntoViewIfNeeded();
-        assert.ok((await p.locator(".hud").boundingBox()).y >= 0);
-        await target.scrollIntoViewIfNeeded();
+        const rows = await assertCabin();
+        if (touch) assert.ok(rows < 13);
+        else {
+          target = p.locator(".cabin .yellow").last();
+          const tracked = await target.getAttribute("data-target");
+          target = p.locator('[data-target="' + tracked + '"]');
+        }
       }
       assert.ok((await p.locator(".dept").innerText()).includes(place));
       assert.ok(
@@ -120,7 +158,26 @@ for (const channel of ["chrome", "msedge"]) {
           path: base + num + "-" + id + "-scenario.png",
           fullPage: true,
         });
+      const chosen = await target.getAttribute("data-target");
       for (let i = 0; i < 4; i++) {
+        if (id === "rail" && !touch && i === 1) {
+          for (const [width, height] of [
+            [1920, 1080],
+            [1280, 720],
+            [768, 1024],
+            [390, 844],
+            [320, 568],
+            [844, 390],
+            [568, 320],
+            [1440, 900],
+          ]) {
+            await p.setViewportSize({ width, height });
+            await assertCabin();
+            assert.ok(await target.isVisible());
+            await p.screenshot({ path: base + "resize-" + width + ".png" });
+          }
+        }
+
         if (!touch && i === 2) await target.press("Enter");
         else await use(target);
         if (i < 3) {
@@ -147,23 +204,15 @@ for (const channel of ["chrome", "msedge"]) {
         await use(btn(pump));
         await wait(70);
       }
-      const check = p.getByRole("checkbox");
-      await check.waitFor();
+      await p.locator(".reader").waitFor();
       assert.ok((await p.locator(".play").innerText()).includes(terms));
-      await use(check);
-      await p.locator(".field").waitFor();
-      await wait(600);
       await capture(3);
-      await recycleTerms(p, { touch });
-      await wait(400);
-      await use(check);
-      await btn(submit)
-        .waitFor({ timeout: 8000 })
-        .catch(async (e) => {
-          console.log(await p.locator("body").innerText(), failures);
-          await p.screenshot({ path: "test-results/agreement.png" });
-          throw e;
-        });
+      await readTerms(p, {
+        touch,
+        scene: id,
+        shot: (state) => capture("terms-" + state),
+      });
+      await btn(submit).waitFor();
       await capture(4);
       for (let i = 0; i < 8 && (await btn(submit).count()); i++) {
         await use(btn(submit));
@@ -188,9 +237,9 @@ for (const channel of ["chrome", "msedge"]) {
         records: Object.values(JSON.parse(localStorage.ct01scores)),
       }));
       const r = data.records.find((rec) => rec.last.scenarioId === id).last;
-      assert.equal(r.seat, code);
+      assert.equal(r.seat, chosen);
       assert.ok(r.won);
-      assert.equal(r.tricks, 8);
+      assert.equal(r.tricks, 7);
       assert.ok(
         data.texts.includes(cert) &&
           data.texts.some((t) => t.includes("一位難求") && t.includes("0.2.1")),

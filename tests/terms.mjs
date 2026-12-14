@@ -1,82 +1,109 @@
 import assert from "node:assert/strict";
-
-// Drive the same captured pointer path as a player, including on touch screens.
-export async function recycleTerms(
+export async function readTerms(
   page,
-  { keyboard = false, touch = false, reset = false } = {},
+  {
+    keyboard = false,
+    touch = false,
+    normal = false,
+    scene = "concert",
+    shot,
+  } = {},
 ) {
-  const blocks = page.locator(".field .block");
-  const check = page.getByRole("checkbox");
-  const refresh = page.getByRole("button", { name: "重整障礙" });
-  await refresh.waitFor();
-  const session = touch ? await page.context().newCDPSession(page) : null;
-  async function drag(targetY) {
-    const field = await page.locator(".field").boundingBox();
-    const top = await blocks.first().boundingBox();
-    const x = top.x + top.width / 2,
-      y = top.y + top.height / 2;
-    const end = field.y + targetY * field.height;
-    if (session) {
-      const send = (type, points) =>
-        session.send("Input.dispatchTouchEvent", { type, touchPoints: points });
-      await send("touchStart", [{ x, y }]);
-      for (let i = 1; i <= 8; i++)
-        await send("touchMove", [{ x, y: y + ((end - y) * i) / 8 }]);
-      await send("touchEnd", []);
-    } else {
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x, end, { steps: 10 });
-      await page.mouse.up();
-    }
+  const reader = page.getByRole("region", { name: /閱讀區/ }),
+    final = page.getByRole("checkbox", { name: "我已閱讀並同意所有條款。" }),
+    ack = reader.getByRole("checkbox"),
+    submit = page.getByRole("button", { name: "同意並繼續" });
+  const use = (l) =>
+    keyboard ? l.press("Space") : touch ? l.tap() : l.click();
+  await reader.waitFor();
+  const layout = () =>
+    page.evaluate(() => {
+      const root = document.documentElement,
+        r = document.querySelector(".reader");
+      return [
+        root.scrollHeight <= innerHeight,
+        root.scrollWidth <= innerWidth,
+        r.clientHeight > 50,
+        r.scrollHeight > r.clientHeight,
+        document.querySelector(".agreement").getBoundingClientRect().bottom <=
+          innerHeight,
+      ];
+    });
+  assert.deepEqual(await layout(), [true, true, true, true, true]);
+  assert.equal(await reader.locator(".clause").count(), 14);
+  assert.equal(await ack.count(), normal ? 0 : 1);
+  if (normal) {
+    await use(final);
+    return;
   }
-  async function expectRemaining(n) {
+  const [name, success] = {
+    concert: ["本人確認有可能搶不到票。", "居然真的有人看條款。"],
+    course: ["本人確認有可能延畢。", "同學，你比教授還認真。"],
+    rail: ["本人確認有可能回不了家。", "恭喜通過閱讀測驗。"],
+  }[scene];
+  assert.equal(await reader.getByRole("checkbox", { name }).count(), 1);
+  const position = () =>
+    reader.evaluate((el) => [
+      el.scrollTop,
+      [...el.children].findIndex((c) => c.querySelector("input")),
+    ]);
+  const before = await position();
+  assert.ok(before[1] >= 2 && before[1] <= 10);
+  if (keyboard) {
+    await reader.focus();
+    await page.keyboard.press("PageDown");
     await page.waitForFunction(
-      (n) => document.querySelectorAll(".field .block").length === n,
-      n,
+      () => document.querySelector(".reader").scrollTop > 0,
     );
-    assert.equal(await check.isDisabled(), n > 0);
-    const controls = page.locator(".board").getByRole("button");
-    assert.deepEqual(await controls.allTextContents(), n ? ["重整障礙"] : []);
-  }
-  try {
-    await expectRemaining(4);
-    if (reset) {
-      await page.waitForTimeout(600);
-      const box = await blocks.first().boundingBox();
-      const x = box.x + box.width / 2,
-        y = box.y + box.height / 2;
-      if (touch) await page.touchscreen.tap(x, y);
-      else await page.mouse.click(x, y);
-      await expectRemaining(4);
-      await drag(0.36);
-      await expectRemaining(4);
-      await drag(0.12);
-      await expectRemaining(3);
-      for (let i = 0; i < 2; i++) {
-        const time = async () =>
-          Number(await page.locator(".hud strong").innerText());
-        const before = await time();
-        const previous = await blocks.first().elementHandle();
-        if (touch) await refresh.tap();
-        else await refresh.click();
-        await expectRemaining(4);
-        assert.equal(await previous.evaluate((el) => el.isConnected), false);
-        await previous.dispose();
-        if (Number.isFinite(before)) assert.ok((await time()) <= before);
+    await page.keyboard.press("Tab");
+    assert.ok(await ack.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Tab");
+    assert.ok(await final.evaluate((el) => el === document.activeElement));
+    await use(submit);
+    assert.ok(await ack.isChecked());
+    await use(final);
+  } else {
+    await use(final);
+    await use(submit);
+    await page
+      .getByText("您尚有必要確認事項未完成，請重新檢查條款內容。")
+      .waitFor();
+    assert.ok(await final.isChecked());
+    assert.deepEqual(await position(), before);
+    if (shot) await shot("error");
+    await page.getByRole("button", { name: "暫停" }).click();
+    await page.getByRole("button", { name: "繼續遊戲" }).click();
+    assert.deepEqual(await position(), before);
+    assert.ok(await final.isChecked());
+    if (touch) {
+      const c = await page.context().newCDPSession(page);
+      try {
+        const box = await reader.boundingBox(),
+          x = box.x + box.width * 0.65,
+          y = box.y + box.height * 0.8;
+        const send = (type, touchPoints) =>
+          c.send("Input.dispatchTouchEvent", { type, touchPoints });
+        await send("touchStart", [{ x, y }]);
+        for (let i = 1; i <= 6; i++)
+          await send("touchMove", [{ x, y: y - i * 10 }]);
+        await send("touchEnd", []);
+      } finally {
+        await c.detach();
       }
+    } else {
+      await reader.hover();
+      await page.mouse.wheel(0, 160);
     }
-    await page.waitForTimeout(650);
-    for (let n = 4; n > 0; n--) {
-      if (keyboard) {
-        const block = blocks.first();
-        await block.press("Space");
-        for (let i = 0; i < 9; i++) await block.press("ArrowUp");
-        await block.press("Space");
-      } else await drag(0.12);
-      await expectRemaining(n - 1);
-    }
-  } finally {
-    await session?.detach();
+    await page.waitForFunction(
+      () => document.querySelector(".reader").scrollTop > 0,
+    );
+    await page.waitForTimeout(400);
+    await ack.scrollIntoViewIfNeeded();
+    await use(ack);
+    assert.ok(await ack.isChecked());
+    if (shot) await shot("checked");
   }
+  await use(submit);
+  await page.getByText(success, { exact: false }).waitFor({ timeout: 3500 });
 }

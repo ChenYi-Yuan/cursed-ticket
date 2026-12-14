@@ -1,7 +1,15 @@
 # 一位難求：拖延售票有限公司
 ## v0.2.1 User Experience Refinement · 2026/12/15
 
-**工程判定 PASS**。三篇皆可玩。詳見[十六項修改](V0_2_1_MODIFICATION_LOG.md)及[實際回饋](USER_FEEDBACK.md)。Participant 001 尚未複測，品牌及受眾調整由開發者決定。
+**工程判定 PASS**。三篇皆可玩。詳見[修改紀錄](V0_2_1_MODIFICATION_LOG.md)及[實際回饋](USER_FEEDBACK.md)。Participant 001 尚未複測，品牌及受眾調整由開發者決定。
+
+### MOD-021 / MOD-022　工程驗收通過
+
+- npm test 通過 15/15。Chrome、Edge 皆通過 play、scenarios、lifecycle、divine 和 timeout。使用 file:// 斷網測試遊戲，生命週期測試使用本機預覽。末次窄螢幕 CSS 調整後重跑 scenarios 及 timeout。未測公開站。
+- Chrome 開啟觸控模擬後，以同一個 9D 座號測試縮放。1920×1080、1440×900、1280×720、768×1024、390×844、320×568、844×390、568×320 分別顯示 12、9、8、11、7、6、5、4 排。車廂及頁面兩軸溢出量皆為零，座格完整可見，第四次選中。排數依裝置實際高度與指標類型而異。
+- 三篇確認文案、漏勾、保留勾選、暫停恢復、滾輪、觸控滑動、鍵盤 PageDown、Tab、Space 及雙勾選通關皆有測試。正常模式只有底部同意。Chrome、Edge 逾時測試含倒數各約 63.45、63.37 秒。
+- build:release 依序完成 build、build:offline。HTML 由 404,480 變為 406,342 bytes，離線及下載檔 SHA-256 均為 7CC1A06A3325363498DB098AD654D97D7522C1CCC70B9AD7BDF0EF9569C9F27D。
+- [20 張重點實際截圖](../artifacts/v0.2.1/mod21-22/index.html)。手機為瀏覽器模擬，實機與真人難度未驗收。以下歷史測試保留當時規則。
 
 ### MOD-013 至 MOD-016 · 三篇精修驗收
 

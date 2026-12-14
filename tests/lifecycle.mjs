@@ -1,4 +1,4 @@
-import { recycleTerms } from "./terms.mjs";
+import { readTerms } from "./terms.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
@@ -98,9 +98,7 @@ try {
           .press("Enter");
       await btn("發電添香火").waitFor();
       for (let i = 0; i < 4; i++) await btn("發電添香火").press("Enter");
-      await p.getByRole("checkbox").press("Enter");
-      await recycleTerms(p, { reset: true, keyboard: true });
-      await p.getByRole("checkbox").press("Enter");
+      await readTerms(p, { keyboard: true });
       await btn("確認購票").press("Enter");
       await p.waitForTimeout(400);
       await btn("確認購票").press("Enter");

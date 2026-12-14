@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   Game,
   drawPower,
+  drawClause,
   historyKey,
   record,
   rating,
@@ -296,4 +297,48 @@ test("課表與車廂交換維持身分及獨立次數，走道不提供位置",
       [..."ABCDE"].map((c) => r + 1 + c),
     ).flat(),
   );
+});
+
+test("每局固定一項必要確認，僅在第三條至倒數第四條之間", () => {
+  for (const id of scenarioIds) {
+    const n = scenarios[id].terms.length;
+    assert.ok(n >= 12 && n <= 18);
+    assert.equal(
+      drawClause(n, () => 0),
+      2,
+    );
+    assert.equal(
+      drawClause(n, () => 0.999999),
+      n - 4,
+    );
+    const g = new Game();
+    for (const mode of [0, 1, 2, 3, 4]) {
+      g.start(mode, false, 0, id);
+      const pos = g.ackIndex;
+      if (mode === 0 || mode === 2) assert.ok(pos >= 2 && pos <= n - 4);
+      else assert.equal(pos, -1);
+      g.tick(3100);
+      g.pause(3400);
+      g.resume(6800);
+      g.tick(7000);
+      assert.equal(g.ackIndex, pos);
+    }
+  }
+});
+test("閱讀與單頁車廂規則隔離舊紀錄，其他正常及擲筊單練不變", () => {
+  const g = new Game();
+  for (const [mode, id, expected] of [
+    [0, "concert", "classic-4"],
+    [2, "course", "practice-4-layout2"],
+    [3, "rail", "taiwan-3-cabin3"],
+    [1, "rail", "normal-1-cabin3"],
+    [1, "concert", "normal-1"],
+    [1, "course", "normal-1-layout2"],
+    [4, "rail", "divine-practice-2"],
+  ] as const) {
+    g.start(mode, false, 0, id);
+    assert.equal(g.result().rulesetId, expected);
+    if (mode !== 1 && mode !== 4)
+      assert.ok(historyKey(mode, undefined, id).endsWith(expected));
+  }
 });

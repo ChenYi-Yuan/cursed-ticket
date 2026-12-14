@@ -1,7 +1,7 @@
 import { Tardy } from "./Home";
 import { voice } from "./audio";
-import { useState, useRef, useEffect, type PointerEvent } from "react";
-import M from "matter-js";
+import { useState, useRef, useEffect } from "react";
+
 import { Game, energy, clamp } from "./game";
 import { sound } from "./audio";
 export type Props = {
@@ -141,300 +141,82 @@ export function Pump({ g, paused, reduce, act }: Props) {
     </>
   );
 }
-const termIds = [0, 1, 2, 3];
-const recycleHeight = 75;
-function termStart(i: number, revision: number) {
-  const side = (i + revision) % 2 ? 1 : -1;
-  return {
-    x: 160 + side * (12 + (revision % 3) * 6),
-    y: 100 + i * 46,
-    angle: side * 0.018,
-  };
-}
-export function Terms({ g, paused, act, reduce }: Props) {
-  const terms = g.scene.terms;
-  const [revision, reload] = useState(0);
-  const burst = useRef<HTMLDivElement>(null);
-  const [fallen, fall] = useState(false),
-    [ids, setIds] = useState(termIds);
-  const field = useRef<HTMLDivElement>(null),
-    world = useRef<M.Engine | null>(null),
-    blocks = useRef<M.Body[]>([]),
-    drag = useRef<{
-      id: number;
-      x: number;
-      y: number;
-      p: number;
-      startY: number;
-    } | null>(null);
-  useEffect(() => {
-    if (!fallen) return;
-    const e = M.Engine.create();
-    world.current = e;
-    const wall = (x: number, y: number, w: number, h: number) =>
-      M.Bodies.rectangle(x, y, w, h, { isStatic: true });
-    blocks.current = termIds.map((i) => {
-      const { x, y, angle } = termStart(i, revision);
-      return M.Bodies.rectangle(x, y, 244, 43, {
-        friction: 0.65,
-        restitution: 0.22,
-        angle,
-      });
-    });
-    M.Composite.add(e.world, [
-      wall(160, 340, 420, 80),
-      wall(160, -40, 420, 80),
-      wall(-40, 150, 80, 300),
-      wall(360, 150, 80, 300),
-      ...blocks.current,
-    ]);
-    let noise = 0;
-    M.Events.on(e, "collisionStart", (event) => {
-      if (g.elapsed - noise > 110) {
-        sound.tone(126, 60, 0.09);
-        noise = g.elapsed;
-        const pos = event.pairs[0]?.collision.supports[0];
-        if (burst.current && pos) {
-          burst.current.style.left = pos.x + "px";
-          burst.current.style.top = pos.y + "px";
-          burst.current.animate(
-            [
-              { transform: "scale(.4)", opacity: 1 },
-              { transform: "scale(1.6)", opacity: 0 },
-            ],
-            330,
-          );
-        }
-      }
-    });
-    return () => {
-      drag.current = null;
-      blocks.current = [];
-      M.Events.off(e, "collisionStart");
-      M.Composite.clear(e.world, false);
-      M.Engine.clear(e);
-      world.current = null;
-    };
-  }, [fallen, revision]);
-  useEffect(() => {
-    drag.current = null;
-    if (!fallen || paused || !ids.length) return;
-    let raf = 0,
-      t = performance.now(),
-      acc = 0;
-    function loop(now: number) {
-      acc += Math.min(80, now - t);
-      t = now;
-      while (acc >= 1000 / 60) {
-        M.Engine.update(world.current!, 1000 / 60);
-        acc -= 1000 / 60;
-      }
-      ids.forEach((i) => {
-        const body = blocks.current[i],
-          d = drag.current;
-        if (d?.id === i) {
-          M.Body.setPosition(body, { x: d.x, y: d.y });
-          M.Body.setVelocity(body, { x: 0, y: 0 });
-          M.Body.setAngle(body, 0);
-        }
-        const { x, y } = body.position;
-        if (!(x >= 0 && x <= 320 && y >= 0 && y <= 300)) {
-          M.Body.setPosition(body, termStart(i, revision));
-          M.Body.setAngularVelocity(body, 0);
-          M.Body.setAngle(body, 0);
-          M.Body.setVelocity(body, { x: 0, y: 0 });
-        }
-        const el = field.current?.querySelector<HTMLElement>(
-          '[data-id="' + i + '"]',
-        );
-        if (el)
-          el.style.transform =
-            "translate(" +
-            (body.position.x - 122) +
-            "px," +
-            (body.position.y - 21.5) +
-            "px) rotate(" +
-            body.angle +
-            "rad)";
-      });
-      raf = requestAnimationFrame(loop);
-    }
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [fallen, paused, ids, revision]);
-  function point(e: PointerEvent) {
-    const rect = field.current!.getBoundingClientRect();
-    return {
-      x: ((e.clientX - rect.left) * 320) / rect.width,
-      y: ((e.clientY - rect.top) * 300) / rect.height,
-    };
-  }
-  function move(e: PointerEvent) {
-    const d = drag.current;
-    if (!d || d.p !== e.pointerId) return;
-    const { x, y } = point(e);
-    d.x = 122 + clamp(x - 122, 76);
-    d.y = 22 + clamp(y - 22, 256);
-  }
-  function cancelDrag(e: PointerEvent) {
-    if (drag.current?.p === e.pointerId) drag.current = null;
-  }
-  function transport(i: number, key: string) {
-    if (paused || !world.current) return;
-    const d = drag.current;
-    if (key === " " || key === "Enter") {
-      if (!d) {
-        const { x, y } = blocks.current[i].position;
-        drag.current = { id: i, x, y, p: -1, startY: y };
-      } else if (d.p === -1 && d.id === i) {
-        release(d.x, d.y);
-      }
-    } else if (d?.p === -1 && d.id === i) {
-      if (key === "Escape") drag.current = null;
-      else d.y = 22 + clamp(d.y - 22 + (key === "ArrowUp" ? -32 : 32), 256);
-    }
-  }
-  function drop(e: PointerEvent) {
-    if (drag.current?.p !== e.pointerId) return;
-    const { x, y } = point(e);
-    release(x, y);
-  }
-  function release(x: number, y: number) {
-    const d = drag.current;
-    if (!d || paused) return;
-    drag.current = null;
-    // Check the actual release, not the position clamped for rendering.
-    if (x < 0 || x > 320 || y < 0 || y >= recycleHeight || d.startY - y < 24) {
+export function Terms({ g, act }: Props) {
+  const { scene } = g;
+  const [ack, setAck] = useState(false);
+  const [final, setFinal] = useState(false);
+  const [error, setError] = useState("");
+  const normal = g.mode === 1;
+  function submit() {
+    if (!ack || !final) {
+      setError(
+        !ack
+          ? "您尚有必要確認事項未完成，請重新檢查條款內容。"
+          : "請勾選下方的同意聲明，再繼續。",
+      );
       act(false);
       return;
     }
-    M.Composite.remove(world.current!.world, blocks.current[d.id]);
-    setIds((current) => current.filter((id) => id !== d.id));
-    sound.tone(390, 680);
-    act(true);
+    act(true, true);
   }
-  const check = (
-    <button
-      role="checkbox"
-      aria-checked="false"
-      className="yellow check"
-      disabled={fallen && ids.length > 0}
-      style={{
-        touchAction: "manipulation",
-        width: "max-content",
-        maxWidth: "95%",
-      }}
-      onPointerUp={(e) => {
-        // A touch drag can suppress the next synthetic click. Only accept a
-        // fresh tap on the cleared field. A later click sees LEVEL_COMPLETE.
-        if (e.pointerType !== "touch" || !e.isPrimary || !fallen || ids.length)
-          return;
-        const r = e.currentTarget.getBoundingClientRect();
-        if (
-          e.clientX >= r.left &&
-          e.clientX <= r.right &&
-          e.clientY >= r.top &&
-          e.clientY <= r.bottom
-        )
-          act(true, true);
-      }}
-      onClick={() => {
-        if (g.mode === 1 || (fallen && !ids.length)) act(true, true);
-        else if (!fallen) {
-          act(false);
-          g.tricks++;
-          fall(true);
-          sound.tone(540, 100, 0.33);
-        } else act(false);
-      }}
-    >
-      ☐ 我同意{g.scene.termsTitle}
-    </button>
-  );
-  return !fallen ? (
+  return (
     <>
-      <div className="paper">
-        {terms.map((s, i) => (
-          <p key={i}>
-            第{"一二三四"[i]}條　{s}
-          </p>
-        ))}
+      <div className="readerHead">
+        <b>{scene.termsTitle}</b>
+        <span>虛構遊戲條款 ・ 共 {scene.terms.length} 條</span>
       </div>
-      {check}
-    </>
-  ) : (
-    <>
-      <div className="field" key={revision} ref={field}>
-        <b>↑ {g.scene.bin} ↑</b>
-        {!reduce && (
-          <div className="burst" ref={burst}>
-            ✦ ⋆ ✦
-          </div>
-        )}
-        {check}
-        {ids.map((i) => (
-          <div
-            key={i}
-            data-id={i}
-            className="block"
-            tabIndex={0}
-            role="group"
-            aria-label={terms[i] + "，空白鍵抓取，向上鍵搬運，空白鍵放開"}
-            onBlur={() => {
-              if (drag.current?.p === -1) drag.current = null;
-            }}
-            onKeyDown={(e) => {
-              if ([" ", "Enter", "ArrowUp", "ArrowDown"].includes(e.key)) {
-                e.preventDefault();
-                if (!e.repeat || e.key.startsWith("Arrow")) transport(i, e.key);
-              }
-            }}
-            style={{
-              transform:
-                "translate(" +
-                (termStart(i, revision).x - 122) +
-                "px," +
-                (termStart(i, revision).y - 21.5) +
-                "px)",
-            }}
-            onPointerDown={(e) => {
-              if (drag.current || e.button !== 0 || !world.current) return;
-              sound.tone(260, 490, 0.12);
-              e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = {
-                id: i,
-                x: 160,
-                y: 160,
-                p: e.pointerId,
-                startY: point(e).y,
-              };
-              move(e);
-            }}
-            onPointerMove={move}
-            onPointerCancel={cancelDrag}
-            onLostPointerCapture={cancelDrag}
-            onPointerUp={drop}
-          >
-            {i + 1} / {terms[i]}
+      <div
+        className="reader"
+        tabIndex={0}
+        role="region"
+        aria-label={scene.termsTitle + "閱讀區"}
+      >
+        {scene.terms.map((text, i) => (
+          <div className="clause" key={i}>
+            <b>第 {i + 1} 條</b>
+            <div>
+              {text}
+              {i === g.ackIndex && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={ack}
+                    onChange={(e) => {
+                      setAck(e.target.checked);
+                      setError("");
+                      act(true);
+                    }}
+                  />
+                  {scene.acknowledgment}
+                </label>
+              )}
+            </div>
           </div>
         ))}
       </div>
-      {ids.length ? (
-        <div className="clear">
-          <button
-            onClick={() => {
-              drag.current = null;
-              reload((n) => n + 1);
-              setIds(termIds);
-              sound.wood();
+      <div className="agreement">
+        <label>
+          <input
+            type="checkbox"
+            checked={final}
+            onChange={(e) => {
+              setFinal(e.target.checked);
+              setError("");
+              act(true, normal);
             }}
-          >
-            重整障礙
+          />
+          我已閱讀並同意所有條款。
+        </label>
+        {!normal && (
+          <button className="yellow" onClick={submit}>
+            同意並繼續
           </button>
-          <b role="status">還有 {ids.length} 塊條款</b>
+        )}
+      </div>
+      {!normal && (
+        <div className="readingStatus" role="status">
+          {error}
         </div>
-      ) : (
-        <b>障礙已清空，請勾選同意。</b>
       )}
     </>
   );

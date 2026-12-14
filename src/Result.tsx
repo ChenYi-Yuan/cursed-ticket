@@ -15,9 +15,9 @@ import { type Result, type History, sec, rating, joke, modeName } from "./game";
 const theory = [
   [
     "Affordance｜操作可能性",
-    "條款方塊能拖走，核取方塊能勾選，兩者提供不同的操作。",
+    "條文區可以捲動，核取方塊可以勾選。",
   ],
-  ["Signifier｜操作線索", "回收區的箭頭和指令讓你看出可以往哪拖。"],
+  ["Signifier｜操作線索", "條文旁的方框提示你，這裡還有一項確認。"],
   [
     "Fitts’s Law｜費茲定律",
     "目標的大小與距離影響指向時間。目標還會移位，無法視為標準費茲定律實驗。",

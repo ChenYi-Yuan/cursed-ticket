@@ -1,4 +1,4 @@
-import { recycleTerms } from "./terms.mjs";
+import { readTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ async function verify(channel) {
     const sel = (s) => p.locator(s),
       btn = (name) => p.getByRole("button", { name }),
       wait = (n) => p.waitForTimeout(n);
-    const dir = "artifacts/v0.2.1/";
+    const dir = "artifacts/v0.2.1/mod21-22/";
     const snap = async (n) => {
       if (channel === "chrome")
         await p.screenshot({ path: dir + n + ".png", fullPage: true });
@@ -202,38 +202,13 @@ async function verify(channel) {
           await p.keyboard.up("Space");
         }
       }
-      const check = p.getByRole("checkbox");
-      await doIt(check);
-      if (!normal) {
-        await sel(".field").waitFor();
-        await wait(700);
-        if (!practice) {
-          await snap("08-terms-without-shortcut");
-          const fps = await p.evaluate(
-            () =>
-              new Promise((resolve) => {
-                let first,
-                  frames = 0;
-                function loop(t) {
-                  if (!first) first = t;
-                  else frames++;
-                  if (t - first < 1600) requestAnimationFrame(loop);
-                  else
-                    resolve([
-                      (frames * 1000) / (t - first),
-                      (t - first) / frames,
-                      document.querySelectorAll(".block").length,
-                    ]);
-                }
-                requestAnimationFrame(loop);
-              }),
-          );
-          console.log(channel, browser.version(), "FPS,ms,blocks", fps);
-        }
-        await recycleTerms(p, { touch: practice, reset: true });
-        if (practice) await wait(400);
-        await doIt(check);
-      }
+      await readTerms(p, {
+        touch: practice,
+        normal,
+        keyboard: normal,
+        shot: (state) =>
+          snap("concert-" + (practice ? "mobile" : "desktop") + "-" + state),
+      });
       const submit = btn("確認購票");
       await submit.waitFor();
       if (!normal && !practice) {

@@ -11,6 +11,7 @@ export function modeName(mode: number, scene: ScenarioId) {
   return mode === 3 ? s.levels[4] + "特別場" : (s.mode[mode] ?? modes[mode]);
 }
 function rule(mode: number, scene: ScenarioId) {
+  if (scene === "rail" && mode !== 4) return rules[mode] + "-cabin3";
   return rules[mode] + (scene !== "concert" && mode !== 4 ? "-layout2" : "");
 }
 export const grades = [
@@ -55,9 +56,9 @@ export const routes = [
   [4],
 ];
 export const rules = [
-  "classic-3",
+  "classic-4",
   "normal-1",
-  "practice-3",
+  "practice-4",
   "taiwan-3",
   "divine-practice-2",
 ];
@@ -87,7 +88,12 @@ export function historyKey(
     return mode === 1 ? name : name + " ／ " + rules[mode];
   return scenarios[scene].title + " ／ " + name + " ／ " + rule(mode, scene);
 }
+// Zero-based clause index, from the third through the fourth from last.
+export function drawClause(count: number, random = Math.random) {
+  return 2 + Math.floor(random() * (count - 5));
+}
 export class Game {
+  ackIndex = -1;
   phase:
     | "HOME"
     | "COUNTDOWN"
@@ -189,6 +195,10 @@ export class Game {
       scenarioId,
       assist: assist && mode !== 1,
       last: t,
+      ackIndex:
+        mode === 0 || mode === 2
+          ? drawClause(scenarios[scenarioId].terms.length)
+          : -1,
       targetPower: routes[mode][0] === 4 ? drawPower() : 0,
       phase: "COUNTDOWN",
     });
