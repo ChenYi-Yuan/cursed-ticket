@@ -1,3 +1,9 @@
+import "./style.css";
+import { Divine } from "./Divine";
+import { Lobby, links, Tardy } from "./Home";
+import { events, stage } from "./game";
+import { voice } from "./audio";
+import "./chaos.css";
 import { useRef, useState, useEffect, useReducer, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -15,7 +21,6 @@ import { sound } from "./audio";
 import { Home, Logo, notice } from "./Home";
 import { ResultView, Records } from "./Result";
 import { Seats, Pump, Terms, Runner, prompts, tips } from "./levels";
-import "./style.css";
 
 function Modal({
   children,
@@ -56,7 +61,16 @@ function App() {
   const home = g.phase === "HOME",
     active = !home && !g.done;
   const playing = g.phase === "PLAYING";
-  const Level = [Seats, Pump, Terms, Runner][g.level];
+  const Level = [Seats, Pump, Terms, Runner, Divine][g.step];
+  const meter = useRef<HTMLDivElement>(null);
+  function nav(n: string) {
+    if (n === "近期受難活動") {
+      open("");
+      requestAnimationFrame(() =>
+        document.getElementById("events")?.scrollIntoView(),
+      );
+    } else open(n);
+  }
   const titles = g.mode === 1 ? normal : levels;
   function settings(s: Partial<Settings>) {
     const next = { ...opts, ...s };
@@ -64,10 +78,11 @@ function App() {
     setOpts(next);
     if (!save("options", next)) warn(true);
   }
-  function start(i: number) {
+  function start(i: number, event = g.event) {
     sound.stop();
     sound.unlock();
     g.start(i, opts.assist, performance.now());
+    g.event = event;
     open("");
     draw();
     window.scrollTo(0, 0);
@@ -106,6 +121,7 @@ function App() {
   function finish() {
     sound.stop();
     sound.finish(g.won);
+    if (g.won) voice("win");
     const h = record(history, g.result());
     update(h);
     if (!save("scores", h)) warn(true);
@@ -149,10 +165,11 @@ function App() {
           if (count.current) count.current.textContent = String(n);
         }
       } else {
-        const left = g.mode === 2 ? Infinity : (60000 - g.elapsed) / 1000;
+        const left = g.practice ? Infinity : (60000 - g.elapsed) / 1000;
         if (timer.current) {
-          timer.current.textContent =
-            g.mode === 2 ? "∞" : left.toFixed(1).padStart(4, "0");
+          timer.current.textContent = g.practice
+            ? "∞"
+            : left.toFixed(1).padStart(4, "0");
           timer.current.style.color =
             left < 15 ? "#ff5349" : left <= 30 ? "#f5de43" : "white";
         }
@@ -160,7 +177,16 @@ function App() {
           prev = Math.ceil(left);
           sound.tone(800);
         }
-        sound.beat(left);
+        if (meter.current) {
+          const value = g.mode === 1 ? 0 : g.chaos;
+          if (meter.current.dataset.value !== String(value)) {
+            meter.current.dataset.value = String(value);
+            meter.current.textContent =
+              "系統崩潰指數　" + value + "%　／　" + stage(value);
+            meter.current.style.setProperty("--n", value + "%");
+          }
+        }
+        sound.beat(left, g.mode === 1 ? 0 : g.chaos);
       }
       id = requestAnimationFrame(frame);
     }
@@ -216,10 +242,24 @@ function App() {
       {!active ? (
         <header>
           <Logo />
-          <div className="status">
-            <i />
-            伺服器狀態：情緒不穩定。
-          </div>
+          {home && (
+            <>
+              <nav className="desk">
+                {links.map((n) => (
+                  <button key={n} onClick={() => nav(n)}>
+                    {n}
+                  </button>
+                ))}
+              </nav>
+              <button
+                className="mobile"
+                aria-label="選單"
+                onClick={() => open("選單")}
+              >
+                ☰
+              </button>
+            </>
+          )}
           {mute}
           {gear}
         </header>
@@ -232,7 +272,7 @@ function App() {
             </small>
           </div>
           <strong ref={timer}>
-            {g.mode === 2 ? "∞" : ((60000 - g.elapsed) / 1000).toFixed(1)}
+            {g.practice ? "∞" : ((60000 - g.elapsed) / 1000).toFixed(1)}
           </strong>
           <nav>
             <button onClick={() => pause()} aria-label="暫停">
@@ -247,7 +287,7 @@ function App() {
       )}
       {volatile && <small>瀏覽器無法寫入，紀錄僅保留在本次遊戲。</small>}
       {home ? (
-        <Home start={start} open={open} />
+        <Home start={start} open={open} reduce={opts.reduce} />
       ) : g.done ? (
         <ResultView
           r={g.result()}
@@ -259,11 +299,34 @@ function App() {
         <main className="play">
           {playing ? (
             <>
-              <h2>{titles[g.level]}</h2>
-              <b>{prompts[g.level]}</b>
+              <div className="dept">
+                {events[g.event][0]}　／　拖延售票・
+                {
+                  [
+                    "座位管理部",
+                    "宗教事務部",
+                    "法務部",
+                    "使用者體驗部",
+                    "宗教事務部",
+                  ][g.step]
+                }
+              </div>
+              <h2>{titles[g.step]}</h2>
+              <b>{prompts[g.step]}</b>
               <section
                 className="board panel"
-                onPointerDownCapture={() => g.clicks++}
+                onPointerDownCapture={(e) => {
+                  g.clicks++;
+                  g.track(e.pointerId, e.pointerType, e.clientX, e.clientY);
+                }}
+                onPointerMoveCapture={(e) =>
+                  g.track(e.pointerId, e.pointerType, e.clientX, e.clientY)
+                }
+                onPointerUpCapture={(e) => {
+                  if (e.pointerType === "touch") g.prev.delete(e.pointerId);
+                }}
+                onPointerCancel={(e) => g.prev.delete(e.pointerId)}
+                onPointerLeave={(e) => g.prev.delete(e.pointerId)}
                 onClick={(e) => {
                   if (e.target === e.currentTarget) act(false);
                 }}
@@ -277,6 +340,7 @@ function App() {
                 />
               </section>
               <div className="tip">
+                <Tardy mood={g.step === 2 && g.mode !== 1 ? "panic" : "idle"} />
                 {g.mode === 1
                   ? [
                       "選擇標示為空位的座位。",
@@ -284,10 +348,11 @@ function App() {
                       "勾選同意即可繼續。",
                       "按送出完成模擬訂單。",
                     ][g.level]
-                  : tips[g.level]}
+                  : tips[g.step]}
               </div>
+              <div className="chaos" ref={meter} />
               <div className="progress">
-                {levels.map((_, i) => (
+                {g.route.map((_, i) => (
                   <b key={i} className={i <= g.level ? "yellow" : ""}>
                     {i < g.level ? "✓ " : ""}0{i + 1}
                   </b>
@@ -308,14 +373,15 @@ function App() {
                     ✓{" "}
                     {
                       [
-                        "",
-                        "已選中「舞台後方柱子旁 VIP 區」",
-                        "驗證成功，你是人類！",
+                        "已選中「" + g.seat + "」",
+                        g.mode === 1 ? "驗證完成" : "香火鼎盛，伺服器有救了。",
                         "已同意虛構條款",
-                      ][g.level]
+                        "",
+                        "神明已同意，但伺服器仍在考慮。",
+                      ][g.route[g.level - 1]]
                     }
                   </h2>
-                  <p>下一關 ／ {titles[g.level]}</p>
+                  <p>下一關 ／ {titles[g.step]}</p>
                 </>
               )}
             </section>
@@ -324,7 +390,8 @@ function App() {
       )}
       {menu && (
         <Modal close={close}>
-          <h2>{menu}</h2>
+          <h2>{menu.startsWith("活動 ") ? "近期受難活動" : menu}</h2>
+          <Lobby key={menu} menu={menu} start={start} open={nav} />
           {menu === "暫停" && (
             <div className="menu">
               <button className="yellow" onClick={close}>
@@ -388,13 +455,15 @@ function App() {
               {tips.map((s, i) => (
                 <p key={i}>
                   <b>
-                    0{i + 1}　{levels[i]}
+                    {i === 4 ? "特別場" : "0" + (i + 1)}　{levels[i]}
                   </b>
                   <br />
                   {s}
                 </p>
               ))}
-              <p>正常售票沒有干擾。無限輪迴不限時，成績分開保存。</p>
+              <p>
+                特別場以擲筊、座位、香火、送出為序。求神拜佛可單練擲筊。正常售票沒有干擾。無限輪迴不限時，成績分開保存。
+              </p>
               <p>
                 不是你手速太慢，是系統有病。拖延售票，讓等待成為一種藝術。我們不是不賣票，只是不想賣給你。
               </p>

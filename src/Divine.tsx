@@ -39,7 +39,7 @@ export function Divine({ g, paused, reduce, act }: Props) {
     function run(t: number) {
       acc += Math.min(100, t - last);
       last = t;
-      let result;
+      let result: string | undefined;
       while (acc >= 1000 / 60 && !result) {
         result = shot!.step();
         acc -= 1000 / 60;

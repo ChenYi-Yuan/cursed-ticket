@@ -1,3 +1,5 @@
+import { Tardy } from "./Home";
+import { voice } from "./audio";
 import { useState, useRef, useEffect, type PointerEvent } from "react";
 import M from "matter-js";
 import { Game, energy, clamp } from "./game";
@@ -13,18 +15,20 @@ export const prompts = [
   "請證明您不是機器人。",
   "請閱讀並同意服務條款。",
   "最後一步！請送出訂單。",
+  "請完成神明驗證，證明您與本場演唱會有緣。",
 ];
 export const tips = [
   "追著同一個黃座位點，它最多逃兩次。",
   "連按或長按集滿香火值，也可以按住空白鍵。",
   "先勾選，再把掉落的條款拉到上方回收區，或按逐條移除。",
   "追著按鈕點，跑累了它就會停下來。",
+  "遊戲規則：往上拖或調力度到 40–70% 再擲筊，一平一凸即通過。",
 ];
 export function Seats({ g, act, reduce }: Props) {
   const [slots, set] = useState(() => Array.from({ length: 16 }, (_, i) => i));
   const runs = useRef(Array(16).fill(0)),
     cooldown = useRef(0);
-  const [msg, say] = useState("404 NOT FOUND LIVE　／　舞台");
+  const [msg, say] = useState("舞台　／　請認明座號");
   function flee(i: number, id: number, x: number, y: number) {
     if (g.mode === 1 || runs.current[id] >= (g.assist ? 1 : 2)) return false;
     const dx = i % 4,
@@ -40,6 +44,7 @@ export function Seats({ g, act, reduce }: Props) {
     set(next);
     runs.current[id]++;
     g.tricks++;
+    voice("seat");
     sound.tone(750, 160, 0.18);
     cooldown.current = performance.now() + 420;
     say(
@@ -47,7 +52,7 @@ export function Seats({ g, act, reduce }: Props) {
         (id + 1) +
         (runs.current[id] >= (g.assist ? 1 : 2)
           ? " 跑累了！快點它。"
-          : " 換位了！再追一次。"),
+          : "：母湯啦，這張不要買。"),
     );
     return true;
   }
@@ -87,7 +92,17 @@ export function Seats({ g, act, reduce }: Props) {
                   return;
                 }
                 if (flee(i, id, 1, 0)) act(false);
-                else act(true, true);
+                else {
+                  g.seat = [
+                    "柱子後方 VIP 區",
+                    "看得到螢幕看不到人區",
+                    "只聞其聲不見其人區",
+                    "舞台背面第一排",
+                    "神明保留席",
+                    "柱子後方 VIP 區",
+                  ][[1, 4, 6, 9, 11, 14].indexOf(id)];
+                  act(true, true);
+                }
               }}
             >
               {free ? (
@@ -140,7 +155,7 @@ export function Pump({ g, paused, reduce, act }: Props) {
           ctx.clearRect(0, 0, 300, 116);
           const a = (t - last.current) / 380;
           if (a < 1 && value.current > 0) {
-            ctx.fillStyle = "#ff5349";
+            ctx.fillStyle = "#d9a441";
             for (let i = 0; i < 12; i++)
               ctx.fillRect(
                 150 + Math.cos(i * 0.524) * (52 + a * 80),
@@ -167,7 +182,13 @@ export function Pump({ g, paused, reduce, act }: Props) {
     );
   return (
     <>
-      <b>伺服器沒電，請發電累積香火值！</b>
+      <b>
+        {v < 1
+          ? "伺服器沒電，請發電累積香火值！"
+          : v < 50
+            ? "神明正在讀取您的請求。"
+            : "神明已讀，系統未回。"}
+      </b>
       <div className="pump">
         <canvas ref={canvas} width="300" height="116" />
         <div
@@ -178,13 +199,27 @@ export function Pump({ g, paused, reduce, act }: Props) {
                 : "none",
           }}
         >
-          ━┳━
+          <svg viewBox="0 0 180 118" width="176" height="116">
+            <g stroke="#171717" strokeWidth="4" fill="#d9a441">
+              <path d="M81 56L69 10m21 46V4m10 52 10-46" stroke="#b52a25" />
+              <path d="M37 55Q-7 23 33 93H57L65 111H79V94H104V111H118L125 93H147Q187 23 143 55Z" />
+              <path d="M27 48H153V62H27Z" />
+              <path
+                fill="#b52a25"
+                d="M35 62H145Q140 107 90 101Q38 107 35 62Z"
+              />
+              <circle cx="90" cy="79" r="19" fill="#f3e6c3" />
+              <path
+                d="M90 79v-14"
+                transform={"rotate(" + (v * 2 - 100) + " 90 79)"}
+              />
+            </g>
+          </svg>
         </div>
-        <strong>⚡</strong>
       </div>
       <div className="meter">
         <div style={{ width: v + "%" }} />
-        <b>{Math.floor(v)}%</b>
+        <b>香火值　{Math.floor(v)}%</b>
       </div>
       <button
         className="primary"
@@ -217,12 +252,14 @@ export function Pump({ g, paused, reduce, act }: Props) {
   );
 }
 const terms = [
-  "本系統不保證您搶得到票。",
-  "搶不到票不得責怪自己的手速。",
-  "本系統保留突然變難用的權利。",
-  "如果系統發生錯誤，那也是遊戲的一部分。",
+  "本公司不保證售票。",
+  "系統故障屬於正常現象。",
+  "本公司保留拖延一切的權利。",
+  "您同意本公司可能不同意。",
 ];
-export function Terms({ g, paused, act }: Props) {
+export function Terms({ g, paused, act, reduce }: Props) {
+  const [revision, reload] = useState(0);
+  const burst = useRef<HTMLDivElement>(null);
   const [fallen, fall] = useState(false),
     [ids, set] = useState<number[]>([]);
   const field = useRef<HTMLDivElement>(null),
@@ -250,10 +287,22 @@ export function Terms({ g, paused, act }: Props) {
       ...blocks.current,
     ]);
     let noise = 0;
-    M.Events.on(e, "collisionStart", () => {
+    M.Events.on(e, "collisionStart", (event) => {
       if (g.elapsed - noise > 110) {
         sound.tone(126, 60, 0.09);
         noise = g.elapsed;
+        const pos = event.pairs[0]?.collision.supports[0];
+        if (burst.current && pos) {
+          burst.current.style.left = pos.x + "px";
+          burst.current.style.top = pos.y + "px";
+          burst.current.animate(
+            [
+              { transform: "scale(.4)", opacity: 1 },
+              { transform: "scale(1.6)", opacity: 0 },
+            ],
+            330,
+          );
+        }
       }
     });
     return () => {
@@ -262,7 +311,7 @@ export function Terms({ g, paused, act }: Props) {
       M.Engine.clear(e);
       world.current = null;
     };
-  }, [fallen]);
+  }, [fallen, revision]);
   useEffect(() => {
     drag.current = null;
     if (!fallen || paused) return;
@@ -306,7 +355,7 @@ export function Terms({ g, paused, act }: Props) {
     }
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [fallen, paused, ids]);
+  }, [fallen, paused, ids, revision]);
   function remove(i: number) {
     if (g.assist) {
       ids.forEach((j) =>
@@ -362,6 +411,11 @@ export function Terms({ g, paused, act }: Props) {
     <>
       <div className="field" ref={field}>
         <b>↑ 拉到這裡放開 ↑</b>
+        {!reduce && (
+          <div className="burst" ref={burst}>
+            ✦ ⋆ ✦
+          </div>
+        )}
         {check}
         {ids.map((i) => (
           <div
@@ -370,6 +424,7 @@ export function Terms({ g, paused, act }: Props) {
             className="block"
             onPointerDown={(e) => {
               if (drag.current) return;
+              sound.tone(260, 490, 0.12);
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { id: i, x: 160, y: 160, p: e.pointerId };
               move(e);
@@ -389,9 +444,20 @@ export function Terms({ g, paused, act }: Props) {
         ))}
       </div>
       {ids.length ? (
-        <button onClick={() => remove(ids.at(-1)!)}>
-          {g.assist ? "全部移除" : "逐條移除"}（{ids.length}）
-        </button>
+        <div className="clear">
+          <button
+            onClick={() => {
+              reload(revision + 1);
+              set([0, 1, 2, 3]);
+              sound.wood();
+            }}
+          >
+            重整障礙
+          </button>
+          <button onClick={() => remove(ids.at(-1)!)}>
+            {g.assist ? "全部移除" : "逐條移除"}（{ids.length}）
+          </button>
+        </div>
       ) : (
         <b>障礙已清空，請勾選同意。</b>
       )}
@@ -418,6 +484,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
       p.y = p.y >= 0 ? -66 : 66;
     }
     set(runs + 1);
+    voice(runs ? "rush" : "run");
     g.tricks++;
     sound.tone(210, 70);
     sound.tone(180, 55, 0.1, 0.12);
@@ -455,12 +522,12 @@ export function Runner({ g, paused, act, reduce }: Props) {
       {max > 0 && (
         <b aria-live="polite">
           {runs === max
-            ? "好啦，我累了。"
+            ? "好啦，我累矣。"
             : [
-                "你以為你按得到？",
-                "今天不想上班。",
-                "不要靠近我！",
-                "我只是個按鈕。",
+                "母湯按我啦！",
+                "你是咧急啥？",
+                "我今天不想上班。",
+                "再按我就離職。",
               ][runs]}
         </b>
       )}
@@ -484,6 +551,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
             else act(true, true);
           }}
         >
+          {max > 0 && <Tardy mood={runs === max ? "tired" : "running"} />}
           送出訂單
         </button>
       </div>

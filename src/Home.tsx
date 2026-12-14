@@ -1,3 +1,5 @@
+import { useState, useEffect } from "react";
+import { events } from "./game";
 export const notice =
   "本作品為獨立製作的虛構售票互動遊戲，旨在探討人機互動、反向介面設計及操作摩擦。與任何真實售票平台均無關聯，不提供實際購票及付款服務。";
 export function Logo() {
@@ -19,219 +21,336 @@ export function Logo() {
     </div>
   );
 }
-export function Ticket() {
+
+type Mood = "idle" | "running" | "panic" | "tired" | "celebrate" | "fail";
+export function Tardy({ mood = "idle" }: { mood?: Mood }) {
+  const down = mood === "tired" || mood === "fail";
   return (
-    <div className="art">
-      <svg
-        viewBox="0 0 510 560"
-        role="img"
-        aria-label="一鍵難求CURSED TICKET • THE WORST TICKETING EXPERIENCE • 60 SECONDS CHALLENGE"
+    <svg
+      viewBox="0 0 280 225"
+      className={"tardy " + mood}
+      aria-label={"拖拖 Tardy " + mood}
+      role="img"
+    >
+      <g
+        stroke="#171717"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="7"
+        fill="#fff9e6"
       >
-        <defs>
-          <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
-            <circle cx="2" cy="2" r="1.25" />
-          </pattern>
+        <g className="stride">
           <path
-            id="stub"
-            d="M65 24H445V420a19 19 0 0 0 0 38V535H65V458a19 19 0 0 0 0-38Z"
+            d="M105 123Q107 204 48 168M158 133L192 189"
+            fill="none"
+            strokeWidth="15"
           />
           <path
-            id="spark"
-            d="M0 -32Q3 -4 25 0Q3 4 0 32Q-3 4 -25 0Q-3 -4 0 -32"
-          />
-        </defs>
-        <g stroke="#121212" strokeWidth="5" strokeLinejoin="round">
-          <use href="#stub" transform="translate(10 10)" />
-          <use href="#stub" fill="#f5de43" />
-          <path d="M85 77H425M85 383H425" strokeWidth="3" />
-          <path d="M91 439H419" strokeDasharray="10 7" strokeWidth="3" />
-          <path
-            fill="url(#dots)"
-            stroke="none"
-            d="M66 185l200 70L66 374zm377 188L270 292l173-168z"
-          />
-          <g fill="none" strokeWidth="12" strokeLinecap="round">
-            <path d="M193 229Q137 192 130 271M323 244Q404 257 385 197M243 289Q256 353 159 335M303 290Q320 303 349 344" />
-          </g>
-          <g fill="white">
-            <path d="M114 253l37 4-3 14q19 22-1 28-8 18-22 12-23 1-24-18-11-19 13-29zM367 217l37-6-2-11q22-18 9-36-1-14-19-13-23-11-27 13-22 12 1 40z" />
-            <path
-              d="M115 266l32 5m-34 18q2-17 20-15l12 14m220-87 37-5m-32-28q28-3 22 17m-11-34-3 13m18-10-4 13"
-              fill="none"
-              strokeWidth="3"
-            />
-            <path
-              d="M174 313l-4 41-47-12q-30-22-2-54 17-16 29 16zM330 315l28-14q41-26 54 17 4 14-3 16l-68 34-24-37z"
-              fill="#ff5349"
-            />
-            <path d="M115 325l56 21-2 11-55-20zM332 360l79-39 3 12-76 38zM139 298l-13 12m22-5-12 11m223-10 9 12m-20-6 9 12" />
-          </g>
-          <path d="M171 200l38 9-1-33 34 24 15-38 16 33 40-33-5 43 40-13-16 37 33 2-27 24 26 21-40 3 11 31-43-14-12 32-24-26-29 27-3-31-44 16 17-33-42 3 28-31-31-16 35-8Z" />
-          <path
-            fill="white"
-            d="M201 218l55 17q-48 48-55-17M265 235l51-30q0 70-51 30M210 265q46 12 106-20-36 91-106 20Z"
+            fill="#ff5349"
+            d="M68 155L55 191L21 181Q-3 164 21 129Q37 107 47 147ZM165 175L188 211L252 185Q244 136 202 158L193 166Z"
           />
           <path
-            strokeWidth="3"
-            d="M232 266l7 23m14-23 7 29m16-36 5 32m10-38 6 24"
+            d="M10 167L56 184L53 194L12 180ZM181 204L251 174L254 187L187 216ZM45 143l-8 9m19-4-9 10m162 4 7 10m-18-5 6 9"
+            strokeWidth="5"
           />
-          <g strokeWidth="4">
-            <use href="#spark" x="141" y="174" />
-            <use href="#spark" x="392" y="271" />
-            <path d="M41 193l-35-14m40-4-25-29m32 12-10-29M470 361l34 9m-38 9 26 23" />
-          </g>
+        </g>
+        <path
+          d={
+            mood === "celebrate"
+              ? "M69 94L22 42M191 98L254 25"
+              : "M77 82Q11 47 19 109M203 91Q258 126 258 64"
+          }
+          fill="none"
+          strokeWidth="13"
+        />
+        <g transform={mood === "celebrate" ? "translate(0 -62)" : ""}>
+          <path d="M9 103L36 104Q51 111 38 124Q34 151 8 136Q-3 130 9 103ZM239 73L270 70Q279 42 258 40Q242 33 238 51Q222 57 239 73Z" />
+          <path
+            d="M9 112l23 2m205-53 31-2M29 127l5-12m206-65 9 6"
+            strokeWidth="4"
+          />
         </g>
         <g
-          textAnchor="middle"
-          fontFamily="Arial Black,Arial,sans-serif"
-          fontWeight="1000"
+          transform={
+            down ? "translate(0 17) rotate(6 142 80)" : "rotate(-9 142 80)"
+          }
         >
-          <text
-            x="255"
-            y="63"
-            fontSize="36"
-            letterSpacing="-1"
-            textLength="318"
-            lengthAdjust="spacingAndGlyphs"
-          >
-            CURSED TICKET
-          </text>
-          <text
-            x="242"
-            y="159"
-            fontSize="73"
-            stroke="black"
+          <path
+            d="M46 23H228V66Q201 79 228 91V139H46V92Q71 80 46 69Z"
+            fill="#f5de43"
+          />
+          <path d="M180 26V138" strokeDasharray="6 10" strokeWidth="4" />
+          <path
+            d="M192 40h22m-22 8h22m-22 9h22m-22 42h22m-22 7h22"
             strokeWidth="4"
-            letterSpacing="-2" strokeOpacity="0"
-          >
-            一鍵難求
-          </text>
-          <text
-            x="255"
-            y="412"
-            fontSize="15"
-            textLength="305"
-            lengthAdjust="spacingAndGlyphs"
-          >
-            TARDY TICKET • 拖延售票有限公司
-          </text>
-          {Array.from({ length: 86 }, (_, i) => (
+          />
+          {mood === "panic" ? (
+            <>
+              <circle cx="93" cy="71" r="14" />
+              <circle cx="143" cy="71" r="14" />
+              <circle cx="118" cy="110" r="10" fill="black" />
+            </>
+          ) : mood === "celebrate" ? (
+            <path
+              fill="none"
+              d="M77 77q14-31 28 0m20 0q14-31 28 0M92 96q23 44 49 0"
+            />
+          ) : mood === "fail" ? (
+            <path d="M80 58l24 24m0-24L80 82m50-24 24 24m0-24-24 24M96 112l37-8" />
+          ) : (
+            <>
+              <path d="M76 65q14 47 31 0ZM127 65q14 47 31 0Z" />
+              <path
+                d="M72 65h39m12 0h39m-69 1v12m46-12v12M99 108q14-8 33-1"
+                fill="none"
+              />
+            </>
+          )}
+          <g transform="translate(148 119) rotate(-12)" stroke="#b52a25">
             <rect
-              key={i}
-              x={85 + i * 3.94}
-              y="458"
-              width={[1, 3, 1.6, 2, 3.5, 1, 2][i % 7]}
-              height="42"
-            />
-          ))}
-          <text x="255" y="521" fontSize="13" letterSpacing="4">
-            CT - 0404 - 000060 - TW
-          </text>
-          <g transform="translate(455 96) rotate(12)">
-            <path
-              d="M0 -22Q-29 -48 0 -57Q29 -48 0 -22M0 85v26m-6-23-4 18m16-18 4 18"
-              stroke="#171717"
-              strokeWidth="4"
-              fill="none"
-            />
-            <path
-              d="M-30 -9L-17 -26H17L30 -9V91H-30Z"
-              fill="#ff5349"
-              stroke="black"
+              width="67"
+              height="26"
+              rx="2"
+              fill="#fff1cb"
               strokeWidth="4"
             />
-            <path
-              d="M-22 -6L-12 -18H12L22 -6V83H-22Z"
-              stroke="black"
-              strokeWidth="2"
-              fill="none"
-            />
-            <text y="21" fontSize="26">
-              保
-              <tspan x="0" dy="27">
-                庇
-              </tspan>
-              <tspan x="0" dy="27">
-                符
-              </tspan>
-            </text>
-          </g>
-          <g transform="translate(61 346) rotate(-20)">
-            <path
-              d={
-                Array.from({ length: 36 }, (_, i) => {
-                  const a = (i * Math.PI) / 18,
-                    r = i % 2 ? 61 : 73;
-                  return (
-                    (i ? "L" : "M") + Math.cos(a) * r + " " + Math.sin(a) * r
-                  );
-                }).join("") + "Z"
-              }
-              stroke="black"
-              strokeWidth="4"
-              fill="#ff5349"
-            />
-            <text y="0" fontSize="53">
-              60
-            </text>
-            <text y="17" fontSize="14">
-              SECONDS
-            </text>
-            <text y="32" fontSize="12">
-              CHALLENGE
+            <text
+              x="4"
+              y="19"
+              strokeWidth=".6"
+              fill="#b52a25"
+              fontWeight="1000"
+              fontSize="17"
+            >
+              ERROR
             </text>
           </g>
         </g>
-      </svg>
-    </div>
+      </g>
+    </svg>
   );
 }
+const announcements = [
+  "為提供更差的服務品質，我們持續努力。",
+  "本公司已將問題回報給問題本身。",
+  "伺服器正在進行沒有預計完成時間的維護。",
+  "本系統已通過零位使用者驗收。",
+];
 export function Home({
   start,
   open,
+  reduce,
 }: {
-  start: (i: number) => void;
+  start: (i: number, event?: number) => void;
   open: (s: string) => void;
+  reduce: boolean;
 }) {
+  const [idx, set] = useState(0),
+    [hold, toggle] = useState(reduce);
+  useEffect(() => {
+    if (hold) return;
+    const id = setInterval(
+      () => set((i) => (i + 1) % announcements.length),
+      6500,
+    );
+    return () => clearInterval(id);
+  }, [hold]);
   return (
     <>
-      <section className="hero">
-        <div className="copy">
-          <span className="tag">⚠　CURSED UI CHALLENGE</span>
+      <div className="news">
+        <Tardy />
+        <b>拖拖公告</b>
+        <span>{announcements[idx]}</span>
+        <button
+          aria-label={hold ? "繼續公告" : "暫停公告"}
+          onClick={() => toggle(!hold)}
+        >
+          {hold ? "▶" : "Ⅱ"}
+        </button>
+      </div>
+      <section className="front">
+        <div className="intro">
+          <span className="tag">✦　CURSED UI CHALLENGE</span>
           <h1>一鍵難求</h1>
           <div className="english">CURSED TICKET</div>
           <h3>有拜有保庇，有按沒保證。</h3>
           <p>
-            你有 <b>60 秒</b> 的時間，
-            <br />
-            搶到一張根本不存在的票。
+            你有 <b>60 秒</b>，搶到一張根本不存在的票。
           </p>
           <div className="actions">
             <button className="primary" onClick={() => start(0)}>
-              開始受苦 <span>➜</span>
+              開始受苦　➜
             </button>
-            <button onClick={() => start(1)}>正常售票</button>
+            <button className="special" onClick={() => start(3, 3)}>
+              有拜有票特別場
+            </button>
           </div>
-          <div className="links">
-            <button onClick={() => open("遊戲說明")}>ⓘ　遊戲說明</button>
-            <button onClick={() => open("個人受難紀錄")}>
-              ▤　個人受難紀錄
-            </button>
-            <button onClick={() => start(2)}>∞　無限輪迴（練習模式）</button>
+          <div className="modes">
+            <b>母湯售票</b>
+            <button onClick={() => start(1)}>正常售票</button>
+            <button onClick={() => start(2)}>∞ 無限輪迴</button>
           </div>
         </div>
-        <Ticket />
+        <div className="bill">
+          <div className="sun" />
+          <span className="flash">✦</span>
+          <span className="flash other">✦</span>
+          <div className="pass">
+            <div className="band">TARDY TICKET　 ★　虛構活動　/　LIVE</div>
+            <div className="tour">
+              404
+              <br />
+              <strong>NOT FOUND</strong>
+              <br />
+              <small>世界巡迴演唱會</small>
+            </div>
+            <div className="stamp">
+              品質極差
+              <br />
+              遊戲認證
+            </div>
+            <div className="stub">
+              票價　你的耐心　｜　永遠不開賣 <i />
+            </div>
+          </div>
+          <Tardy mood="running" />
+          <div className="charm">保庇</div>
+        </div>
       </section>
-      <div className="strip">
-        <b>⚠　遊戲公告</b>
-        <span>本系統已通過零位使用者驗收。</span>
-        <i /> <span>為提供更差的服務品質，我們持續努力。</span>
-        <i />
-      </div>
+      <section id="events">
+        <div className="eventTitle">
+          <h2>近期受難活動</h2>
+          <b>虛構場次　/　點選查看玩法</b>
+        </div>
+        <div className="shows">
+          {events.map(([name, line, status], i) => (
+            <button key={i} onClick={() => open("活動 " + i)}>
+              <div className={"poster p" + i}>
+                <span>{["404", "R.I.P.", "99%", "聖筊"][i]}</span>
+                <small>0{i + 1} ／ LIVE</small>
+              </div>
+              <b>{name}</b>
+              <span>{line}</span>
+              <em>{status} ↗</em>
+            </button>
+          ))}
+        </div>
+      </section>
       <footer>
         <span>{notice}</span>
-        <strong>DESIGNED TO ANNOY YOU.　v0.1.0</strong>
+        <button onClick={() => open("關於拖延售票")}>關於拖延售票</button>
+        {location.protocol === "file:" ? (
+          <b>單檔離線版</b>
+        ) : (
+          <a href="./downloads/Cursed-Ticket.html" download>
+            下載離線版 ↓
+          </a>
+        )}
+        <span>
+          Design Against Usability.
+          <br />
+          v0.2.0　臺灣式混亂
+        </span>
       </footer>
     </>
   );
 }
+const service = [
+  ["為什麼搶不到票？", "您的問題非常重要，因此我們決定先不處理。"],
+  ["為什麼按鈕一直跑？", "拖拖在趕下班。請嘗試重新整理您的耐心。"],
+  [
+    "為什麼要先拜拜？",
+    "特別場的虛構驗證。建議您先休息一下，神明可能也需要休息。",
+  ],
+  ["可以改善系統嗎？", "本公司正在努力研究如何避免改善使用者體驗。"],
+];
+export function Lobby({
+  menu,
+  start,
+  open,
+}: {
+  menu: string;
+  start: (i: number, event?: number) => void;
+  open: (s: string) => void;
+}) {
+  const [q, ask] = useState(-1);
+  if (menu === "選單")
+    return (
+      <div className="menu">
+        {links.map((n) => (
+          <button key={n} onClick={() => open(n)}>
+            {n}
+          </button>
+        ))}
+      </div>
+    );
+  if (menu === "已讀客服")
+    return (
+      <div className="menu">
+        <b>拖延售票・已讀客服　／　虛構自動回覆</b>
+        {service.map(([s], i) => (
+          <button key={s} onClick={() => ask(i)}>
+            {s}
+          </button>
+        ))}
+        <div className="reply" role="status">
+          <Tardy mood={q < 0 ? "idle" : "tired"} />
+          {q < 0 ? "客服目前在線，但心不在。" : "已讀　" + service[q][1]}
+        </div>
+      </div>
+    );
+  if (menu === "關於拖延售票")
+    return (
+      <>
+        <p>虛構企業 · 讓等待成為一種藝術。</p>
+        <p>
+          為提供更差的服務品質，我們持續努力。我們不是不賣票，只是不想賣給你。
+        </p>
+        {[
+          "客服部｜專門已讀不回",
+          "資訊部｜負責維持系統不穩定",
+          "研發部｜研究如何讓按鈕更難按",
+          "財務部｜專門計算不存在的票款",
+          "公關部｜為永遠不會改善的問題道歉",
+          "宗教事務部｜負責搶票祈福與香火值",
+          "使用者體驗部｜專門降低使用者體驗",
+        ].map((s) => (
+          <p key={s}>{s}</p>
+        ))}
+        <small>{notice}</small>
+      </>
+    );
+  if (menu === "求神拜佛")
+    return (
+      <div className="menu">
+        <Tardy mood="celebrate" />
+        <b>有拜有票特別場　／　60 秒</b>擲筊、選位、添香火、抓拖拖。將力度調到
+        40–70% 擲出聖筊，兩次未過可選神明加持。這是遊戲規則。
+        <button className="yellow" onClick={() => start(3, 3)}>
+          挑戰特別場
+        </button>
+        <button onClick={() => start(4, 3)}>無限輪迴・單練擲筊</button>
+      </div>
+    );
+  if (menu.startsWith("活動 ")) {
+    const i = Number(menu.slice(3));
+    return (
+      <div className="menu">
+        <b>虛構活動・{events[i][0]}</b>
+        {events[i][1]}　{events[i][2]}
+        <button className="yellow" onClick={() => start(i === 3 ? 3 : 0, i)}>
+          {i === 3 ? "有拜有票特別場" : "經典母湯售票"}　60 秒
+        </button>
+        <button onClick={() => start(1, i)}>正常售票</button>
+      </div>
+    );
+  }
+  return null;
+}
+export const links = [
+  "近期受難活動",
+  "已讀客服",
+  "求神拜佛",
+  "個人受難紀錄",
+  "遊戲說明",
+];
