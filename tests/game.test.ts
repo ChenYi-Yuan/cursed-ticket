@@ -181,18 +181,18 @@ test("四次選位，暫停、刁難、重置與正常模式", () => {
       g.action(3100, true, true);
       g.tick(4000);
     }
-    assert.equal(g.chooseSeat(), 1);
+    assert.equal(g.chooseSeat("A03"), 1);
     g.pause(4100);
-    assert.equal(g.chooseSeat(), 0);
+    assert.equal(g.chooseSeat("A03"), 0);
     g.resume(5000);
     assert.deepEqual(
-      [g.chooseSeat(), g.chooseSeat(), g.chooseSeat(), g.tricks],
+      [g.chooseSeat("A03"), g.chooseSeat("A03"), g.chooseSeat("A03"), g.tricks],
       [2, 3, 4, 3],
     );
   }
   g.start(1, true, 0);
   g.tick(3000);
-  assert.equal(g.chooseSeat(), 1);
+  assert.equal(g.chooseSeat("A03"), 1);
   assert.equal(g.tricks, 0);
 });
 test("誠意僅限當局，無儲存時評級、時間及目標不變", () => {
@@ -212,4 +212,49 @@ test("誠意僅限當局，無儲存時評級、時間及目標不變", () => {
   assert.equal(g.targetPower, t);
   g.start(4, false, 5000);
   assert.deepEqual(g.earned, []);
+});
+
+import { scenarioIds, targets, scenarios } from "../src/scenarios";
+test("不同編號不合計，交錯追蹤，重開清空", () => {
+  const g = new Game();
+  g.start(0, false, 0);
+  g.tick(3000);
+  for (const id of ["A01", "A02", "A03", "A04"])
+    assert.equal(g.chooseSeat(id), 1);
+  assert.equal(g.seat, "");
+  g.start(0, false, 0);
+  g.tick(3000);
+  assert.equal(g.chooseSeat("D04"), 0);
+  assert.deepEqual(
+    ["A03", "B02", "A03", "A03", "B02", "A03"].map((id) => g.chooseSeat(id)),
+    [1, 1, 2, 3, 2, 4],
+  );
+  assert.deepEqual(g.seatAttemptCounts, { A03: 4, B02: 2 });
+  assert.equal(g.seat, "A03");
+  assert.equal(g.tricks, 5);
+  assert.equal(g.chooseSeat("A03"), 0);
+});
+test("三情境目標、證書與戰績分離，保留正常舊紀錄", () => {
+  const g = new Game();
+  const old = { last: g.result(), count: 1, best: 8765 };
+  let h: ReturnType<typeof record> = {
+    正常售票: old,
+    "母湯售票 ／ classic-2": old,
+  };
+  for (const scene of scenarioIds) {
+    g.start(0, false, 0, scene);
+    g.tick(3000);
+    const list = targets[scene];
+    assert.equal(new Set(list.map((t) => t.id)).size, 16);
+    for (let i = 1; i <= 4; i++) assert.equal(g.chooseSeat(list[0].id), i);
+    assert.equal(g.result().scenarioId, scene);
+    h = record(h, g.result());
+  }
+  assert.equal(Object.keys(h).length, 5);
+  assert.equal(h[historyKey(1)].best, 8765);
+  assert.equal(h["母湯售票 ／ classic-2"], old);
+  assert.equal(
+    new Set(scenarioIds.map((id) => scenarios[id].certificate)).size,
+    3,
+  );
 });

@@ -1,3 +1,4 @@
+import { scenarios, targets, type ScenarioId } from "./scenarios";
 export const modes = [
   "母湯售票",
   "正常售票",
@@ -55,10 +56,10 @@ export const routes = [
   [4],
 ];
 export const rules = [
-  "classic-2",
+  "classic-3",
   "normal-1",
-  "practice-2",
-  "taiwan-2",
+  "practice-3",
+  "taiwan-3",
   "divine-practice-2",
 ];
 export const chaos = (ms: number, progress: number, tricks: number) =>
@@ -77,8 +78,14 @@ export function drawPower(random = Math.random) {
 }
 export const badges = { stamp: "心誠則靈", exact: "誠意十足" };
 export type Badge = keyof typeof badges;
-export function historyKey(mode: number, name = modes[mode]) {
-  return mode === 1 ? name : name + " ／ " + rules[mode];
+export function historyKey(
+  mode: number,
+  name = modes[mode],
+  scene: ScenarioId = "concert",
+) {
+  if (scene === "concert" && (mode === 1 || mode === 4))
+    return mode === 1 ? name : name + " ／ " + rules[mode];
+  return scenarios[scene].title + " ／ " + name + " ／ " + rules[mode];
 }
 export class Game {
   phase:
@@ -94,7 +101,12 @@ export class Game {
   event = 0;
   seat = "";
   casts = 0;
-  seatAttemptCount = 0;
+  scenarioId: ScenarioId = "concert";
+  get scene() {
+    return scenarios[this.scenarioId];
+  }
+  seatAttemptCounts: Record<string, number> = {};
+  lastPower = 0;
   targetPower = 0;
   stampClicks = 0;
   earned: Badge[] = [];
@@ -104,12 +116,16 @@ export class Game {
     const old = read<Badge[]>("badges", []);
     if (Array.isArray(old) && !old.includes(b)) save("badges", [...old, b]);
   }
-  chooseSeat() {
+  chooseSeat(id: string) {
     if (this.step !== 0 || this.phase !== "PLAYING" || this.paused || this.seat)
       return 0;
-    this.seatAttemptCount++;
-    if (this.mode !== 1 && this.seatAttemptCount <= 3) this.tricks++;
-    return this.seatAttemptCount;
+    if (!targets[this.scenarioId].some((t) => t.id === id && t.available))
+      return 0;
+    const count = (this.seatAttemptCounts[id] ?? 0) + 1;
+    this.seatAttemptCounts[id] = count;
+    if (this.mode === 1 || count === 4) this.seat = id;
+    else this.tricks++;
+    return count;
   }
   travel = { mouse: 0, touch: 0 };
   prev = new Map<number, [number, number]>();
@@ -162,9 +178,15 @@ export class Game {
   get done() {
     return this.won || this.phase === "TIMEOUT";
   }
-  start(mode: number, assist: boolean, t: number) {
+  start(
+    mode: number,
+    assist: boolean,
+    t: number,
+    scenarioId: ScenarioId = "concert",
+  ) {
     Object.assign(this, new Game(), {
       mode,
+      scenarioId,
       assist: assist && mode !== 1,
       last: t,
       targetPower: routes[mode][0] === 4 ? drawPower() : 0,
@@ -220,6 +242,7 @@ export class Game {
       version: "0.2.1",
       rulesetId: rules[this.mode] + (this.assist ? "-assist" : ""),
       event: this.event,
+      scenarioId: this.scenarioId,
       seat: this.seat,
       casts: this.casts,
       earned: [...this.earned],
@@ -266,7 +289,7 @@ export type History = Record<
   }
 >;
 export function record(h: History, r: Result): History {
-  const key = historyKey(r.mode, r.name),
+  const key = historyKey(r.mode, r.name, r.scenarioId),
     old = h[key];
   return {
     ...h,

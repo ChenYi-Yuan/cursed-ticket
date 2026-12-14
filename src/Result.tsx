@@ -1,3 +1,4 @@
+import { scenarios, type ScenarioId } from "./scenarios";
 import { Tardy, notice } from "./Home";
 import {
   historyKey,
@@ -33,10 +34,16 @@ const theory = [
   ["Friction Design｜操作摩擦", "驗證本可一次完成，手動發電刻意增加成本。"],
   ["Feedback｜回饋", "香火值和升調音效告訴你，剛才那一下確實有用。"],
 ];
-export function Records({ h }: { h: History }) {
+export function Records({
+  h,
+  scene = "concert",
+}: {
+  h: History;
+  scene?: ScenarioId;
+}) {
   const unlocked = read<Badge[]>("badges", []);
-  const a = h[historyKey(0)]?.best,
-    b = h[modes[1]]?.best;
+  const a = h[historyKey(0, undefined, scene)]?.best,
+    b = h[historyKey(1, undefined, scene)]?.best;
   return (
     <>
       {Array.isArray(unlocked) && unlocked.length > 0 && (
@@ -46,7 +53,9 @@ export function Records({ h }: { h: History }) {
         <p key={name}>
           <b>
             {name}
-            {v.last.mode !== 1 && !name.includes(" ／ ") ? "（舊規則）" : ""}
+            {v.last.mode !== 1 && v.last.mode !== 4 && !v.last.scenarioId
+              ? "（舊規則）"
+              : ""}
             　最佳 {v.best !== undefined ? sec(v.best) : "—"} ／ 通關 {v.count}{" "}
             次
           </b>
@@ -73,7 +82,8 @@ export function Records({ h }: { h: History }) {
       ))}
       {a !== undefined && b !== undefined && (
         <p>
-          個人最佳差距 {sec(Math.abs(a - b))}（{a > b ? "正常" : "母湯"}
+          {scenarios[scene].title} 個人最佳差距 {sec(Math.abs(a - b))}（
+          {a > b ? "正常" : "母湯"}
           模式較快）
           <br />
           僅供個人回顧，並非科學實驗。
@@ -95,9 +105,12 @@ export function ResultView({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     [status, set] = useState("");
+  const scene = scenarios[r.scenarioId];
   const [grade, title] = rating(r),
     text =
-      "《一鍵難求》" +
+      "《一位難求》" +
+      scene.title +
+      "・" +
       r.name +
       "｜" +
       sec(r.elapsed) +
@@ -105,8 +118,8 @@ export function ResultView({
       (r.won
         ? r.mode === 4
           ? "成功擲出聖筊！"
-          : "終於搶到一張不存在的票。你有辦法比我快嗎？"
-        : "只完成 " + r.times.length + " 關，換你試試！");
+          : scene.share + "你有辦法比我快嗎？"
+        : scene.fail + "只完成 " + r.times.length + " 關，換你試試！");
   const rows = [
     [r.won ? "通關時間" : "挑戰時間", sec(r.elapsed)],
     ["完成關卡", r.times.length + " / " + routes[r.mode].length],
@@ -120,7 +133,7 @@ export function ResultView({
       canvas.current!,
       r,
       rows,
-      h[historyKey(r.mode, r.name)]?.attempts ?? 1,
+      h[historyKey(r.mode, r.name, r.scenarioId)]?.attempts ?? 1,
     );
   }, [r, h]);
   const [feedback, respond] = useState("");
@@ -136,14 +149,21 @@ export function ResultView({
     <main className="result panel">
       <div>
         <span className="tag">
-          {r.name} ／ {r.won ? "搶票成功" : "時間耗盡"}
+          一位難求 ・ {r.name} ／{" "}
+          {r.won
+            ? r.scenarioId === "concert"
+              ? "搶票成功"
+              : "挑戰成功"
+            : "時間耗盡"}
         </span>
         <h2>
           {r.mode === 4
             ? "神明已同意，但伺服器仍在考慮。"
             : r.won
-              ? "恭喜！你搶到了一張寂寞。"
-              : "歹勢，下輩子再來。"}
+              ? scene.success
+              : r.scenarioId === "concert"
+                ? "歹勢，下輩子再來。"
+                : scene.fail}
         </h2>
         <strong className="grade">
           {grade}　{title}
@@ -151,7 +171,10 @@ export function ResultView({
         <p>
           <Tardy mood={r.won ? "celebrate" : "fail"} /> {joke(r)}
         </p>
-        <b>{events[r.event][0]}</b>
+        <b>
+          {scene.title} ·{" "}
+          {r.scenarioId === "concert" ? events[r.event][0] : scene.place}
+        </b>
         {r.earned.length > 0 && (
           <div>
             <b className="certified">誠意認證</b>{" "}
@@ -174,8 +197,8 @@ export function ResultView({
         </div>
         <p>
           個人最佳　
-          {h[historyKey(r.mode, r.name)]?.best !== undefined
-            ? sec(h[historyKey(r.mode, r.name)].best!)
+          {h[historyKey(r.mode, r.name, r.scenarioId)]?.best !== undefined
+            ? sec(h[historyKey(r.mode, r.name, r.scenarioId)].best!)
             : "—"}
         </p>
         <div className="actions">
@@ -190,7 +213,7 @@ export function ResultView({
           ref={canvas}
           width="1080"
           height="1350"
-          aria-label="搶票受難證明書"
+          aria-label={scene.certificate}
         />
         <div className="actions">
           <button
@@ -210,7 +233,7 @@ export function ResultView({
       </div>
       <div className="wide">
         <p>
-          拖延售票，祝您搶票失敗。　
+          拖延售票，祝您搶位失敗。　
           <small>虛構遊戲戰績。耐心值評級不是心理測驗。</small>
         </p>
         <details>
@@ -220,7 +243,7 @@ export function ResultView({
               第 {i + 1} 關 {sec(t)}　
             </b>
           ))}
-          <Records h={h} />
+          <Records h={h} scene={r.scenarioId} />
         </details>
         <details>
           <summary>為什麼這個網站這麼難用？</summary>
@@ -228,11 +251,11 @@ export function ResultView({
           <b>Human Laboratory</b>
           <p>
             我們刻意讓 UI
-            變得難用，透過遊戲觀察操作摩擦。擲筊把無關的驗證加進購票，力度提示讓你在不確定中找回控制感。
+            變得難用，透過遊戲觀察操作摩擦。擲筊把無關的驗證加進搶位流程，力度提示讓你在不確定中找回控制感。
           </p>
           <div className="lab">
             {[0, 1].map((m) => {
-              const v = h[historyKey(m)],
+              const v = h[historyKey(m, undefined, r.scenarioId)],
                 a = v?.last;
               return (
                 <article key={m}>
@@ -286,7 +309,11 @@ export function ResultView({
                 new FormData(e.currentTarget).entries(),
               );
               respond(
-                save("feedback", { mode: r.rulesetId, answers })
+                save("feedback", {
+                  scenario: r.scenarioId,
+                  mode: r.rulesetId,
+                  answers,
+                })
                   ? "已保存本機最新回饋"
                   : "瀏覽器未允許保存",
               );

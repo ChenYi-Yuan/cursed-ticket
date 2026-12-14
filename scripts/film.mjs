@@ -112,7 +112,12 @@ try {
     );
   }
   const audioStart = await p.evaluate(() => window.audioStart);
-  await cap(6, "TNDA  /  創意互動", "搶不到票，真的是你手速太慢嗎？", true);
+  await cap(
+    6,
+    "TNDA  /  創意互動",
+    "搶票、搶課、搶位，真的是你手速太慢嗎？",
+    true,
+  );
   await wait(3000);
   await btn("求神拜佛").click();
   await wait(800);
@@ -120,6 +125,7 @@ try {
   await loc(".ritual").waitFor();
   await cap(9, "特別場  /  擲筊練習", "買張票，<br>還要證明有緣？");
   await wait(450);
+  await p.getByLabel("擲筊力度").press("Home");
   await btn(/^擲筊$/).click();
   await p.getByText(/笑筊・/).waitFor();
   await wait(650);
@@ -130,15 +136,30 @@ try {
   await p.mouse.move(r.x + 190, r.y + r.height * 0.34, { steps: 29 });
   await wait(300);
   await p.mouse.up();
+  let lo = 15,
+    hi = 85;
+  for (let n = 0; n < 5; n++) {
+    await p.waitForFunction(() =>
+      document.querySelector(".result,.divine input:enabled"),
+    );
+    if (await loc(".result").count()) break;
+    const slider = p.getByLabel("擲筊力度"),
+      last = Number(await slider.inputValue());
+    if ((await loc(".divine").innerText()).includes("不足")) lo = last + 6;
+    else hi = last - 6;
+    await slider.fill(String(Math.floor((lo + hi) / 2)));
+    await btn(/^擲筊$/).click();
+  }
   await loc(".result").waitFor();
   await wait(600);
   await btn("返回首頁").click();
-  await cap(5, "經典母湯售票", "60 秒、四關。搶一張不存在的票！", true);
+  await cap(5, "經典母湯售票", "60 秒，搶一個根本不存在的位子！", true);
+  await btn("開始挑戰").click();
   await btn("開始搶票").click();
   await loc(".seats").waitFor();
-  await cap(7, "01  /  歹勢，這位有人坐", "看準 2 號。<br>欸，怎麼跑了？");
+  await cap(7, "01  /  歹勢，這位有人坐", "看準 A03。<br>欸，怎麼跑了？");
   const seat = loc(".seats .yellow")
-    .filter({ hasText: /▰\s*2\D/ })
+    .filter({ hasText: /▰\s*A03/ })
     .first();
   for (let i = 0; i < 4 && (await seat.count()); i++) {
     await wait(780);
@@ -181,7 +202,7 @@ try {
   await wait(2500);
   await cap(
     4,
-    "一鍵難求  /  拖延售票有限公司",
+    "一位難求  /  拖延售票有限公司",
     "有拜有保庇，有按沒保證。換你來試！",
     true,
   );

@@ -54,12 +54,16 @@ export async function recycleTerms(
       await drag(0.12);
       await expectRemaining(3);
       for (let i = 0; i < 2; i++) {
+        const time = async () =>
+          Number(await page.locator(".hud strong").innerText());
+        const before = await time();
         const previous = await blocks.first().elementHandle();
         if (touch) await refresh.tap();
         else await refresh.click();
         await expectRemaining(4);
         assert.equal(await previous.evaluate((el) => el.isConnected), false);
         await previous.dispose();
+        if (Number.isFinite(before)) assert.ok((await time()) <= before);
       }
     }
     await page.waitForTimeout(650);

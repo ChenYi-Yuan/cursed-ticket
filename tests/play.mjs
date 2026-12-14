@@ -37,8 +37,8 @@ async function verify(channel) {
         .first()
         .waitFor();
     }
-    assert.equal(await p.title(), "一鍵難求：拖延售票有限公司｜Cursed Ticket");
-    await btn("開始搶票").waitFor();
+    assert.equal(await p.title(), "一位難求：拖延售票有限公司｜Cursed Ticket");
+    await btn("開始挑戰").waitFor();
     for (const [w, h] of [
       [1920, 1080],
       [1280, 720],
@@ -63,9 +63,14 @@ async function verify(channel) {
       );
       assert.match(
         await sel("h1").innerText(),
-        /給你 60 秒，\s*搶一張\s*不存在的票。/,
+        /給你 60 秒，\s*搶一個根本\s*不存在的位子。/,
       );
-      for (const target of [sel(".identity"), sel("h1"), btn("開始搶票")]) {
+      for (const target of [
+        sel(".logo"),
+        sel(".identity"),
+        sel("h1"),
+        btn("開始挑戰"),
+      ]) {
         const r = await target.boundingBox();
         assert.ok(
           r.y >= 0 && r.y + r.height <= h && r.x >= 0 && r.x + r.width <= w,
@@ -92,7 +97,7 @@ async function verify(channel) {
     await btn("返回").click();
     await btn("全域靜音").click();
     await btn("取消靜音").click();
-    for (const mode of ["開始搶票", "正常售票", "無限輪迴"]) {
+    for (const mode of ["開始挑戰", "正常售票", "無限輪迴"]) {
       const practice = mode === "無限輪迴",
         normal = mode === "正常售票";
       const doIt = async (l) =>
@@ -104,6 +109,8 @@ async function verify(channel) {
         await btn("返回").tap();
       }
       await doIt(btn(mode));
+      if (!normal && !practice) await snap("04-scenario-selection");
+      await doIt(btn("開始搶票"));
       if (!normal && !practice) await snap("18-countdown");
       await sel(".seats").waitFor();
       if (!normal && !practice) {
@@ -115,7 +122,7 @@ async function verify(channel) {
       }
       await snap(
         normal
-          ? "12-normal-mode-regression"
+          ? "13-normal-mode-regression"
           : practice
             ? "16-mobile-gameplay"
             : "05-runaway-seats",
@@ -130,9 +137,7 @@ async function verify(channel) {
         await p.mouse.up();
       }
       for (let i = 0; i < (normal ? 1 : 4); i++) {
-        const seat = sel(".seats .yellow")
-          .filter({ hasText: new RegExp("▰\\s*" + [2, 5, 7, 10][i] + "\\D") })
-          .first();
+        const seat = sel(".seats .yellow").filter({ hasText: "A03" }).first();
         const r = await seat.boundingBox(),
           b = await sel(".board").boundingBox();
         assert.ok(
@@ -141,14 +146,26 @@ async function verify(channel) {
             r.x + r.width <= b.x + b.width &&
             r.y + r.height <= b.y + b.height,
         );
+        if (!normal && i === 1) {
+          for (const id of ["A01", "A02", "A04", "B02"]) {
+            await doIt(sel('[data-target="' + id + '"]'));
+            assert.equal(await sel(".stage").innerText(), "歹勢，這位有人坐。");
+          }
+        }
+        if (!normal && i === 3) await doIt(sel("[data-target=B02]"));
+        const before = await seat.getAttribute("style");
         await doIt(seat);
+        if (!normal && i < 3)
+          assert.notEqual(await seat.getAttribute("style"), before);
+        if (!normal && i === 3)
+          await p.getByText(/恭喜選中 A03 座位/).waitFor();
         if (!normal && i < 3) {
           assert.equal(
             await sel(".stage").innerText(),
             [
               "歹勢，這位有人坐。",
-              "這張票跟你無緣啦！",
-              "母湯啦！我真的累矣。",
+              "你怎麼又找到我？",
+              "母湯啦！你也太執著了吧！",
             ][i],
           );
           if (!practice && i === 1) {
@@ -159,10 +176,10 @@ async function verify(channel) {
         if (!normal && !practice && i !== 1)
           await snap(
             [
-              "04-seat-first-attempt",
+              "05-seat-first-attempt",
               "",
-              "05-seat-third-attempt",
-              "06-seat-fourth-success",
+              "06-seat-third-attempt",
+              "07-seat-fourth-success",
             ][i],
           );
         await wait(120);
@@ -191,7 +208,7 @@ async function verify(channel) {
         await sel(".field").waitFor();
         await wait(700);
         if (!practice) {
-          await snap("07-terms-without-shortcut");
+          await snap("08-terms-without-shortcut");
           const fps = await p.evaluate(
             () =>
               new Promise((resolve) => {
@@ -271,11 +288,12 @@ async function verify(channel) {
     await btn("個人受難紀錄").click();
     assert.equal(await sel("dialog p").count(), 4);
     await btn("返回").click();
+    await btn("開始挑戰").tap();
     await btn("開始搶票").tap();
     await btn("暫停").click();
     await btn("重新開始").click();
     await btn("退出").click();
-    await btn("開始搶票").waitFor();
+    await btn("開始挑戰").waitFor();
     assert.deepEqual(errors, []);
     console.log(channel, "PASS");
   } finally {

@@ -77,6 +77,7 @@ try {
       await p.getByLabel("背景音樂").check();
       await p.getByLabel(/輔助操作/).check();
       await click("返回");
+      await click("開始挑戰");
       await click("開始搶票");
       await p.locator(".seats").waitFor();
       assert.equal(await p.evaluate(() => window.audit.contexts), 1);
@@ -92,7 +93,7 @@ try {
       for (let i = 0; i < 4; i++)
         await p
           .locator(".seats .yellow")
-          .filter({ hasText: /▰\s*2\D/ })
+          .filter({ hasText: /▰\s*A03/ })
           .first()
           .press("Enter");
       await btn("發電添香火").waitFor();

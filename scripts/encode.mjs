@@ -100,7 +100,7 @@ const run = spawn(
     "60",
     "-movflags",
     "+faststart",
-    "artifacts/v0.2.0/TNDA-Cursed-Ticket.mp4",
+    "artifacts/v0.2.1/TNDA-Cursed-Ticket.mp4",
   ],
   { stdio: ["pipe", "inherit", "inherit"], windowsHide: true },
 );

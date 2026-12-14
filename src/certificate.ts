@@ -1,3 +1,4 @@
+import { scenarios } from "./scenarios";
 import { type Result, rating, joke, events } from "./game";
 export function certificateText(r: Result, attempts: number) {
   const title =
@@ -16,7 +17,8 @@ export function certificateText(r: Result, attempts: number) {
     r.mode === 4
       ? "經虛構神明驗證，具備合格搶票信仰值。"
       : r.won
-        ? "茲證明該名玩家，在拖延售票有限公司的百般刁難之下，仍成功搶到一張不存在的票。"
+        ? "茲證明該名玩家，在拖延售票有限公司的百般刁難之下，仍" +
+          scenarios[r.scenarioId].share
         : "茲證明該名玩家，已完整體驗本公司的優質拖延服務。";
   return [
     title,
@@ -36,7 +38,8 @@ export function paint(
     ink = "#171717",
     red = "#b52a25",
     paper = "#f3e6c3",
-    yellow = "#f5de43";
+    scene = scenarios[r.scenarioId],
+    yellow = scene.color;
   const [grade, name] = rating(r),
     [title, line, quote] = certificateText(r, attempts);
   const box = (x: number, y: number, w: number, h: number, color = ink) => {
@@ -60,8 +63,8 @@ export function paint(
   box(56, 56, 968, 1238);
   box(63, 63, 954, 1224, paper);
   box(63, 63, 954, 210, yellow);
-  text("一鍵難求　／　CURSED TICKET　　v" + r.version, 96, 118, 36);
-  text("搶票受難證明書", 90, 211, 86);
+  text("一位難求　／　CURSED TICKET　　v" + r.version, 96, 118, 36);
+  text(scene.certificate, 90, 211, 86);
   text("Certificate of Ticketing Suffering", 98, 254, 31);
   c.save();
   c.translate(888, 170);
@@ -79,7 +82,14 @@ export function paint(
   text("ERROR", 27, 41, 18, 50, red);
   c.restore();
   text("拖延售票有限公司　／　" + r.name, 95, 341, 39);
-  text(events[r.event][0], 95, 399, 45);
+  text(
+    scene.title +
+      " ／ " +
+      (r.scenarioId === "concert" ? events[r.event][0] : scene.place),
+    95,
+    399,
+    38,
+  );
   box(95, 427, 890, 5);
   text(line.slice(0, 22), 95, 490, 36);
   text(line.slice(22), 95, 536, 36);

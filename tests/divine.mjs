@@ -31,6 +31,7 @@ await Promise.all(
           .waitFor();
       }
       await btn("有拜有票特別場").tap();
+      await btn("開始搶票").tap();
       await sel(".ritual").waitFor();
       for (const [width, height] of [
         [844, 390],
@@ -74,14 +75,14 @@ await Promise.all(
         ),
         "none",
       );
-      await snap("08-hidden-power-slider");
+      await snap("09-hidden-power-slider");
       const seal = sel(".seal");
       for (let i = 1; i <= 5; i++) {
         await seal.tap();
         if (i === 3) await p.getByText("神明感受到你的誠意了。").waitFor();
       }
-      await p.getByText("心誠則靈", {exact:true}).waitFor();
-      await snap("10-secret-achievement");
+      await p.getByText("心誠則靈", { exact: true }).waitFor();
+      await snap("11-secret-achievement");
       assert.equal(
         await p.evaluate(() =>
           JSON.parse(localStorage.ct01badges).includes("stamp"),
@@ -123,7 +124,7 @@ await Promise.all(
       }
       await sel(".seats").waitFor();
       const seat = sel(".seats .yellow")
-        .filter({ hasText: /▰\s*2\D/ })
+        .filter({ hasText: /▰\s*A03/ })
         .first();
       for (let i = 0; i < 4; i++) await seat.tap();
       const pump = btn("發電添香火");
@@ -146,7 +147,7 @@ await Promise.all(
       await btn("下載 PNG").tap();
       const file = await download;
       if (channel === "chrome")
-        await file.saveAs("artifacts/v0.2.1/11-sincerity-certificate.png");
+        await file.saveAs("artifacts/v0.2.1/12-sincerity-certificate.png");
       await btn("返回首頁").tap();
       await p.setViewportSize({ width: 1440, height: 900 });
       await btn(/有拜有票音樂祭/).click();
@@ -154,7 +155,7 @@ await Promise.all(
       await sel(".ritual").waitFor();
       if (channel === "chrome")
         await p.screenshot({
-          path: "artifacts/v0.2.1/09-sincerity-background.png",
+          path: "artifacts/v0.2.1/10-sincerity-background.png",
         });
       const r = await sel(".ritual").boundingBox();
       await p.mouse.move(r.x + r.width / 2, r.y + r.height * 0.8);

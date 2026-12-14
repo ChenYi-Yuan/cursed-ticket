@@ -1,3 +1,4 @@
+import { targets } from "./scenarios";
 import { Tardy } from "./Home";
 import { voice } from "./audio";
 import { useState, useRef, useEffect, type PointerEvent } from "react";
@@ -18,51 +19,45 @@ export const prompts = [
   "神明的心意，請自行揣摩。",
 ];
 export const tips = [
-  "請點選黃色空位，座位溜走就換個位置試試。",
+  "認準一個可選編號，別讓它溜走！",
   "連按或長按集滿香火值，也可以按住空白鍵。",
-  "先勾選，將掉落的條款逐一拖到上方回收區，再勾選。鍵盤用空白鍵抓放、↑ 搬運。",
+  "先勾選。請將掉落的條款，逐一拖到上方回收區，再勾選。鍵盤用空白鍵抓放、↑ 搬運。",
   "追著按鈕點，跑累了它就會停下來。",
   "有拜有保庇，有擲沒保證。",
 ];
 export function Seats({ g, act, reduce }: Props) {
-  const [slots, set] = useState(() => Array.from({ length: 16 }, (_, i) => i));
-  const [msg, say] = useState("舞台　／　請認明座號");
-  const press = useRef<{ id: number; x: number; y: number; p: number } | null>(
+  const [slots, set] = useState(() => targets[g.scenarioId]);
+  const [msg, say] = useState(g.scene.guide);
+  const press = useRef<{ id: string; x: number; y: number; p: number } | null>(
     null,
   );
-  const available = [1, 4, 6, 9, 11, 14];
-  function choose(i: number, id: number) {
-    if (!available.includes(id)) {
+  function choose(i: number, id: string) {
+    if (!slots[i].available) {
       act(false);
-      say("這個位置已被占用，請選黃色空位。");
+      say("名額已滿，請選彩色格子。");
       return;
     }
-    const n = g.chooseSeat();
+    const n = g.chooseSeat(id);
     if (!n) return;
-    if (g.mode === 1 || n === 4) {
-      g.seat = [
-        "柱子後方 VIP 區",
-        "看得到螢幕看不到人區",
-        "只聞其聲不見其人區",
-        "舞台背面第一排",
-        "神明保留席",
-        "柱子後方 VIP 區",
-      ][available.indexOf(id)];
+    if (g.seat) {
       act(true, true);
       return;
     }
     const next = [...slots];
     const j =
       n === 2
-        ? slots.findIndex((v) => v !== id && available.includes(v))
+        ? slots.findIndex((v) => v.id !== id && v.available)
         : i + (i % 4 === 3 ? -1 : 1);
     next[i] = slots[j];
-    next[j] = id;
+    next[j] = slots[i];
     set(next);
     say(
-      ["", "歹勢，這位有人坐。", "這張票跟你無緣啦！", "母湯啦！我真的累矣。"][
-        n
-      ],
+      [
+        "",
+        "歹勢，這位有人坐。",
+        "你怎麼又找到我？",
+        "母湯啦！你也太執著了吧！",
+      ][n],
     );
     voice("seat");
     sound.tone(750, 160, 0.18);
@@ -74,16 +69,14 @@ export function Seats({ g, act, reduce }: Props) {
         {msg}
       </div>
       <div className="seats">
-        {slots.map((id, i) => {
-          const free = available.includes(id);
+        {slots.map(({ id, name, available: free }, i) => {
+          const tired = g.seatAttemptCounts[id] === 3;
           return (
             <button
               key={id}
+              data-target={id}
               className={
-                free
-                  ? "yellow" +
-                    (!reduce && g.seatAttemptCount === 3 ? " tiredSeat" : "")
-                  : ""
+                free ? "yellow" + (!reduce && tired ? " tiredSeat" : "") : ""
               }
               aria-disabled={!free}
               tabIndex={free ? 0 : -1}
@@ -126,15 +119,16 @@ export function Seats({ g, act, reduce }: Props) {
                 choose(i, id);
               }}
             >
-              {free ? (
-                <>
-                  <b>▰ {id + 1}</b> {g.seatAttemptCount === 3 ? "累了" : "空位"}
-                </>
-              ) : g.mode === 1 ? (
-                "已售出"
-              ) : (
-                ["已售出", "保留席", "不想賣", "售罄"][id % 4]
-              )}
+              <b>▰ {id}</b>
+              {free
+                ? tired
+                  ? "累了"
+                  : g.scenarioId === "course"
+                    ? name
+                    : "空位"
+                : g.scenarioId === "course"
+                  ? "額滿"
+                  : "已售出"}
             </button>
           );
         })}
@@ -204,7 +198,7 @@ export function Pump({ g, paused, reduce, act }: Props) {
     <>
       <b>
         {v < 1
-          ? "伺服器沒電，請發電累積香火值！"
+          ? "伺服器沒電，請發電累積" + g.scene.energy + "！"
           : v < 50
             ? "神明正在讀取您的請求。"
             : "神明已讀，系統未回。"}
@@ -239,7 +233,9 @@ export function Pump({ g, paused, reduce, act }: Props) {
       </div>
       <div className="meter">
         <div style={{ width: v + "%" }} />
-        <b>香火值　{Math.floor(v)}%</b>
+        <b>
+          {g.scene.energy}　{Math.floor(v)}%
+        </b>
       </div>
       <button
         className="primary"
@@ -266,18 +262,12 @@ export function Pump({ g, paused, reduce, act }: Props) {
           if (!e.detail && !held.current) push();
         }}
       >
-        ⚡ 發電添香火
+        ⚡ {g.scene.pump}
       </button>
     </>
   );
 }
-const terms = [
-  "本公司不保證售票。",
-  "系統故障屬於正常現象。",
-  "本公司保留拖延一切的權利。",
-  "您同意本公司可能不同意。",
-];
-const termIds = terms.map((_, i) => i);
+const termIds = [0, 1, 2, 3];
 const recycleHeight = 75;
 function termStart(i: number, revision: number) {
   const side = (i + revision) % 2 ? 1 : -1;
@@ -288,6 +278,7 @@ function termStart(i: number, revision: number) {
   };
 }
 export function Terms({ g, paused, act, reduce }: Props) {
+  const terms = g.scene.terms;
   const [revision, reload] = useState(0);
   const burst = useRef<HTMLDivElement>(null);
   const [fallen, fall] = useState(false),
@@ -643,7 +634,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
           }}
         >
           {max > 0 && <Tardy mood={runs === max ? "tired" : "running"} />}
-          送出訂單
+          {g.scene.submit}
         </button>
       </div>
     </>

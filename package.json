@@ -8,14 +8,14 @@
   "scripts": {
     "dev": "vite",
     "test": "tsx --test tests/game.test.ts",
-    "test:e2e": "node tests/play.mjs && node tests/divine.mjs && node tests/timeout.mjs && node tests/lifecycle.mjs",
+    "test:e2e": "node tests/play.mjs && node tests/divine.mjs && node tests/timeout.mjs && node tests/lifecycle.mjs && node tests/scenarios.mjs",
     "build": "tsc && vite build",
     "build:offline": "tsc && vite build --mode offline && node scripts/offline.mjs",
     "build:release": "npm run build && npm run build:offline"
   },
   "keywords": [],
   "author": "",
-  "description": "一鍵難求：拖延售票有限公司｜Cursed Ticket",
+  "description": "一位難求：拖延售票有限公司｜Cursed Ticket",
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/matter-js": "^0.19.8",

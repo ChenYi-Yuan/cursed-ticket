@@ -1,3 +1,4 @@
+import { scenarios, scenarioIds, type ScenarioId } from "./scenarios";
 import "./style.css";
 import { Divine } from "./Divine";
 import { Lobby, links, Tardy } from "./Home";
@@ -71,17 +72,41 @@ function App() {
       );
     } else open(n);
   }
-  const titles = g.mode === 1 ? normal : levels;
+  const [pending, setPending] = useState(0);
+  function selectScenario(mode: number) {
+    setPending(mode);
+    open("選擇挑戰情境");
+  }
+  const scene = g.scene;
+  const titles =
+    g.mode === 1
+      ? ["選擇" + scene.target, normal[1], scene.termsTitle, scene.confirm]
+      : g.scenarioId === "concert"
+        ? levels
+        : [
+            "歹勢，名額跑了",
+            scene.verify,
+            "條款落落長",
+            "母湯按這顆",
+            levels[4],
+          ];
+  const instructions = [
+    "請選擇您的" + scene.target + "。",
+    g.mode === 1 ? prompts[1] : scene.verify + "・請證明您不是機器人。",
+    "請閱讀並同意" + scene.termsTitle + "。",
+    "最後一步！請" + scene.submit + "。",
+    prompts[4],
+  ];
   function settings(s: Partial<Settings>) {
     const next = { ...opts, ...s };
     sound.configure(next);
     setOpts(next);
     if (!save("options", next)) warn(true);
   }
-  function start(i: number, event = g.event) {
+  function start(i: number, event = g.event, id: ScenarioId = g.scenarioId) {
     sound.stop();
     sound.unlock();
-    g.start(i, opts.assist, performance.now());
+    g.start(i, opts.assist, performance.now(), id);
     g.event = event;
     open("");
     draw();
@@ -268,7 +293,7 @@ function App() {
           <div>
             <Logo />
             <small>
-              LEVEL 0{g.level + 1}　{g.name}
+              一位難求　0{g.level + 1} ／ {g.name}
             </small>
           </div>
           <strong ref={timer}>
@@ -287,7 +312,7 @@ function App() {
       )}
       {volatile && <small>瀏覽器無法寫入，紀錄僅保留在本次遊戲。</small>}
       {home ? (
-        <Home start={start} open={open} reduce={opts.reduce} />
+        <Home start={selectScenario} open={open} reduce={opts.reduce} />
       ) : g.done ? (
         <ResultView
           r={g.result()}
@@ -296,11 +321,16 @@ function App() {
           retry={() => start(g.mode)}
         />
       ) : (
-        <main className="play">
+        <main
+          className="play"
+          data-scene={g.scenarioId}
+          style={{ "--tint": scene.color } as React.CSSProperties}
+        >
           {playing ? (
             <>
               <div className="dept">
-                {events[g.event][0]}　／　拖延售票・
+                {g.scenarioId === "concert" ? events[g.event][0] : scene.place}
+                　／　
                 {
                   [
                     "座位管理部",
@@ -312,7 +342,7 @@ function App() {
                 }
               </div>
               <h2>{titles[g.step]}</h2>
-              <b>{prompts[g.step]}</b>
+              <b>{instructions[g.step]}</b>
               <section
                 className="board panel"
                 onPointerDownCapture={(e) => {
@@ -343,12 +373,14 @@ function App() {
                 <Tardy mood={g.step === 2 && g.mode !== 1 ? "panic" : "idle"} />
                 {g.mode === 1
                   ? [
-                      "選擇標示為空位的座位。",
+                      "選擇彩色的可用名額。",
                       "按下驗證按鈕。",
                       "勾選同意即可繼續。",
-                      "按送出完成模擬訂單。",
+                      "按下確認按鈕完成挑戰。",
                     ][g.level]
-                  : tips[g.step]}
+                  : g.step === 1
+                    ? tips[1].replace("香火值", scene.energy)
+                    : tips[g.step]}
               </div>
               <div className="chaos" ref={meter} />
               <div className="progress">
@@ -361,7 +393,9 @@ function App() {
             </>
           ) : (
             <section className="splash">
-              <span className="tag">{g.name}</span>
+              <span className="tag">
+                {scene.title} ・ {g.name}
+              </span>
               {g.phase === "COUNTDOWN" ? (
                 <>
                   <div ref={count}>{Math.ceil(g.wait / 1000)}</div>
@@ -375,20 +409,27 @@ function App() {
                       [
                         g.mode === 1
                           ? "已選中「" + g.seat + "」"
-                          : "事不過三，四次有票！",
-                        g.mode === 1 ? "驗證完成" : "香火鼎盛，伺服器有救了。",
+                          : g.scenarioId === "course"
+                            ? "好啦！事不過三，四次有課！"
+                            : "好啦！事不過三，四次有票！",
+                        g.mode === 1
+                          ? "驗證完成"
+                          : scene.energy + "已滿，伺服器有救了。",
                         "已同意虛構條款",
                         "",
-                        "聖筊！神明已讀，准你搶票。",
+                        "聖筊！神明已讀，准你繼續挑戰。",
                       ][g.route[g.level - 1]]
                     }
                   </h2>
                   {g.route[g.level - 1] === 0 && g.mode !== 1 && (
-                    <b className="wonSeat">▰　{g.seat}</b>
+                    <b className="wonSeat">
+                      恭喜選中 {g.seat} {scene.target}！
+                    </b>
                   )}
                   {g.route[g.level - 1] === 4 && (
                     <p>
-                      一平一凸　
+                      一平一凸　指定 {g.targetPower}% ／ 出手 {g.lastPower}% ／{" "}
+                      {g.casts} 次　
                       {g.earned.includes("exact") &&
                         "誠意十足 · 誠意剛剛好，神明都被你感動了。"}
                     </p>
@@ -403,6 +444,30 @@ function App() {
       {menu && (
         <Modal close={close}>
           <h2>{menu.startsWith("活動 ") ? "近期受難活動" : menu}</h2>
+          {menu === "選擇挑戰情境" && (
+            <div className="scenarios">
+              {scenarioIds.map((id) => {
+                const s = scenarios[id];
+                return (
+                  <button
+                    key={id}
+                    style={{ background: s.color }}
+                    onClick={() =>
+                      start(
+                        pending,
+                        id === "concert" && pending === 3 ? 3 : 0,
+                        id,
+                      )
+                    }
+                  >
+                    <b>{s.title}</b>
+                    <small>{s.description}</small>
+                    <strong>{s.action} →</strong>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <Lobby key={menu} menu={menu} start={start} open={nav} />
           {menu === "暫停" && (
             <div className="menu">
@@ -461,9 +526,9 @@ function App() {
           {menu === "遊戲說明" && (
             <>
               <p>
-                按「開始搶票」，60 秒內依序通過四關。過場不扣時，Esc
-                可暫停。也能用 Tab 選取、空白鍵或 Enter
-                操作按鈕。條款可拖曳，或用空白鍵抓取、↑
+                《一位難求》按「開始挑戰」選擇演唱會、大學選課或高鐵返鄉，60
+                秒內依序通過四關。過場不扣時，Esc 可暫停。也能用 Tab
+                選取、空白鍵或 Enter 操作按鈕。條款可拖曳，或用空白鍵抓取、↑
                 移動、空白鍵放開。擲筊可向上拖或調整滑桿。
               </p>
               {tips.map((s, i) => (
@@ -504,7 +569,7 @@ function App() {
                   </button>
                 </>
               ) : (
-                <p>尚無紀錄，來搶第一張票吧！</p>
+                <p>尚無紀錄，來搶個位子吧！</p>
               )}
             </>
           )}

@@ -25,7 +25,7 @@ try {
   const home = await p.goto(url);
   assert.equal(home.status(), 200);
   const btn = (name) => p.getByRole("button", { name });
-  await btn("開始搶票").waitFor();
+  await btn("開始挑戰").waitFor();
   const assets = await p.evaluate(() => [
     document.querySelector("script[src]").src,
     document.querySelector("link[rel=stylesheet]").href,
@@ -62,13 +62,14 @@ try {
   await btn("音量與設定").click();
   await p.getByLabel("背景音樂").check();
   await btn("返回").click();
+  await btn("開始挑戰").click();
   await btn("開始搶票").click();
   await p.locator(".seats").waitFor();
   await p.waitForFunction(() => window.oscs >= 6);
   await btn("全域靜音").click();
   assert.equal(await p.evaluate(() => window.master.gain.value), 0);
   await btn("退出").click();
-  await btn("開始搶票").waitFor();
+  await btn("開始挑戰").waitFor();
   const issues = await p.goto(issue);
   console.log("issues", issues.status(), p.url());
   assert.equal(issues.status(), 200);

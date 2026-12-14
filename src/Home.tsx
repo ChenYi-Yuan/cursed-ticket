@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { events } from "./game";
 export const notice =
-  "本作品為獨立製作的虛構售票互動遊戲，旨在探討人機互動、反向介面設計及操作摩擦。與任何真實售票平台均無關聯，不提供實際購票及付款服務。";
+  "本作品為獨立製作的虛構互動遊戲，旨在探討人機互動、反向介面設計及操作摩擦。與任何真實售票平台、學校選課系統或交通訂位服務均無關聯。不提供實際交易或付款。";
 export function Logo() {
   return (
     <div className="logo">
@@ -16,7 +16,7 @@ export function Logo() {
         </g>
       </svg>
       <div>
-        拖延售票有限公司<small>TARDY TICKET</small>
+        一位難求<small>拖延售票有限公司</small>
       </div>
     </div>
   );
@@ -160,23 +160,23 @@ export function Home({
       <section className="front">
         <div className="intro">
           <div className="identity">
-            <b>一鍵難求</b> 最難用的搶票遊戲
+            <b>CURSED TICKET</b> 臺灣人的搶位日常
           </div>
           <h1>
             給你 <em>60 秒</em>，<br />
-            搶一張
+            搶一個根本
             <br />
-            <mark>不存在的票</mark>。
+            <mark>不存在的位子</mark>。
           </h1>
-          <p>座位會跑、條款會掉，搶票還要拜拜。</p>
+          <p>搶演唱會、搶選課、搶高鐵，你是哪種受害者？</p>
           <button
             className="primary"
-            aria-label="開始搶票"
+            aria-label="開始挑戰"
             onClick={() => start(0)}
           >
-            開始搶票　→
+            開始挑戰　→
           </button>
-          <small>虛構互動遊戲　／　不提供真實購票與付款</small>
+          <small>虛構互動遊戲　／　座位會跑，條款會掉</small>
         </div>
         <div className="bill">
           <div className="sun" />
