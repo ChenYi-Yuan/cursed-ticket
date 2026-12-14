@@ -1,9 +1,10 @@
+import { verifyCode } from "./code.mjs";
 import { verifyDivine } from "./divine.mjs";
 import { readTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const dir = "artifacts/v0.3.0/";
+const dir = "artifacts/v0.3.1/";
 const unlimited = process.argv.includes("--unlimited");
 const browser = await chromium.launch({
   channel: unlimited ? "msedge" : "chrome",
@@ -48,6 +49,34 @@ try {
       btn(unlimited ? "開始無限挑戰" : ["開始搶票", "開始搶課", "開始搶位"][i]),
     );
     await p.locator(".selection").waitFor();
+    const story = async (step) =>
+      assert.equal(
+        await p.locator(".broadcast [role=status]").innerText(),
+        [
+          [
+            "售票已開放。",
+            "請完成防黃牛真人驗證。",
+            "請確認購票服務條款。",
+            "請確認購票申請。",
+            "售票伺服器壅塞中。",
+          ],
+          [
+            "本學期加退選已開始。",
+            "請完成學生真人驗證。",
+            "請確認修課相關規定。",
+            "請確認加選申請。",
+            "教務系統回應異常。",
+          ],
+          [
+            "連假訂位正式開放。",
+            "請完成旅客真人驗證。",
+            "請確認旅客乘車須知。",
+            "請確認訂位申請。",
+            "訂位伺服器連線壅塞。",
+          ],
+        ][i][step],
+      );
+    await story(0);
     if (unlimited) {
       await p.waitForFunction(
         () =>
@@ -158,6 +187,7 @@ try {
     }
     const pump = btn("按住驗證");
     await pump.waitFor();
+    await story(1);
     assert.ok(
       (await p.locator(".play").innerText()).includes(
         ["真人驗證", "學生真人驗證", "旅客真人驗證"][i],
@@ -168,11 +198,14 @@ try {
       await p.keyboard.down("Space");
       await wait(1600);
       await shot("07-human-verification");
-      await p.locator(".reader").waitFor();
+      await p.locator(".codeCheck").waitFor();
       await p.keyboard.up("Space");
     } else {
       for (let j = 0; j < 22 && (await pump.count()); j++) await use(pump);
     }
+    await verifyCode(p, touch, !unlimited && i < 2 ? capture : undefined);
+    await p.locator(".reader").waitFor();
+    await story(2);
     await readTerms(p, {
       touch,
       scene: id,
@@ -183,6 +216,7 @@ try {
     });
     const runner = btn(["確認購票", "確認加選", "確認訂位"][i]);
     await runner.waitFor();
+    await story(3);
     if (i === 0) await capture("09-runaway-button");
     for (let k = 0; k < 10 && (await runner.count()); k++) {
       const a = await p.locator(".arena").boundingBox(),
@@ -198,6 +232,8 @@ try {
     }
     await p.getByText("正在傳送您的申請……").waitFor();
     assert.equal(await p.locator(".result").count(), 0);
+    await p.locator(".ritual").waitFor();
+    await story(4);
     await verifyDivine(p, {
       touch,
       seal: i === 0,
@@ -212,6 +248,8 @@ try {
       window.printed,
     ]);
     const r = rec.last;
+    assert.equal(r.codeFailures, 1);
+    assert.match(await p.locator(".result .broadcast").innerText(), /成功/);
     assert.equal(r.completedLevels, 5);
     assert.equal(r.seat, code);
     assert.equal(r.scenarioId, id);

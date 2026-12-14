@@ -1,3 +1,4 @@
+import { CodeCheck } from "./CodeCheck";
 import { Tardy } from "./Home";
 import { voice } from "./audio";
 import { useState, useRef, useEffect } from "react";
@@ -8,16 +9,30 @@ export type Props = {
   g: Game;
   paused: boolean;
   reduce: boolean;
-  act: (ok: boolean, pass?: boolean) => void;
+  act: (ok: boolean, pass?: boolean, comment?: string) => void;
 };
-export function Pump({ g, paused, reduce, act }: Props) {
+export function Pump(props: Props) {
+  const [charged, setCharged] = useState(false);
+  return charged ? (
+    <CodeCheck {...props} />
+  ) : (
+    <Charge {...props} complete={() => setCharged(true)} />
+  );
+}
+function Charge({
+  g,
+  paused,
+  reduce,
+  act,
+  complete,
+}: Props & { complete: () => void }) {
   const [v, set] = useState(0),
     value = useRef(0),
     held = useRef(false),
     last = useRef(0),
     canvas = useRef<HTMLCanvasElement>(null);
   function push() {
-    if (g.paused || g.phase !== "PLAYING") return;
+    if (value.current >= 100 || g.paused || g.phase !== "PLAYING") return;
     last.current = g.elapsed;
     value.current = energy(
       value.current,
@@ -27,7 +42,8 @@ export function Pump({ g, paused, reduce, act }: Props) {
     set(value.current);
     sound.tone(135, 52, 0.13);
     sound.tone(220 + value.current * 5, 500 + value.current * 5, 0.12, 0.04);
-    act(true, value.current >= 100);
+    act(true);
+    if (value.current >= 100) complete();
   }
   useEffect(() => {
     if (paused) {
@@ -70,7 +86,7 @@ export function Pump({ g, paused, reduce, act }: Props) {
     <>
       <b>
         {v < 1
-          ? "請保持按壓，讓系統感受人類的體溫。"
+          ? "01 / 02　按住按鈕或空白鍵，也可連按。"
           : v < 50
             ? "感應中……機器人也會手痠嗎？"
             : "偵測到耐心流失，疑似真人！"}

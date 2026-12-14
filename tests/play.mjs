@@ -7,7 +7,7 @@ try {
   p.setDefaultTimeout(7500);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e));
-  const path = "artifacts/v0.3.0/",
+  const path = "artifacts/v0.3.1/",
     shot = (n) => p.screenshot({ path: path + n + ".png", fullPage: true }),
     btn = (name) => p.getByRole("button", { name, exact: true }),
     click = (n) => btn(n).click(),
@@ -16,6 +16,11 @@ try {
     new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href,
   );
   assert.equal(await p.title(), "一位難求：拖延售票有限公司｜Cursed Ticket");
+  assert.equal(await p.locator(".overview li").count(), 5);
+  assert.doesNotMatch(
+    await p.locator(".overview").innerText(),
+    /第四次|四次|隱藏|勾選|力度|擲筊/,
+  );
   for (const [width, height] of [
     [1920, 1080],
     [1280, 720],

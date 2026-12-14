@@ -138,8 +138,11 @@ try {
   await wait(480);
   await btn("按住驗證").hover();
   await p.mouse.down();
-  await loc(".reader").waitFor();
+  await loc(".codeCheck").waitFor();
   await p.mouse.up();
+  await loc(".codeEntry input").fill(await loc(".codeArt svg").textContent());
+  await loc(".codeEntry input").press("Enter");
+  await loc(".reader").waitFor();
   await cap(9, "03  /  條款落落長", "你真的有讀完嗎？<br>條文裡還有一格！");
   await loc(".agreement input").click();
   await btn("同意並繼續").click();

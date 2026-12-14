@@ -1,3 +1,4 @@
+import { verifyCode } from "./code.mjs";
 import { verifyDivine } from "./divine.mjs";
 import { readTerms } from "./terms.mjs";
 import assert from "node:assert/strict";
@@ -107,8 +108,9 @@ try {
       await btn("按住驗證").waitFor();
       await btn("按住驗證").focus();
       await p.keyboard.down("Space");
-      await p.locator(".reader").waitFor();
+      await p.locator(".codeCheck").waitFor();
       await p.keyboard.up("Space");
+      await verifyCode(p);
       await readTerms(p, { keyboard: true });
       await btn("確認購票").press("Enter");
       await p.waitForTimeout(400);

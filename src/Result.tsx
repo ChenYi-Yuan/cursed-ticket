@@ -1,5 +1,5 @@
 import { scenarios, type ScenarioId } from "./scenarios";
-import { Tardy, notice } from "./Home";
+import { Broadcast, notice } from "./Home";
 import {
   historyKey,
   read,
@@ -29,7 +29,7 @@ const theory = [
     "Cognitive Load｜認知負荷",
     "讀條文、找確認項目、盯倒數，三件事同時爭奪注意力。",
   ],
-  ["Friction Design｜操作摩擦", "驗證本可一次完成，按住驗證刻意增加成本。"],
+  ["Friction Design｜操作摩擦", "按壓後還要輸入英數，從動作切換到辨識與打字。"],
   ["Feedback｜回饋", "能量條和升調音效告訴你，剛才那一下確實有用。"],
 ];
 export function Records({
@@ -86,6 +86,7 @@ export function Records({
         return (
           <p key={key}>
             <b>
+              {a.version === "0.3.0" ? "舊規則 v0.3.0・" : ""}
               {old
                 ? "舊規則・" + key
                 : scenarios[a.scenarioId]?.title + " ／ " + a.name}
@@ -190,9 +191,10 @@ export function ResultView({
         <strong className="grade">
           {grade}　{title}
         </strong>
-        <p>
-          <Tardy mood={r.won ? "celebrate" : "fail"} /> {joke(r)}
-        </p>
+        <Broadcast mood={r.won ? "celebrate" : "fail"}>
+          {r.won ? "成功！" : "逾時強制登出。"}
+          {joke(r)}
+        </Broadcast>
         <b>
           {scene.title} ·{" "}
           {r.scenarioId === "concert" ? events[r.event][0] : scene.place}

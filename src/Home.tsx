@@ -139,6 +139,49 @@ const announcements = [
 
 export const links = ["遊戲說明", "個人受難紀錄", "關於拖延"];
 type Find = (key: Badge) => void;
+export function Broadcast({
+  mood = "idle",
+  children,
+}: {
+  mood?: Mood;
+  children?: React.ReactNode;
+}) {
+  return (
+    <aside
+      className={"broadcast" + (children ? "" : " overview")}
+      aria-label="拖拖播報室"
+    >
+      <span className="station">
+        <span aria-hidden="true">
+          <Tardy mood={mood} />
+        </span>
+        <b>
+          拖拖播報室<small>Tardy Broadcast</small>
+        </b>
+      </span>
+      {children ? (
+        <span role="status" aria-atomic="true">
+          {children}
+        </span>
+      ) : (
+        <ol>
+          {[
+            "眼力・爭取名額",
+            "手力・真人驗證",
+            "耐心・確認條款",
+            "反應・確認申請",
+            "誠意・戰勝伺服器",
+          ].map((label, i) => (
+            <li key={label}>
+              <small>0{i + 1}</small>
+              {label}
+            </li>
+          ))}
+        </ol>
+      )}
+    </aside>
+  );
+}
 export function Home({
   start,
   open,
@@ -235,6 +278,7 @@ export function Home({
         </div>
       </section>
 
+      <Broadcast />
       <footer>
         <span>虛構互動遊戲・不提供實際交易</span>
         <button onClick={() => open("虛構聲明")}>完整聲明</button>
@@ -284,7 +328,7 @@ export function Home({
             if (v === 3) find("version");
           }}
         >
-          v0.3.0 · Five Powers Update
+          v0.3.1 · Five Powers Update
         </button>
       </footer>
     </>

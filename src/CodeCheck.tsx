@@ -1,0 +1,121 @@
+import { useRef, useState } from "react";
+import type { Props } from "./levels";
+import { matchesCode, newCode, errors } from "./verification";
+
+function CodeArt({ code }: { code: string }) {
+  const chars = code.split("");
+  const noise = (i: number) => chars[i % 5].charCodeAt(0) * (i + 13);
+  return (
+    <svg
+      viewBox="0 0 300 90"
+      role="img"
+      aria-label={"驗證碼 " + chars.join(" ")}
+    >
+      <rect width="300" height="90" fill="#fff9dc" />
+      {Array.from({ length: 76 }, (_, i) => (
+        <circle
+          key={i}
+          cx={noise(i) % 300}
+          cy={noise(i + 7) % 90}
+          r={1 + (i % 2)}
+          fill="#998558"
+          opacity=".4"
+        />
+      ))}
+      <path
+        d="M0 64Q80 0 170 55T300 23M0 14Q110 87 300 40"
+        fill="none"
+        stroke="#c55b40"
+        strokeWidth="3"
+        opacity=".6"
+      />
+      {chars.map((ch, i) => (
+        <text
+          key={i}
+          transform={`translate(${40 + 55 * i + (noise(i) % 7) - 3} ${64 + (noise(i) % 9) - 4}) rotate(${(noise(i + 3) % 23) - 11} 0 -18)`}
+          textAnchor="middle"
+          fontFamily="Consolas,monospace"
+          fontSize="51"
+          fontWeight="900"
+          fill="#171717"
+        >
+          {ch}
+        </text>
+      ))}
+    </svg>
+  );
+}
+export function CodeCheck({ g, act, paused }: Props) {
+  const [code, change] = useState(() => newCode());
+  const [plain, toggle] = useState(false);
+  const [error, report] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  function renew(message = "") {
+    change(newCode(code));
+    report(message);
+    input.current!.value = "";
+    input.current!.focus();
+  }
+  return (
+    <form
+      className="codeCheck"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (paused || g.paused || g.phase !== "PLAYING") return;
+        if (matchesCode(input.current!.value, code)) {
+          act(true, true);
+          return;
+        }
+        const message = errors[g.codeFailures % errors.length];
+        act(false, false, message);
+        if (!g.done) {
+          g.codeFailures++;
+          renew(message);
+        }
+      }}
+    >
+      <b>02 / 02　輸入五碼英數，不分大小寫</b>
+      <div className="codeArt" aria-live="polite">
+        {plain ? (
+          <strong>{code.split("").join(" ")}</strong>
+        ) : (
+          <CodeArt code={code} />
+        )}
+      </div>
+      <div className="codeTools">
+        <button type="button" onClick={() => renew()}>
+          ↻ 換一組
+        </button>
+        <button
+          type="button"
+          aria-pressed={plain}
+          onClick={() => toggle(!plain)}
+        >
+          {plain ? "圖像版" : "文字版"}
+        </button>
+      </div>
+      <div className="codeEntry">
+        <input
+          ref={input}
+          aria-label="輸入驗證碼"
+          autoFocus
+          inputMode="text"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={5}
+          placeholder="英數 5 碼"
+          onKeyDown={(e) => {
+            if (e.key === " " || (e.key === "Enter" && e.repeat))
+              e.preventDefault();
+          }}
+        />
+        <button className="primary" type="submit">
+          確認驗證碼
+        </button>
+      </div>
+      <small role="alert">{error ? "驗證失敗，請輸入新碼。" : ""}</small>
+    </form>
+  );
+}

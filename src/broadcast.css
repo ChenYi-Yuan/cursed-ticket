@@ -1,0 +1,186 @@
+.broadcast {
+  background: #171717;
+  color: #fffdf2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+  padding: 4px 14px;
+  text-align: left;
+  font-size: 16px;
+}
+.broadcast .station {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #f5de43;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.broadcast .tardy {
+  display: block;
+  width: 45px;
+  height: 38px;
+}
+.station small {
+  display: block;
+  font: 700 10px/1.2 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.broadcast.overview {
+  padding: 12px 3%;
+  gap: clamp(18px, 3vw, 60px);
+}
+.overview ol {
+  display: flex;
+  gap: clamp(16px, 2.4vw, 45px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.overview li {
+  white-space: nowrap;
+  font-size: 15px;
+}
+.overview li small {
+  color: #f5de43;
+  font: 700 14px monospace;
+  margin-right: 7px;
+}
+.play > .broadcast {
+  flex: none;
+  height: 48px;
+}
+.splash .broadcast,
+.result .broadcast {
+  margin: 14px auto;
+}
+.codeCheck {
+  width: min(92%, 360px);
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+.codeArt {
+  width: min(100%, 300px);
+  aspect-ratio: 10/3;
+  background: #fff9dc;
+  outline: 3px solid;
+  display: grid;
+  place-items: center;
+}
+.codeArt svg {
+  width: 100%;
+}
+.codeArt strong {
+  font: 900 clamp(24px, 8vw, 35px) monospace;
+}
+.codeTools,
+.codeEntry {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  justify-content: center;
+}
+.codeTools button,
+.codeEntry .primary {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.codeEntry input {
+  height: 44px;
+  min-width: 0;
+  width: 52%;
+  border: 3px solid;
+  font: 800 21px monospace;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #171717;
+}
+.codeCheck small {
+  min-height: 22px;
+  color: #a1241f;
+  font-size: 15px;
+  font-weight: bold;
+}
+@media (max-width: 1130px) {
+  .overview ol {
+    gap: 10px;
+  }
+  .overview li {
+    font-size: 14px;
+  }
+  .overview li small {
+    display: none;
+  }
+}
+@media (max-width: 890px) {
+  .overview ol {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 5px 20px;
+  }
+  .overview li:last-child {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+  .broadcast.overview {
+    gap: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .broadcast.overview {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .broadcast {
+    padding: 3px 6px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .broadcast .station {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .broadcast .tardy {
+    width: 34px;
+  }
+  .station small {
+    font-size: 8px;
+  }
+  .play > .broadcast {
+    height: 49px;
+  }
+  .splash .broadcast {
+    max-width: 94vw;
+  }
+  .splash h2 {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 360px) {
+  .broadcast:not(.overview) .station b {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .play > .broadcast {
+    height: 29px;
+    font-size: 13px;
+  }
+  .play .station small {
+    display: none;
+  }
+  .play .broadcast .tardy {
+    height: 25px;
+  }
+  .codeCheck {
+    gap: 6px;
+  }
+}

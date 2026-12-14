@@ -21,14 +21,22 @@ try {
       const seen = [];
       await p.evaluate(() => {
         window.stages = new Set();
+        window.lines = [];
         const el = document.querySelector("main");
         window.stages.add(el.dataset.tier);
-        new MutationObserver(() => window.stages.add(el.dataset.tier)).observe(
-          el,
-          { attributes: true },
-        );
+        new MutationObserver(() => {
+          window.stages.add(el.dataset.tier);
+          window.lines.push(el.querySelector(".broadcast")?.textContent);
+        }).observe(el, { attributes: true });
       });
       await p.locator(".result").waitFor({ timeout: 75000 });
+      assert.match(
+        await p.locator(".result .broadcast").innerText(),
+        /逾時強制登出/,
+      );
+      const messages = await p.evaluate(() => window.lines.join(" "));
+      assert.match(messages, /20 秒/);
+      assert.match(messages, /10 秒/);
       console.log("timeout", id, Date.now() - t);
       assert.deepEqual(await p.evaluate(() => [...window.stages]), [
         "0",
@@ -49,7 +57,7 @@ try {
       );
       if (i === 0)
         await p.screenshot({
-          path: "artifacts/v0.3.0/11-session-timeout.png",
+          path: "artifacts/v0.3.1/11-session-timeout.png",
           fullPage: true,
         });
       const file = p.waitForEvent("download");

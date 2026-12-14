@@ -7,7 +7,7 @@ import {
 } from "./scenarios";
 import "./style.css";
 import { Divine } from "./Divine";
-import { Lobby, clearPosters, links, Tardy } from "./Home";
+import { Lobby, clearPosters, links, Broadcast } from "./Home";
 import {
   events,
   pressure,
@@ -37,6 +37,7 @@ import { Home, Logo, notice } from "./Home";
 import { ResultView, Records } from "./Result";
 import "./selection.css";
 import "./five.css";
+import "./broadcast.css";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
 
@@ -130,13 +131,20 @@ function App() {
     "請" + scene.submit + "。",
     "神明的心意，請自行揣摩。",
   ];
-  const tips = [
-    scene.hint,
-    "按住驗證按鈕或空白鍵，也可以連按。",
-    "請仔細閱讀條款，完成必要確認後送出。",
-    scene.runnerTip,
-    scene.prayer,
-  ];
+  const [dispatch, report] = useState<{
+    text: string;
+    until: number;
+    step: number;
+  } | null>(null);
+  const live = dispatch?.step === g.step ? dispatch : null;
+  const urgent =
+    !g.practice &&
+    ((alert === 2 && g.elapsed < 43000) || (alert === 3 && g.elapsed < 53000));
+  const blurb = urgent
+    ? alert === 3
+      ? "最後 10 秒！即將強制登出。"
+      : "剩下 20 秒！名額即將釋出。"
+    : (live?.text ?? scene.story[g.step]);
   function settings(s: Partial<Settings>) {
     const next = { ...opts, ...s };
     sound.configure(next);
@@ -145,6 +153,7 @@ function App() {
   }
   function start(i: number, event = g.event, id: ScenarioId = g.scenarioId) {
     if (active && !g.done) abandon();
+    report(null);
     setAlert(0);
     notify("");
     sound.stop();
@@ -218,7 +227,7 @@ function App() {
     draw();
     window.scrollTo(0, 0);
   }
-  function act(ok: boolean, pass = false) {
+  function act(ok: boolean, pass = false, comment?: string) {
     if (g.paused || g.phase !== "PLAYING") return;
     g.action(performance.now(), ok, pass);
     if (g.done) finish();
@@ -226,7 +235,23 @@ function App() {
       sound.tone(440, 660);
       sound.tone(880, 880, 0.16, 0.09);
       draw();
-    } else if (!ok) sound.tone(140, 95);
+    } else if (!ok || g.step === 0) {
+      if (!ok) sound.tone(140, 95);
+      const text =
+        comment ??
+        [
+          scene.hint,
+          "驗證中，請再試一次。",
+          "申請退件，請再確認條文。",
+          scene.runnerTip,
+          scene.prayer,
+        ][g.step];
+      report((prev) =>
+        prev && prev.step === g.step && prev.until > g.elapsed
+          ? prev
+          : { text, until: g.elapsed + 2000, step: g.step },
+      );
+    }
   }
   useEffect(() => {
     sound.configure(opts);
@@ -242,6 +267,10 @@ function App() {
         finish();
         return;
       }
+      if (dispatch && (dispatch.step !== g.step || g.elapsed >= dispatch.until))
+        report(null);
+      if (urgent && (alert === 2 ? g.elapsed >= 43000 : g.elapsed >= 53000))
+        draw();
       if (before !== g.phase) {
         draw();
         return;
@@ -310,7 +339,7 @@ function App() {
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("keydown", key);
     };
-  }, [g.phase, g.paused, g.mode, history, alert]);
+  }, [g.phase, g.paused, g.mode, history, alert, dispatch, urgent]);
   const gear = (
     <button aria-label="音量與設定" onClick={() => pause("音量與設定")}>
       ⚙<span> 設定</span>
@@ -447,20 +476,13 @@ function App() {
                   act={act}
                 />
               </section>
-              <div className="tip">
-                <Tardy
-                  mood={
-                    alert >= 3
-                      ? "panic"
-                      : alert >= 2
-                        ? "tired"
-                        : alert
-                          ? "running"
-                          : "idle"
-                  }
-                />
-                {tips[g.step]}
-              </div>
+              <Broadcast
+                mood={
+                  urgent ? "panic" : live ? "tired" : alert ? "running" : "idle"
+                }
+              >
+                {blurb}
+              </Broadcast>
               <div className="chaos" ref={meter} />
               <div className="progress">
                 {g.route.map((_, i) => (
@@ -492,16 +514,18 @@ function App() {
                     <>
                       <h2>正在傳送您的申請……</h2>
                       <p>伺服器要求最後一項驗證。</p>
-                      <b>請證明您的誠意。</b>
+                      <Broadcast mood="running">請證明您的誠意。</Broadcast>
                     </>
                   ) : (
                     <>
                       <h2>
                         ✓{" "}
                         {
-                          [scene.won, "真人驗證通過。", scene.readSuccess][
-                            g.level - 1
-                          ]
+                          [
+                            scene.won,
+                            "恭喜您暫時被認定為人類。",
+                            scene.readSuccess,
+                          ][g.level - 1]
                         }
                       </h2>
                       {g.level === 1 && (
@@ -509,7 +533,9 @@ function App() {
                           已鎖定 {g.seat} {scene.target}！
                         </b>
                       )}
-                      <p>下一關 ／ {powers[g.step]}</p>
+                      <Broadcast mood="celebrate">
+                        過關！下一關 ／ {powers[g.step]}
+                      </Broadcast>
                     </>
                   )}
                 </>

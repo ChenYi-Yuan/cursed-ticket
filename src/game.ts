@@ -3,8 +3,8 @@ export const modes = ["搶票模式", "無限模式"];
 export const modeIds = ["timed", "unlimited"] as const;
 export const route = [0, 1, 2, 3, 4] as const;
 export const difficulty = {
-  pulse: 8,
-  held: 350,
+  pulse: 9,
+  held: 330,
   assistPulse: 15,
   decay: 0.004,
   escapes: 5,
@@ -136,7 +136,7 @@ export function historyKey(
   return [
     scene,
     modeIds[mode],
-    "five-1" + (name?.endsWith("・輔助") ? "-assist" : ""),
+    "five-2" + (name?.endsWith("・輔助") ? "-assist" : ""),
   ].join("/");
 }
 // Zero-based clause index, from the third through the fourth from last.
@@ -219,6 +219,7 @@ export class Game {
   since = 0;
   wait = 3000;
   valid = 0;
+  codeFailures = 0;
   invalid = 0;
   tricks = 0;
   clicks = 0;
@@ -319,8 +320,8 @@ export class Game {
     return {
       name: this.name,
       at: new Date().toISOString(),
-      version: "0.3.0",
-      rulesetId: "five-1" + (this.assist ? "-assist" : ""),
+      version: "0.3.1",
+      rulesetId: "five-2" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],
       levelDuration: this.won
         ? [...this.times]
@@ -345,6 +346,7 @@ export class Game {
       times: [...this.times],
       valid: this.valid,
       invalid: this.invalid,
+      codeFailures: this.codeFailures,
       tricks: this.tricks,
       clicks: this.clicks,
     };

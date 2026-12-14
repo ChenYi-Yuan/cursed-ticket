@@ -1,3 +1,4 @@
+import { matchesCode, newCode } from "../src/verification";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -161,7 +162,7 @@ test("舊紀錄保留，新完成率不以舊次數推估", () => {
   assert.equal(h[historyKey(0)].wins, 0);
   assert.equal(h[historyKey(0)].attempts, 1);
   assert.equal(h[historyKey(0)].best, undefined);
-  assert.equal(historyKey(1), "concert/unlimited/five-1");
+  assert.equal(historyKey(1), "concert/unlimited/five-2");
 });
 
 import { guidance } from "../src/cups";
@@ -375,4 +376,19 @@ test("主動退出不計入失敗、舊收藏不補造日期、極限成就不�
   assert.ok(!collect("friend"));
   assert.equal(Object.keys(collected).length, prev + 1);
   assert.deepEqual(loadCollection(), {});
+});
+
+test("五碼必有英數、排除混淆字、只接受正確英數且可換碼", () => {
+  for (const rng of [Math.random, () => 0, () => 0.5, () => 0.99999]) {
+    let previous = "";
+    for (let i = 0; i < 300; i++) {
+      const value = newCode(previous, rng);
+      assert.notEqual(value, previous);
+      assert.match(value, /^(?=.*[A-Z])(?=.*[2-9])[A-HJ-NP-Z2-9]{5}$/);
+      assert.ok(matchesCode(value.toLowerCase(), value));
+      assert.ok(!matchesCode(previous, value));
+      previous = value;
+    }
+  }
+  assert.ok(!matchesCode("ſ2345", "S2345"));
 });

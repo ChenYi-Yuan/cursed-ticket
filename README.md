@@ -1,12 +1,12 @@
 # 一位難求：拖延售票有限公司
 
-**Cursed Ticket · Cursed UI Challenge · v0.3.0 Five Powers Update｜搶位五力（本機）**
+**Cursed Ticket · Cursed UI Challenge · v0.3.1 Five Powers Update｜搶位五力（本機）**
 
 有拜有保庇，有按沒保證。
 
 臺灣人的搶位日常。演唱會搶票、大學選課、高鐵返鄉三篇均可遊玩。目標是趕在系統關門前搶到有限名額。
 
-第一關分別操作演唱會舞台前的座位圖、拖延大學加選課表、404 號列車的 3＋2 座位圖。請看準同一個座號或課號，移動之後仍然算同一個目標。手機課表可捲動，車廂則依畫面高度顯示完整排數。縮放後仍能繼續追同一座號。[五力版截圖](artifacts/v0.3.0/)
+第一關分別操作演唱會舞台前的座位圖、拖延大學加選課表、404 號列車的 3＋2 座位圖。請看準同一個座號或課號，移動之後仍然算同一個目標。手機課表可捲動，車廂則依畫面高度顯示完整排數。縮放後仍能繼續追同一座號。[五力版截圖](artifacts/v0.3.1/)
 
 國立高雄科技大學不分系大三、主修資訊工程系、TNDA 互動設計學程。ChenYi-Yuan 獨立製作，參加 TNDA 期末提案賽創意互動賽道。
 
@@ -22,7 +22,7 @@
 
 ## 立即遊玩
 
-[桌面首頁](artifacts/v0.3.0/01-home-desktop.png) · [手機首頁](artifacts/v0.3.0/02-home-mobile.png) · [本機修改與驗收](docs/V0_3_0_MODIFICATION_LOG.md)
+[桌面首頁](artifacts/v0.3.1/01-home-desktop.png) · [手機首頁](artifacts/v0.3.1/02-home-mobile.png) · [本機修改與驗收](docs/V0_3_1_MODIFICATION_LOG.md)
 
 新版首頁以「給你 60 秒，搶一個根本不存在的位子。」說明任務，按「開始挑戰」後在同一面板選情境和模式，再按開始。本機開啟 dist-offline/Cursed-Ticket.html。下列公開連結與提案影片仍為上一版。
 
@@ -32,6 +32,7 @@
 
 - **搶票模式** 在 60 秒內依序完成眼力、手力、耐心、反應及誠意。依有效時間分為 ㄅ、ㄆ、ㄇ、ㄈ，逾時強制登出為 ㄦ。主動退出不計失敗。
 - **無限模式** 同樣五關，不限時間。通關顯示 ∞，另存成績。
+- 手力先蓄力，再輸入五碼英數，按 Enter 或「確認驗證碼」。可切換文字版或換一組。拖拖播報室會跟著情境與剩餘時間更新。
 - Esc 暫停，Tab 移動焦點，空白鍵勾選或按住驗證，方向鍵捲動條文與操作滑桿。按鈕可點、可觸控。音效、音樂、減少動態與輔助可調。
 - 成功或逾時都可下載情境專屬的 1080 × 1350 受難證明書。到「關於拖延」探索公司，在「個人受難紀錄」查看秘密檔案。資料只留在裝置上。
 
@@ -49,7 +50,7 @@ npm run build:release
 npm run test:e2e
 ```
 
-build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v0.3.0/，逾時案例會真的等 63 秒。
+build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v0.3.1/，逾時案例會真的等 63 秒。
 
 React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 模擬筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。本版僅在本機驗證。
 
