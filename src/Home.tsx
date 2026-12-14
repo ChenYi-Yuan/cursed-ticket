@@ -99,7 +99,10 @@ export function Tardy({ mood = "idle" }: { mood?: Mood }) {
             <path d="M80 58l24 24m0-24L80 82m50-24 24 24m0-24-24 24M96 112l37-8" />
           ) : (
             <>
-              <path d="M76 65q14 47 31 0ZM127 65q14 47 31 0Z" />
+              <path
+                className="blink"
+                d="M76 65q14 47 31 0ZM127 65q14 47 31 0Z"
+              />
               <path
                 d="M72 65h39m12 0h39m-69 1v12m46-12v12M99 108q14-8 33-1"
                 fill="none"
@@ -161,7 +164,9 @@ export function Broadcast({
       </span>
       {children ? (
         <span role="status" aria-atomic="true">
-          {children}
+          <span key={typeof children === "string" ? children : mood}>
+            {children}
+          </span>
         </span>
       ) : (
         <ol>
@@ -328,7 +333,7 @@ export function Home({
             if (v === 3) find("version");
           }}
         >
-          v0.3.1 · Five Powers Update
+          v0.4.0 · Visual & Motion Polish · Public Preview
         </button>
       </footer>
     </>
@@ -399,7 +404,7 @@ export function Lobby({
         {q > 0 && (
           <>
             <b>{service[q - 1][0]}</b>
-            <div className="reply" role="status">
+            <div key={q} className="reply" role="status">
               <Tardy mood={q === 4 ? "celebrate" : "tired"} />
               已讀　{service[q - 1][1]}
             </div>

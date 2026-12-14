@@ -1,3 +1,4 @@
+import { motion } from "./motion";
 import { scenarios, targets, type ScenarioId } from "./scenarios";
 export const modes = ["搶票模式", "無限模式"];
 export const modeIds = ["timed", "unlimited"] as const;
@@ -286,6 +287,14 @@ export class Game {
       this.elapsed = 60000;
     }
   }
+  skipReceipt(t: number) {
+    if (this.phase !== "LEVEL_COMPLETE" || this.paused) return;
+    this.tick(t);
+    if (this.phase === "LEVEL_COMPLETE") {
+      this.wait = 0;
+      this.tick(t);
+    }
+  }
   pause(t: number) {
     this.tick(t);
     if (!this.done) this.paused = true;
@@ -311,7 +320,7 @@ export class Game {
       this.since = this.elapsed;
       this.phase =
         this.level === this.route.length ? "SUCCESS" : "LEVEL_COMPLETE";
-      this.wait = this.level === 4 ? 1350 : 850;
+      this.wait = this.level === 4 ? motion.server : motion.receipt;
       if (this.won && !this.practice && this.elapsed >= 59000)
         this.unlock("limit");
     }
@@ -320,7 +329,7 @@ export class Game {
     return {
       name: this.name,
       at: new Date().toISOString(),
-      version: "0.3.1",
+      version: "0.4.0",
       rulesetId: "five-2" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],
       levelDuration: this.won

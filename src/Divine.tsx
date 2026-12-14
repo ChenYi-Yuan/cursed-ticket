@@ -39,11 +39,17 @@ export function Divine({ g, paused, reduce, act }: Props) {
     sound.wood();
     say("驗證中，請等筊杯停穩…");
     const world = table(p, g.targetPower, x, dir, angle);
-    let last = -100;
+    let last = -Infinity;
     M.Events.on(world.engine, "collisionStart", () => {
-      if (g.elapsed - last > 110) {
+      if (performance.now() - last > 140) {
+        const surface = area.current;
+        if (surface && !reduce) {
+          surface.classList.remove("impact");
+          void surface.offsetWidth;
+          surface.classList.add("impact");
+        }
         sound.wood();
-        last = g.elapsed;
+        last = performance.now();
       }
     });
     fire(world);
@@ -93,7 +99,8 @@ export function Divine({ g, paused, reduce, act }: Props) {
       flip([result !== "陰筊", result === "笑筊"]);
       if (result === "聖筊") {
         if (power === g.targetPower) g.unlock("exact");
-        say("聖筊！申請已送達。");
+        area.current?.classList.add("connected");
+        say("聖筊！系統連線恢復，申請已送達。");
         settled.current = 250;
         id = requestAnimationFrame(run);
       } else {

@@ -173,12 +173,22 @@ export function ResultView({
     }
   }
   return (
-    <main className="result panel">
+    <main className="result panel" data-grade={grade}>
       <div>
         <span className="tag">
           一位難求 ・ {r.name} ／{" "}
           {r.won ? "申請已送達" : "工作階段終止・已強制登出"}
         </span>
+        <div className="receipt">
+          {r.won ? (
+            <>
+              <b>CONNECTION RESTORED</b>
+              <div className="transfer">APPLICATION ACCEPTED　100%</div>
+            </>
+          ) : (
+            <b>SESSION EXPIRED　工作階段已終止。</b>
+          )}
+        </div>
         <h2>{r.won ? scene.success : scene.fail}</h2>
         {r.won && (
           <div className="celebration">

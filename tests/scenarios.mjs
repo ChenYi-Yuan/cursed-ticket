@@ -4,7 +4,8 @@ import { readTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const dir = "artifacts/v0.3.1/";
+const dir = "artifacts/v0.4.0/";
+const online = process.argv.includes("--online");
 const unlimited = process.argv.includes("--unlimited");
 const browser = await chromium.launch({
   channel: unlimited ? "msedge" : "chrome",
@@ -15,7 +16,7 @@ try {
       channel = unlimited ? "Edge" : "Chrome";
     const p = await browser.newPage({
       hasTouch: true,
-      offline: true,
+      offline: !online,
       viewport: touch
         ? { width: 390, height: 844 }
         : { width: 1440, height: 900 },
@@ -23,8 +24,14 @@ try {
     p.setDefaultTimeout(14000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e));
+    p.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    p.on("response", (r) => {
+      if (r.status() >= 400) errors.push(r.url());
+    });
     p.on("request", (r) => {
-      if (/^http/.test(r.url())) errors.push(r.url());
+      if (!online && /^http/.test(r.url())) errors.push(r.url());
     });
     await p.addInitScript(() => {
       const original = CanvasRenderingContext2D.prototype.fillText;
@@ -35,13 +42,18 @@ try {
       };
     });
     await p.goto(
-      new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href,
+      online
+        ? "https://chenyi-yuan.github.io/cursed-ticket/"
+        : new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href,
     );
     const btn = (name) => p.getByRole("button", { name }),
       wait = (n) => p.waitForTimeout(n),
       use = (l) => (touch ? l.tap() : l.click());
     const shot = async (n) =>
-      p.screenshot({ path: dir + n + ".png", fullPage: true });
+      online
+        ? undefined
+        : p.screenshot({ path: dir + n + ".png", fullPage: true });
+    assert.match(await p.locator("footer").innerText(), /v0\.4\.0/);
     await use(btn("開始挑戰"));
     await use(p.locator(".picker button").nth(i));
     if (unlimited) await use(btn(/無限模式/));
@@ -211,12 +223,43 @@ try {
       scene: id,
       shot: async (state) => {
         if (!unlimited && i === 1 && state === "checked")
-          await shot("08-hidden-agreement");
+          await shot("08-terms-confirmation");
       },
     });
     const runner = btn(["確認購票", "確認加選", "確認訂位"][i]);
     await runner.waitFor();
     await story(3);
+    // Activate skip on the first rendered beat, independent of client polling latency.
+    if (i === 1)
+      await p.evaluate(() => {
+        const watcher = new MutationObserver(() => {
+          const skip = document.querySelector(".handoff button");
+          if (skip) {
+            watcher.disconnect();
+            window.skipped = skip.innerText;
+            skip.click();
+          }
+          if (document.querySelector(".ritual")) watcher.disconnect();
+        });
+        watcher.observe(document.querySelector("main"), {
+          childList: true,
+          subtree: true,
+        });
+      });
+
+    await p.evaluate(() => {
+      window.beats = [];
+      const obs = new MutationObserver(() => {
+        const panel = document.querySelector(".handoff");
+        if (panel && !window.beats.some((row) => row[0] === panel.dataset.beat))
+          window.beats.push([panel.dataset.beat, panel.textContent]);
+        if (document.querySelector(".ritual")) obs.disconnect();
+      });
+      obs.observe(document.querySelector("main"), {
+        childList: true,
+        subtree: true,
+      });
+    });
     if (i === 0) await capture("09-runaway-button");
     for (let k = 0; k < 10 && (await runner.count()); k++) {
       const a = await p.locator(".arena").boundingBox(),
@@ -228,12 +271,35 @@ try {
           r.y + r.height <= a.y + a.height,
       );
       await use(runner);
-      await wait(430);
+      if (await runner.count()) await wait(430);
     }
-    await p.getByText("正在傳送您的申請……").waitFor();
+
+    if (!unlimited && i === 0 && !online) {
+      {
+        await p.waitForSelector('.handoff[data-beat="0"]', { polling: "raf" });
+        await wait(150);
+        await shot("09-server-progress-99");
+      }
+      await p.waitForFunction(
+        () => document.querySelector(".handoff")?.dataset.beat === "1",
+      );
+      if (!unlimited && i === 0 && !online) await shot("10-server-error-503");
+    }
     assert.equal(await p.locator(".result").count(), 0);
     await p.locator(".ritual").waitFor();
     await story(4);
+    const beats = await p.evaluate(() => window.beats);
+    if (i === 1)
+      assert.equal(await p.evaluate(() => window.skipped), "跳過演出");
+    else assert.match(beats[0][1], /99%/);
+    if (i !== 1) {
+      assert.deepEqual(
+        beats.map((b) => b[0]),
+        ["0", "1", "2"],
+      );
+      assert.match(beats[1][1], /ERROR 503/);
+      assert.match(beats[2][1], /神明連線中/);
+    }
     await verifyDivine(p, {
       touch,
       seal: i === 0,
@@ -241,6 +307,8 @@ try {
         if (i === 0) await capture(n);
       },
     });
+    await p.getByText(/APPLICATION ACCEPTED/).waitFor();
+    await wait(820);
     const result = await p.locator(".result").innerText();
     assert.ok(result.includes(["購票", "加選", "訂位"][i] + "申請送出成功。"));
     const [rec, texts] = await p.evaluate(() => [
@@ -249,6 +317,8 @@ try {
     ]);
     const r = rec.last;
     assert.equal(r.codeFailures, 1);
+    assert.equal(r.version, "0.4.0");
+    assert.ok(texts.some((t) => String(t).includes("v0.4.0")));
     assert.match(await p.locator(".result .broadcast").innerText(), /成功/);
     assert.equal(r.completedLevels, 5);
     assert.equal(r.seat, code);
@@ -269,14 +339,14 @@ try {
       (unlimited ? "∞" : "ㄅㄆㄇㄈ").includes(grade) && texts.includes(grade),
     );
     if (i === 0)
-      await shot(unlimited ? "14-unlimited-result" : "12-zhuyin-ranking");
+      await shot(unlimited ? "14-unlimited-result" : "12-success-ranking");
     const download = p.waitForEvent("download");
     await btn("下載 PNG").click();
     const file = await download;
     const bytes = readFileSync(await file.path());
     assert.equal(bytes.readUInt32BE(16), 1080);
     assert.equal(bytes.readUInt32BE(20), 1350);
-    if (!unlimited && i === 0)
+    if (!online && !unlimited && i === 0)
       await file.saveAs(dir + "13-sincerity-certificate.png");
     console.log(id, r.modeId, grade, r.elapsed, r.times, r.earned);
     await p.locator(".result .primary").click();

@@ -145,7 +145,7 @@ try {
       await p.getByText("購票申請送出成功。").waitFor();
       await p.getByText(/瀏覽器無法寫入/).waitFor();
       await click("我就不信邪");
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 10; i++) {
         await click("暫停");
         await click("重新開始");
       }

@@ -52,6 +52,12 @@ export function CodeCheck({ g, act, paused }: Props) {
   const input = useRef<HTMLInputElement>(null);
   function renew(message = "") {
     change(newCode(code));
+    if (message) {
+      const el = input.current!;
+      el.classList.remove("rejected");
+      void el.offsetWidth;
+      el.classList.add("rejected");
+    }
     report(message);
     input.current!.value = "";
     input.current!.focus();

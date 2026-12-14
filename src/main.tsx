@@ -1,3 +1,5 @@
+import { Boot, Tear, Seal, Handoff } from "./Transitions";
+import { tokens, serverBeat } from "./motion";
 import {
   powers,
   descriptions,
@@ -37,6 +39,7 @@ import { Home, Logo, notice } from "./Home";
 import { ResultView, Records } from "./Result";
 import "./selection.css";
 import "./five.css";
+import "./motion.css";
 import "./broadcast.css";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
@@ -66,11 +69,14 @@ function Modal({
 }
 const g = new Game();
 function App() {
+  const [tears, tear] = useReducer((n) => n + 1, 0);
   const [, draw] = useReducer((n) => n + 1, 0);
   const [opts, setOpts] = useState<Settings>(() => ({
     ...defaults,
-    reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
     ...read("options", {}),
+    reduce:
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      read("options", defaults).reduce,
   }));
   const [history, update] = useState(() => {
     const h = read<History>("scores", {});
@@ -112,6 +118,8 @@ function App() {
     open(n);
   }
   function selectScenario() {
+    sound.unlock();
+    sound.tear();
     choose("concert");
     setPending(0);
     open("選擇挑戰");
@@ -122,7 +130,7 @@ function App() {
     scene.verify,
     scene.levels[2],
     scene.levels[3],
-    "伺服器最後驗證",
+    "LEVEL 05　請證明您的誠意。",
   ];
   const instructions = [
     scene.first,
@@ -158,6 +166,8 @@ function App() {
     notify("");
     sound.stop();
     sound.unlock();
+    tear();
+    sound.tear();
     g.start(i, opts.assist, performance.now(), id);
     g.event = event;
     open("");
@@ -184,6 +194,8 @@ function App() {
   function exit() {
     if (active) abandon();
     sound.stop();
+    tear();
+    sound.tear();
     Object.assign(g, new Game());
     open("");
     draw();
@@ -221,17 +233,28 @@ function App() {
     if (g.published) return;
     sound.stop();
     sound.finish(g.won);
-    if (g.won) voice("win");
+    if (g.won) {
+      voice("win");
+      sound.bell();
+    } else sound.fault();
     persist();
     open("");
     draw();
     window.scrollTo(0, 0);
+  }
+  function skip() {
+    if (g.paused || g.phase !== "LEVEL_COMPLETE") return;
+    sound.stop();
+    g.skipReceipt(performance.now());
+    if (g.step === 1) sound.tone(310, 920, 0.2);
+    draw();
   }
   function act(ok: boolean, pass = false, comment?: string) {
     if (g.paused || g.phase !== "PLAYING") return;
     g.action(performance.now(), ok, pass);
     if (g.done) finish();
     else if (pass) {
+      sound.stamp();
       sound.tone(440, 660);
       sound.tone(880, 880, 0.16, 0.09);
       draw();
@@ -261,7 +284,8 @@ function App() {
     let id = 0,
       prev = 0;
     function frame(t: number) {
-      const before = g.phase;
+      const before = g.phase,
+        beat = serverBeat(g.wait);
       g.tick(Math.max(g.last, t));
       if (g.done) {
         finish();
@@ -271,7 +295,19 @@ function App() {
         report(null);
       if (urgent && (alert === 2 ? g.elapsed >= 43000 : g.elapsed >= 53000))
         draw();
+      if (
+        before === "LEVEL_COMPLETE" &&
+        g.phase === before &&
+        g.level === 4 &&
+        beat !== serverBeat(g.wait)
+      ) {
+        if (serverBeat(g.wait) === 1) sound.fault();
+        else sound.bell();
+        draw();
+      }
       if (before !== g.phase) {
+        if (before === "LEVEL_COMPLETE" && g.step === 1)
+          sound.tone(310, 920, 0.2);
         draw();
         return;
       }
@@ -347,6 +383,7 @@ function App() {
   );
   const mute = (
     <button
+      aria-pressed={opts.mute}
       aria-label={opts.mute ? "取消靜音" : "全域靜音"}
       onClick={() => settings({ mute: !opts.mute })}
     >
@@ -370,7 +407,14 @@ function App() {
     </button>
   );
   return (
-    <div className={opts.reduce ? "app reduced" : "app"}>
+    <div
+      style={tokens as React.CSSProperties}
+      data-paused={g.paused}
+      className={opts.reduce ? "app reduced" : "app"}
+    >
+      {home && !opts.reduce && !tears && <Boot />}
+      {tears > 0 && <Tear key={tears} />}
+
       {!active ? (
         <header>
           <Logo />
@@ -511,13 +555,10 @@ function App() {
               ) : (
                 <>
                   {g.level === 4 ? (
-                    <>
-                      <h2>正在傳送您的申請……</h2>
-                      <p>伺服器要求最後一項驗證。</p>
-                      <Broadcast mood="running">請證明您的誠意。</Broadcast>
-                    </>
+                    <Handoff g={g} skip={skip} />
                   ) : (
                     <>
+                      <Seal g={g} />
                       <h2>
                         ✓{" "}
                         {
@@ -536,6 +577,7 @@ function App() {
                       <Broadcast mood="celebrate">
                         過關！下一關 ／ {powers[g.step]}
                       </Broadcast>
+                      <button onClick={skip}>跳過演出</button>
                     </>
                   )}
                 </>
@@ -551,12 +593,16 @@ function App() {
           <h2>{menu}</h2>
           {menu === "選擇挑戰" && (
             <>
+              {!opts.reduce && <Tear />}
               <div className="picker">
                 {scenarioIds.map((id) => (
                   <button
                     key={id}
                     aria-pressed={chosen === id}
-                    onClick={() => choose(id)}
+                    onClick={() => {
+                      if (id !== chosen) sound.tear();
+                      choose(id);
+                    }}
                     style={
                       { "--tone": scenarios[id].color } as React.CSSProperties
                     }
@@ -570,7 +616,10 @@ function App() {
                   <button
                     key={n}
                     aria-pressed={i === pending}
-                    onClick={() => setPending(i)}
+                    onClick={() => {
+                      if (i !== pending) sound.tear();
+                      setPending(i);
+                    }}
                   >
                     {n}　{i ? "∞" : "60 秒"}
                   </button>
@@ -697,7 +746,7 @@ function App() {
                   </h3>
                   <div className="archive">
                     {ids.map((k, i) => (
-                      <article key={k}>
+                      <article key={k} data-open={k in collected}>
                         {k in collected ? (
                           <>
                             <b>✦ {registry[k][0]}</b>

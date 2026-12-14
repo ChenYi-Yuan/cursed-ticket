@@ -1,0 +1,552 @@
+.app {
+  --snap: cubic-bezier(0.2, 0.88, 0.28, 1.14);
+}
+.boot,
+.tear {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.boot {
+  background: #171717;
+  color: var(--y);
+  font: bold 18px monospace;
+  text-align: center;
+  animation: unveil var(--motion-intro) ease-in-out forwards;
+}
+.boot > div {
+  grid-area: 1/1;
+  opacity: 0;
+}
+.boot button {
+  position: absolute;
+  bottom: 6%;
+  right: 6%;
+  pointer-events: auto;
+  color: #171717;
+}
+.terminal b,
+.brandSlip strong {
+  display: block;
+  font: 1000 clamp(30px, 6vw, 68px)/1.3 Arial;
+  letter-spacing: -0.045em;
+}
+.terminal:after {
+  content: "";
+  display: block;
+  height: 6px;
+  margin-top: 18px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f5de43 0 9px,
+    transparent 9px 13px
+  );
+  transform-origin: left;
+  animation: fill 0.38s;
+}
+.terminal {
+  animation: scene 0.4s step-end;
+}
+.clockIn {
+  animation: scene 0.5s 0.4s step-end;
+}
+.clockIn svg {
+  width: min(55vw, 265px);
+  display: block;
+  animation: hop 0.43s 0.4s var(--snap) both;
+}
+.brandSlip {
+  padding: 22px min(16vw, 95px) 24px 10px;
+  background: #f5de43;
+  color: #171717;
+  position: relative;
+  width: min(88vw, 550px);
+  white-space: nowrap;
+  animation: appear 0.18s 0.9s both;
+}
+.brandSlip:after {
+  content: "";
+  position: absolute;
+  inset: 0 15% 0 auto;
+  border-left: 3px dashed;
+}
+.brandSlip strong {
+  font-size: clamp(40px, 10vw, 78px);
+}
+.inkSeal {
+  display: inline-block;
+  border: 4px double currentColor;
+  padding: 6px 14px;
+  color: #af241b;
+  font-weight: 1000;
+  font-size: clamp(18px, 3vw, 27px);
+  line-height: 1.18;
+  transform: rotate(var(--motion-tilt));
+  animation: pressInk var(--motion-stamp) var(--snap) both;
+}
+.inkSeal small {
+  display: block;
+  font: 900 13px monospace;
+}
+.brandSlip .inkSeal {
+  position: absolute;
+  right: 1%;
+  bottom: 5%;
+  z-index: 1;
+  background: #f5de43;
+  font-size: clamp(16px, 3vw, 23px);
+  padding: 5px;
+  animation-delay: 1.05s;
+}
+.splash > .inkSeal {
+  display: table;
+  margin: 22px auto;
+}
+@keyframes scene {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes unveil {
+  0%,
+  74% {
+    clip-path: inset(0);
+  }
+  100% {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes hop {
+  from {
+    opacity: 0;
+    transform: translateY(38px) rotate(-14deg) scale(0.76);
+  }
+  74% {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+@keyframes pressInk {
+  0% {
+    opacity: 0;
+    transform: rotate(-15deg) scale(var(--motion-scale));
+  }
+  65% {
+    transform: rotate(var(--motion-tilt)) scale(0.94);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0.05;
+    translate: 0 var(--motion-travel);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.tear {
+  display: flex;
+  align-items: stretch;
+}
+.tear:before,
+.tear:after {
+  content: "";
+  width: 50%;
+  background: #f5de43;
+  animation: split var(--motion-tear) cubic-bezier(0.45, 0, 0.15, 1) forwards;
+  --way: -104%;
+  mask:
+    linear-gradient(black 0 0) left / calc(100% - 9px) 100% no-repeat,
+    conic-gradient(from 225deg at right, black 90deg, transparent 0) right/10px
+      20px repeat-y;
+}
+.tear:after {
+  --way: 104%;
+  background: #fff6de;
+  scale: -1 1;
+}
+@keyframes split {
+  from {
+    translate: 0;
+  }
+  to {
+    translate: var(--way);
+  }
+}
+.handoff {
+  width: min(92vw, 570px);
+  margin: 18px auto;
+}
+.handoff section {
+  height: clamp(160px, 32vh, 245px);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 8px;
+  background: var(--y);
+  border: 4px solid #171717;
+  box-shadow: 6px 6px #171717;
+  margin-bottom: 22px;
+}
+.handoff h2 {
+  margin: 0;
+  font-size: clamp(21px, 4vw, 34px);
+}
+.handoff[data-beat="1"] section {
+  background: #171717;
+  color: white;
+}
+.handoff strong,
+.result[data-grade="ㄦ"] .receipt {
+  color: #ff746b;
+  text-shadow:
+    2px 1px #85336a,
+    -2px 0 #15646b;
+  animation: fault var(--motion-tear) ease-out;
+  background:
+    repeating-linear-gradient(transparent 0 4px, #ffffff14 4px 5px), #171717;
+}
+.handoff strong {
+  font: 900 clamp(32px, 6vw, 56px) monospace;
+}
+.handoff p {
+  margin: 0;
+}
+.handoff[data-beat="2"] section {
+  background: #fff3d9;
+  border: 6px double #b52a25;
+  color: #b52a25;
+  box-shadow: 6px 6px #d9a441;
+  animation: appear var(--motion-normal);
+}
+@keyframes fault {
+  from {
+    translate: -5px;
+    text-shadow: 6px 0 #117775;
+  }
+  42% {
+    translate: 3px;
+  }
+  to {
+    translate: 0;
+  }
+}
+.transfer {
+  position: relative;
+  isolation: isolate;
+  border: 2px solid #171717;
+  background: white;
+  color: #171717;
+  width: min(94%, 320px);
+  font: 900 16px monospace;
+  padding: 4px;
+  margin: auto;
+}
+.transfer:before {
+  content: "";
+  position: absolute;
+  inset: 0 1% 0 0;
+  background: #f49a5c;
+  z-index: -1;
+  transform-origin: left;
+  animation: fill var(--motion-tear);
+}
+@keyframes fill {
+  from {
+    scale: 0 1;
+  }
+}
+.receipt {
+  margin: 12px auto;
+  font: 800 15px/1.65 monospace;
+  padding: 4px;
+}
+.receipt .transfer:before {
+  right: 0;
+  background: #65dc92;
+  animation-name: restore;
+}
+@keyframes restore {
+  from {
+    scale: 0.99 1;
+  }
+}
+.reduced .tear {
+  display: none;
+}
+.play[data-reading] .board {
+  animation: appear var(--motion-normal);
+}
+.result canvas {
+  animation: paper var(--motion-tear) ease-out;
+}
+.result canvas {
+  animation-duration: var(--motion-ceremony);
+}
+@keyframes paper {
+  from {
+    opacity: 0.5;
+    clip-path: inset(0 0 70% 0);
+    box-shadow: 0 8px 0 #17171755;
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.result .grade,
+.result .certified,
+.found,
+.blessing {
+  animation: pressInk var(--motion-stamp) var(--snap);
+}
+.result .grade {
+  animation-delay: 180ms;
+}
+.result[data-grade="∞"] .celebration:after {
+  display: none;
+}
+.result[data-grade="ㄅ"] .grade {
+  color: #b52a25;
+  text-shadow: 2px 2px #f5de43;
+}
+.result[data-grade="ㄅ"] .celebration:after {
+  color: #ba7610;
+}
+.result .broadcast svg,
+.archive [data-open="true"] {
+  animation: flipIn var(--motion-tear);
+}
+@keyframes flipIn {
+  from {
+    opacity: 0.4;
+    transform: perspective(400px) rotateY(48deg);
+  }
+}
+.archive [data-open="true"]:after {
+  content: "已核發";
+  color: #b52a25;
+  border: 2px solid;
+  display: inline-block;
+  margin-left: 8px;
+  transform: rotate(-5deg);
+  font-size: 12px;
+}
+.stage,
+.carriage,
+.seats,
+.codeArt,
+.ritual,
+.reply,
+.broadcast [role="status"] > span {
+  animation: appear var(--motion-normal) ease-out;
+}
+.broadcast [role="status"] > span {
+  display: block;
+  animation-duration: 160ms;
+}
+.stage,
+.codeArt {
+  animation-name: expand;
+}
+@keyframes expand {
+  from {
+    scale: 0.9 1;
+    opacity: 0.4;
+  }
+}
+.carriage {
+  animation-name: arrive;
+}
+@keyframes arrive {
+  from {
+    translate: -14px;
+    opacity: 0.5;
+  }
+}
+.registrar tbody tr {
+  animation: rowOn var(--motion-normal) ease-out backwards;
+}
+.registrar tbody tr:nth-child(n + 3) {
+  animation-delay: 45ms;
+}
+.registrar tbody tr:nth-child(n + 6) {
+  animation-delay: 90ms;
+}
+@keyframes rowOn {
+  from {
+    opacity: 0.42;
+  }
+}
+.selection button.pursuit {
+  animation: track var(--motion-normal) ease-out;
+  z-index: 2;
+}
+@keyframes track {
+  from {
+    translate: var(--dx) var(--dy);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.pump:after {
+  content: "";
+  position: absolute;
+  top: 6%;
+  left: 16%;
+  width: 68%;
+  height: 3px;
+  background: #b52a25;
+  animation: sweep var(--motion-ceremony) forwards;
+  pointer-events: none;
+}
+@keyframes sweep {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 96px;
+    opacity: 0;
+  }
+}
+.meter[data-hot="true"] {
+  box-shadow: 0 0 0 3px #d9a441;
+}
+.codeEntry input.rejected {
+  animation: reject var(--motion-tear);
+}
+@keyframes reject {
+  0%,
+  55% {
+    border-color: #b52a25;
+    background: #ffded5;
+  }
+}
+.play[data-reading] input:checked {
+  accent-color: #14784b;
+  animation: tap var(--motion-normal);
+}
+.arena button {
+  animation: tap var(--motion-stamp) var(--snap);
+}
+@keyframes tap {
+  from {
+    scale: 0.86;
+  }
+  65% {
+    scale: 1.04;
+  }
+}
+.ritual.impact:after,
+.found:after {
+  content: "✦　·　✧　✦　✧　·　✦";
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  bottom: 8%;
+  translate: -50%;
+  color: #c28316;
+  white-space: nowrap;
+  animation: spark var(--motion-tear) forwards;
+}
+.ritual.connected:after {
+  animation-name: gold;
+  animation-duration: var(--motion-ceremony);
+}
+@keyframes spark {
+  from {
+    scale: 0.6;
+  }
+  to {
+    translate: -50% -28px;
+    opacity: 0;
+  }
+}
+@keyframes gold {
+  from {
+    scale: 0.6;
+  }
+  to {
+    translate: -50% -95px;
+    scale: 1.4;
+    opacity: 0;
+  }
+}
+.front .primary {
+  transition:
+    translate var(--motion-fast) var(--snap),
+    box-shadow var(--motion-fast);
+}
+@media (hover: hover) {
+  .front .primary:hover {
+    translate: 0 -2px;
+  }
+}
+.front .primary:active {
+  translate: 0 2px;
+  box-shadow: 1px 1px;
+}
+.picker [aria-pressed="true"],
+.switches [aria-pressed="true"] {
+  animation: punch var(--motion-normal);
+  background-image: radial-gradient(
+    circle at right 0 top 50%,
+    var(--paper) 5px,
+    #171717 6px 7px,
+    transparent 8px
+  );
+}
+@keyframes punch {
+  from {
+    box-shadow: inset 0 0 0 4px #171717;
+  }
+}
+button[aria-label="取消靜音"] {
+  background: #ff857d;
+}
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 2.8s 1;
+}
+@keyframes blink {
+  0%,
+  87%,
+  95% {
+    scale: 1;
+  }
+  91% {
+    scale: 1 0.08;
+  }
+}
+.app[data-paused="true"] .play *,
+.app[data-paused="true"] .play *:before,
+.app[data-paused="true"] .play *:after {
+  animation-play-state: paused !important;
+}
+.reduced :is(.impact, .found, .pump):after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *:before,
+  .app *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .boot,
+  .tear,
+  .impact:after,
+  .pump:after,
+  .found:after {
+    display: none;
+  }
+}

@@ -25,6 +25,7 @@ export function Seats({ g, act, reduce }: Props) {
   const press = useRef<{ id: string; x: number; y: number; p: number } | null>(
     null,
   );
+  const from = useRef<DOMRect | null>(null);
   const tracked = useRef("");
   const follow = useRef<string>("");
   const root = useRef<HTMLDivElement>(null);
@@ -42,6 +43,17 @@ export function Seats({ g, act, reduce }: Props) {
       if (r.bottom > b.bottom - 6) box.scrollTop += r.bottom - b.bottom + 8;
       if (r.top < b.top + 6) box.scrollTop -= b.top + 8 - r.top;
     }
+    if (from.current && !reduce) {
+      const r = el.getBoundingClientRect(),
+        dx = from.current.left - r.left,
+        dy = from.current.top - r.top;
+      el.style.setProperty("--dx", dx + "px");
+      el.style.setProperty("--dy", dy + "px");
+      el.classList.remove("pursuit");
+      void el.offsetWidth;
+      el.classList.add("pursuit");
+    }
+    from.current = null;
     follow.current = "";
   }, [slots]);
   function choose(i: number, id: string) {
@@ -56,6 +68,10 @@ export function Seats({ g, act, reduce }: Props) {
       act(true, true);
       return;
     }
+    from.current =
+      root.current
+        ?.querySelector('[data-target="' + id + '"]')
+        ?.getBoundingClientRect() ?? null;
     tracked.current = id;
     follow.current = id;
     set(reorder(g.scenarioId, slots, i, n));

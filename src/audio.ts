@@ -59,6 +59,22 @@ class Sound {
     n.start(t);
     n.stop(t + d + 0.01);
   }
+  tear() {
+    this.tone(740, 180, 0.05);
+    this.tone(900, 320, 0.07, 0.05);
+  }
+  stamp() {
+    this.tone(205, 60, 0.1);
+    this.tone(420, 120, 0.045, 0.03);
+  }
+  fault() {
+    this.tone(312, 230, 0.11);
+    this.tone(232, 165, 0.13, 0.12);
+  }
+  bell() {
+    this.tone(659, 658, 0.48);
+    this.tone(988, 986, 0.44, 0.05);
+  }
   wood() {
     this.tone(580, 210, 0.078);
     this.tone(265, 110, 0.11, 0.022);

@@ -48,6 +48,13 @@ try {
         await p.locator(".result").innerText(),
         /工作階段終止・已強制登出/,
       );
+      assert.equal(
+        await p
+          .locator(".receipt")
+          .innerText()
+          .then((t) => t.includes("SESSION EXPIRED")),
+        true,
+      );
       assert.match(await p.locator(".grade").innerText(), /ㄦ/);
       assert.match(await p.locator(".stats").innerText(), /0 \/ 5/);
       assert.ok(
@@ -57,7 +64,7 @@ try {
       );
       if (i === 0)
         await p.screenshot({
-          path: "artifacts/v0.3.1/11-session-timeout.png",
+          path: "artifacts/v0.4.0/13-timeout-result.png",
           fullPage: true,
         });
       const file = p.waitForEvent("download");

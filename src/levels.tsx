@@ -131,7 +131,7 @@ function Charge({
           </svg>
         </div>
       </div>
-      <div className="meter">
+      <div className="meter" data-hot={v > 70}>
         <div style={{ width: v + "%" }} />
         <b>
           {g.scene.energy}　{Math.floor(v)}%
@@ -241,6 +241,7 @@ export function Terms({ g, act }: Props) {
       </div>
       {
         <div className="readingStatus" role="status">
+          {error && "文件驗證失敗。"}
           {error}
         </div>
       }

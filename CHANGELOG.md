@@ -1,5 +1,11 @@
 # 一位難求：拖延售票有限公司
 
+## v0.4.0 · Visual & Motion Polish · Public Preview · 2026-12-15
+
+- 開機短片、撕票、蓋章、三篇五關回饋與結算演出。過場可略過，沿用 five-2 計分。
+- 支援減少動態與暫停。沿用 Web Audio 合成短音，首次進站保持靜音。
+- 更新社群預覽與公開驗收腳本。[修改紀錄](docs/V0_4_0_MODIFICATION_LOG.md)
+
 ## v0.3.1 · Five Powers Update 精修 · 2026-12-15（本機）
 
 - MOD-033 手力改為蓄力與五碼英數驗證。兩模式改採 five-2，保留舊紀錄。

@@ -50,9 +50,9 @@ test("五關、過場與重置", () => {
   }
   assert.equal(g.phase, "LEVEL_COMPLETE");
   assert.ok(!g.won);
-  g.tick(10900);
+  g.tick(10750);
   assert.equal(g.step, 4);
-  assert.ok(g.cast(g.targetPower, 10900));
+  assert.ok(g.cast(g.targetPower, 10750));
   g.action(13500, true, true);
   assert.ok(g.won);
   assert.deepEqual([g.valid, g.invalid, g.tricks, g.clicks], [5, 1, 1, 1]);
@@ -347,7 +347,7 @@ test("六組獨立鍵，最後一秒出手鎖定時間，成功逾時互斥", ()
         for (const t of [3000, 3850, 4700, 5550]) g.action(t, true, true);
         assert.equal(g.level, 4);
         assert.equal(g.done, false);
-        const ok = g.cast(g.targetPower + 5, 6900 + when);
+        const ok = g.cast(g.targetPower + 5, 6750 + when);
         assert.equal(ok, m === 1 || when < 60000);
         assert.equal(g.cast(g.targetPower, 7000 + when), false);
         g.action(9900 + when, true, true);
@@ -391,4 +391,25 @@ test("五碼必有英數、排除混淆字、只接受正確英數且可換碼",
     }
   }
   assert.ok(!matchesCode("ſ2345", "S2345"));
+});
+
+test("過場可跳過、暫停不偷跑且連點不影響操作時間", () => {
+  const g = new Game();
+  g.start(0, false, 0);
+  g.skipReceipt(1500);
+  assert.equal(g.phase, "COUNTDOWN");
+  for (let i = 0; i < 4; i++) {
+    const t = 4000 + 2000 * i;
+    g.action(t, true, true);
+    g.pause(t + 100);
+    g.skipReceipt(t + 600);
+    assert.equal(g.phase, "LEVEL_COMPLETE");
+    g.resume(t + 800);
+    g.skipReceipt(t + 1000);
+    g.skipReceipt(t + 1500);
+    assert.equal(g.elapsed, (i + 1) * 1000);
+    assert.equal(g.phase, "PLAYING");
+  }
+  assert.equal(g.step, 4);
+  assert.ok(!g.done);
 });

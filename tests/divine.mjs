@@ -7,7 +7,7 @@ export async function verifyDivine(
     cast = p.getByRole("button", { name: "擲筊", exact: true });
   const use = (l) => (touch ? l.tap() : l.click());
   await cast.waitFor();
-  await shot("10-server-verification");
+  await shot("11-sincerity-verification");
   assert.doesNotMatch(
     await p.locator(".play").innerText(),
     /正確力度|40–70|指定力度/,
@@ -22,6 +22,7 @@ export async function verifyDivine(
       if (i === 3) await p.getByText(/神明感受到你的誠意了/).waitFor();
     }
     await p.getByText("心誠則靈", { exact: true }).waitFor();
+    await shot("14-secret-achievement");
   }
   if (exact) {
     await slider.fill("50");

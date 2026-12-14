@@ -7,7 +7,7 @@ try {
   p.setDefaultTimeout(7500);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e));
-  const path = "artifacts/v0.3.1/",
+  const path = "artifacts/v0.4.0/",
     shot = (n) => p.screenshot({ path: path + n + ".png", fullPage: true }),
     btn = (name) => p.getByRole("button", { name, exact: true }),
     click = (n) => btn(n).click(),
@@ -15,6 +15,7 @@ try {
   await p.goto(
     new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href,
   );
+  await p.locator(".boot").waitFor({ state: "hidden" });
   assert.equal(await p.title(), "一位難求：拖延售票有限公司｜Cursed Ticket");
   assert.equal(await p.locator(".overview li").count(), 5);
   assert.doesNotMatch(
@@ -44,13 +45,14 @@ try {
       await p.locator("body").innerText(),
       /正常售票|母湯售票|無限輪迴|特別場|擲筊/,
     );
-    if (width === 390) await shot("02-home-mobile");
-    if (width === 1440) await shot("01-home-desktop");
+    if (width === 390) await shot("05-home-mobile");
+    if (width === 1440) await shot("04-home-desktop");
   }
   await click("開始挑戰");
   assert.equal(await p.locator(".picker button").count(), 3);
   assert.equal(await p.locator(".switches button").count(), 2);
-  await shot("03-scenario-mode-selection");
+  await p.locator(".tear").waitFor({ state: "hidden" });
+  await shot("scenario-mode-selection");
   await back();
   await click("個人受難紀錄");
   assert.equal(await p.getByText(/首次逾時/).count(), 0);
@@ -67,7 +69,7 @@ try {
   await click("關於拖延");
   await click("已讀客服 ↗");
   for (let i = 0; i < 4; i++) await p.locator(".chat button").click();
-  await shot("15-customer-service");
+  await shot("customer-service");
   await back();
   await click("求神拜佛 ↗");
   await click("雙手合十・祈福");
@@ -121,7 +123,7 @@ try {
   await click("秘密檔案");
   await p.waitForTimeout(300);
   assert.match(await p.locator("dialog").innerText(), /9 \/ 13/);
-  await shot("16-secret-archive");
+  await shot("secret-archive");
   await p.evaluate(() => {
     localStorage.ct01badges = JSON.stringify(["stamp", "stamp", "exact"]);
     localStorage.ct01scores = JSON.stringify({
