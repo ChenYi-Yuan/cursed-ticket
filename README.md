@@ -1,6 +1,6 @@
 # 一鍵難求：拖延售票有限公司
 
-**Cursed Ticket · Cursed UI Challenge · v0.2.0 Taiwanese Chaos｜臺灣式混亂 · Public Preview**
+**Cursed Ticket · Cursed UI Challenge · v0.2.1 User Experience Refinement（本機）**
 
 有拜有保庇，有按沒保證。
 
@@ -18,15 +18,19 @@
 
 ## 立即遊玩
 
+[桌面首頁](artifacts/v0.2.1/02-home-after-desktop.png) · [手機首頁](artifacts/v0.2.1/03-home-after-mobile.png) · [本機修改與驗收](docs/V0_2_1_MODIFICATION_LOG.md)
+
+新版首頁以「給你 60 秒，搶一張不存在的票。」說明任務，按「開始搶票」直接倒數。本機開啟 dist-offline/Cursed-Ticket.html。下列公開連結與提案影片仍為上一版。
+
 **[線上玩 v0.2.0](https://chenyi-yuan.github.io/cursed-ticket/)** · [單檔下載](https://chenyi-yuan.github.io/cursed-ticket/downloads/Cursed-Ticket.html) · [預覽版說明與附件](https://github.com/ChenYi-Yuan/cursed-ticket/releases/tag/v0.2.0)
 
 下載 [GitHub Releases](https://github.com/ChenYi-Yuan/cursed-ticket/releases) 中預覽版本的單檔 HTML，用瀏覽器開啟。原始碼儲存庫不追蹤建置產物，從原始碼開始時請先依下方方式建置。
 
-- **開始受苦** 進入母湯售票。60 秒內追上同一張黃座位、長按發電、勾選並清空條款、抓住送出按鈕。
+- **開始搶票** 進入母湯售票。60 秒內選到任一黃色空位、長按發電、勾選並清空條款、抓住送出按鈕。
 - **有拜有票特別場** 依序擲筊、追座位、集香火、抓拖拖。60 秒獨立成績。選「求神拜佛」可單練擲筊。
 - **正常售票** 用靜止目標完成同樣四件事。兩種限時模式都成功後，到個人受難紀錄看最佳時間差。
 - **無限輪迴** 沒有時限，獨立保存練習紀錄。
-- 按 Esc 或右上角暫停。Tab 選擇、Enter 或空白鍵操作。用逐條移除取代拖曳。設定可開背景音樂、調音量、減少動態或開啟下一局輔助。
+- 按 Esc 或右上角暫停。Tab 選擇、Enter 或空白鍵操作。母湯售票與無限輪迴的條款關可用滑鼠或觸控將四塊條款拖到上方回收區。鍵盤以 Tab 選條款，空白鍵抓取、↑ 搬運，再按空白鍵放開。卡住時可重整障礙。設定可開背景音樂、調音量、減少動態或開啟下一局輔助。
 - 成功或逾時後都能下載「搶票受難證明書」，展開 HCI 反思。戰績、偏好只保留在瀏覽器。
 
 ## 本機開發
@@ -43,7 +47,7 @@ npm run build:release
 npm run test:e2e
 ```
 
-build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v0.2.0/，逾時案例會真的等 63 秒。
+build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v0.2.1/，逾時案例會真的等 63 秒。
 
 React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 處理條款與筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。使用 CT_PAGES=1 可切換 play、divine、timeout 測試到公開頁面。
 
