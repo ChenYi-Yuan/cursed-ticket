@@ -1,0 +1,25 @@
+# 一鍵難求：拖延售票有限公司｜技術架構
+
+## 狀態與時間
+
+src/game.ts 的 Game 是同步有限狀態機。HOME → COUNTDOWN → PLAYING → LEVEL_COMPLETE → PLAYING，第四次通關到 SUCCESS，限時耗盡到 TIMEOUT。兩個終態共用 ResultView。paused 是與階段正交的旗標，避免繼續時丟失倒數或過場狀態。
+
+src/main.tsx 以 performance.now() 和 requestAnimationFrame 的單調時間戳推進，跨過過場邊界時只把多出的毫秒計入操作。輸入也先更新計時，逾時優先。visibilitychange 進入背景時暫停，手動恢復重設時間基準。時鐘直接更新文字，階段變動才重繪主要介面。重開建立全新數據，卸載舊關卡。
+
+## 互動、圖學、物理
+
+- src/Home.tsx 的原創 SVG 用 path、pattern、旋轉、條碼與星形極座標生成票面。CSS 負責小幅擺動、色偏及減少動態選項。
+- src/levels.tsx 座位用相鄰格位移與逃逸方向做內積，取分數最高的合法格。按鈕對游標距離設閾值，正規化方向後計算加速度，用時間差、指數阻尼與速度上限積分，依容器和按鈕尺寸夾住位置。觸控可直接點按。
+- 香火值按有效毫秒衰減，Canvas 使用極座標繪製短命火花。沒有累積粒子陣列。
+- 條款有四個 244 × 43 動態矩形及四面靜態牆。Matter.js 使用預設密度與重力、摩擦 0.65、恢復係數 0.22。每步 1/60 秒，單幀最多累積 80 ms。碰撞事件限頻發聲。自訂指標捕捉把 CSS 邊界轉為 320 × 300 世界座標，以 translate / rotate 呈現。離界會重新定位，可用按鈕移除重疊物件。卸載取消動畫，清掉事件、Composite 和 Engine，不使用獨立 Runner。
+- src/Result.tsx 在 1080 × 1350 Canvas 繪製認證印章、票券、條碼與本局數據。PNG 在本機匯出，剪貼簿失敗時顯示可手選文字。沒有 QR Code 或上傳。
+
+## 音訊與持久化
+
+src/audio.ts 在玩家操作後建立單一 AudioContext。方波播放 16 步原創音序，三角波以頻率滑動塑造滑行、碰撞與腳步音。每個聲音經低通及 Gain 包絡，主匯流排控制靜音。以 AudioContext 時間排程短音，低於 15 秒提高節奏。結束斷線回收，暫停及重開停止所有已排程振盪器。無法啟動時可無聲進行。
+
+ct01options 與 ct01scores 分別儲存設定及分模式成績。每模式最多一筆最近結果、通關次數及最佳時間。拒絕儲存時使用當次 React 狀態。離線版以 vite-plugin-singlefile 將樣式和程式內嵌，腳本複製同一份檔案至下載目錄。
+
+## 驗證入口
+
+tests/game.test.ts 測同步狀態。tests/play.mjs 以實裝瀏覽器及 file:// 斷網操作，保存截圖。tests/timeout.mjs 等真實時間。tests/lifecycle.mjs 在本機 Vite preview 注入測試計數器及儲存例外，抽查資源與操作。測試程式不打包至產品。
