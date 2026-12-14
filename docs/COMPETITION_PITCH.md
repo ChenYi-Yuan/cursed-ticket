@@ -17,3 +17,4 @@
 |56–60|放大當局證明書、品牌與挑戰邀請。|
 
 本機重錄先跑 npm run build:release，再執行 node scripts/film.mjs、node scripts/encode.mjs。製片工具另裝於 test-results/video-tools（npm install --prefix test-results/video-tools @ffmpeg-installer/win32-x64 --ignore-scripts）。FFmpeg 與中間畫格不進入網站或單一 HTML。重錄會覆蓋本機影片，操作時間與戰績可能改變。未送件。
+展示入口為 [v0.2.0 預覽站](https://chenyi-yuan.github.io/cursed-ticket/)，網路不穩可改用 [單檔版](https://chenyi-yuan.github.io/cursed-ticket/downloads/Cursed-Ticket.html)。影片錄製早於 Public Preview 字樣及意見回饋入口。

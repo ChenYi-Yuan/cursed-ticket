@@ -18,6 +18,8 @@
 
 ## 立即遊玩
 
+**[線上玩 v0.2.0](https://chenyi-yuan.github.io/cursed-ticket/)** · [單檔下載](https://chenyi-yuan.github.io/cursed-ticket/downloads/Cursed-Ticket.html) · [預覽版說明與附件](https://github.com/ChenYi-Yuan/cursed-ticket/releases/tag/v0.2.0)
+
 下載 [GitHub Releases](https://github.com/ChenYi-Yuan/cursed-ticket/releases) 中預覽版本的單檔 HTML，用瀏覽器開啟。原始碼儲存庫不追蹤建置產物，從原始碼開始時請先依下方方式建置。
 
 - **開始受苦** 進入母湯售票。60 秒內追上同一張黃座位、長按發電、勾選並清空條款、抓住送出按鈕。

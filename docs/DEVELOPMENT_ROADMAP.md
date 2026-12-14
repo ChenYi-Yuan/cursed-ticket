@@ -5,7 +5,7 @@
 |版本|定位|交付與驗收|
 |---|---|---|
 |v0.1.0 Playable MVP|已完成本機版|核心四關、60 秒、狀態機、戰績卡、正常與練習模式。|
-|v0.2.0 Taiwanese Chaos|首次公開預覽候選|臺灣文化、虛構活動與企業、已讀客服、拖拖、物理擲筊、受難證明書、競賽影片。實際部署見 [發布報告](PUBLIC_LAUNCH_REPORT.md)。|
+|v0.2.0 Taiwanese Chaos|已發布 Public Preview|臺灣文化、虛構活動與企業、已讀客服、拖拖、物理擲筊、受難證明書、競賽影片。實際部署見 [發布報告](PUBLIC_LAUNCH_REPORT.md)。|
 |v0.3.0 System Overload|規劃，視試玩取捨|優先修難度與關卡重用。數字彈珠台只用虛構驗證碼，伺服器 Boss 以可復原的進度條拼圖為候選。|
 |v0.4.0 Visual Madness|規劃|以 Computer Graphics、程序動畫、粒子與角色表情改善可讀性。保留低動態與低效能替代。|
 |v0.5.0 Tardy Frequencies|部分基礎已具備|Web Audio、音量與動態節奏已有。再依聽感調整 DSP、台式街機音樂及音效。語音須取得合格錄音。|
