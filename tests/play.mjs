@@ -24,7 +24,7 @@ async function verify(channel) {
         await p.screenshot({ path: dir + n + ".png", fullPage: true });
     };
     const resize = (width, height) => p.setViewportSize({ width, height });
-    await p.goto(url);
+    await p.goto(url);assert.equal(await p.title(),"一鍵難求：拖延售票有限公司｜Cursed Ticket");
     await btn("開始受苦").waitFor();
     for (const [w, h] of [
       [1920, 1080],
