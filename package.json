@@ -1,0 +1,37 @@
+{
+  "name": "cursed-ticket",
+  "version": "0.1.0",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "vite",
+    "test": "tsx --test tests/game.test.ts",
+    "test:e2e": "node tests/play.mjs",
+    "build": "tsc && vite build",
+    "build:offline": "tsc && vite build --mode offline && node scripts/offline.mjs",
+    "build:release": "npm run build && npm run build:offline"
+  },
+  "keywords": [],
+  "author": "",
+  "description": "",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/matter-js": "^0.19.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "matter-js": "^0.20.0"
+  }
+}
