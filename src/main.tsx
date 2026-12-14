@@ -477,9 +477,10 @@ function App() {
                   <Records h={history} />
                   <button
                     onClick={() => {
-                      if (confirm("清除所有模式的本機戰績？")) {
+                      if (confirm("清除所有模式的本機戰績與回饋？")) {
                         update({});
                         if (!save("scores", {})) warn(true);
+                        save("feedback", null);
                       }
                     }}
                   >

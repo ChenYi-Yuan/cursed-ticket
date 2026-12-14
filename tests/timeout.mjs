@@ -18,7 +18,7 @@ await Promise.all(
       assert.ok(Date.now() - t >= 62900);
       if (channel === "chrome")
         await p.screenshot({
-          path: "artifacts/v0.1.0/09-timeout-result.png",
+          path: "artifacts/v0.2.0/13-timeout-result.png",
           fullPage: true,
         });
     } finally {

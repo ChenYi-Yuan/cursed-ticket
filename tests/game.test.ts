@@ -76,3 +76,74 @@ test("香火值與音量範圍、無儲存環境", () => {
   assert.equal(save("test", 1), false);
   assert.equal(read("test", 2), 2);
 });
+
+import { table, faces } from "../src/cups";
+import { chaos, stage, events } from "../src/game";
+import { certificateText } from "../src/certificate";
+test("固定步進，筊杯停穩後只判定一次，邊界與釋放", () => {
+  for (const p of [0, 30, 39, 40, 55, 70, 71, 100])
+    for (const dir of [-1, 0, 1]) {
+      const world = table(p, 160 + dir * 150, dir, 0.75 * dir);
+      let results: string[] = [];
+      for (let i = 0; i < 260; i++) {
+        const result = world.step();
+        for (const b of world.cups) {
+          assert.ok(
+            b.position.x >= 0 &&
+              b.position.x <= 320 &&
+              b.position.y >= 0 &&
+              b.position.y <= 200,
+          );
+          if (result)
+            assert.ok(b.speed < 0.18 && Math.abs(b.angularVelocity) < 0.014);
+        }
+        if (result) results.push(result);
+      }
+      assert.deepEqual(results, [faces(p)]);
+      world.dispose();
+      assert.equal(world.engine.world.bodies.length, 0);
+    }
+});
+test("崩潰指數及分界不改變特殊場關卡順序", () => {
+  assert.deepEqual([0, 25, 50, 75, 100].map(stage), [
+    "一切正常",
+    "略微母湯",
+    "開始起肖",
+    "系統往生",
+    "系統往生",
+  ]);
+  assert.equal(chaos(99999, 1, 20), 100);
+  assert.equal(chaos(-5, 0, -4), 0);
+  const g = new Game();
+  g.start(3, false, 0);
+  g.tick(3000);
+  assert.deepEqual(g.route, [4, 0, 1, 3]);
+  g.track(1, "mouse", 4, 5);
+  g.track(1, "mouse", 7, 9);
+  g.track(2, "touch", 1, 2);
+  g.track(2, "touch", 9, 2);
+  assert.deepEqual(g.travel, { mouse: 5, touch: 8 });
+  g.casts = 1;
+  g.action(4100, true, true);
+  assert.equal(certificateText(g.result(), 1)[0], "神明指定搶票員");
+  const a = g.result();
+  g.blessed = true;
+  assert.notEqual(g.result().rulesetId, a.rulesetId);
+  g.start(4, false, 0);
+  g.tick(80000);
+  assert.ok(!g.done);
+  g.action(81000, true, true);
+  assert.ok(g.won);
+  assert.equal(events.length, 4);
+});
+test("舊紀錄保留，新完成率不以舊次數推估", () => {
+  const g = new Game();
+  g.start(0, false, 0);
+  g.tick(66000);
+  const r = g.result(),
+    old = { best: 14000, count: 3, last: r };
+  const h = record({ [r.name]: old }, r);
+  assert.equal(h[r.name].best, 14000);
+  assert.equal(h[r.name].wins, 0);
+  assert.equal(h[r.name].attempts, 1);
+});

@@ -7,7 +7,7 @@ import type { Props } from "./levels";
 export function Divine({ g, paused, reduce, act }: Props) {
   const [power, set] = useState(30),
     [shot, fire] = useState<ReturnType<typeof table> | null>(null),
-    [msg, say] = useState("往上拉，或調整力度再擲筊。");
+    [msg, say] = useState("往上拉或調力度，瞄準 40–70%。");
   const area = useRef<HTMLDivElement>(null),
     origin = useRef<{ x: number; y: number; id: number } | null>(null);
   const [flat, flip] = useState([true, false]);
@@ -108,7 +108,7 @@ export function Divine({ g, paused, reduce, act }: Props) {
           if (d.p > 2) launch(d.p, d.x, d.dir, d.dir * 0.75);
         }}
       >
-        <small>虛構驗證桌　／　第 {g.casts} 擲　0 / 1</small>
+        <small>虛構驗證桌　／　已擲 {g.casts} 次　0 / 1</small>
         {flat.map((f, i) => (
           <svg
             key={i}

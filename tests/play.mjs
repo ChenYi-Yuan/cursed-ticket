@@ -18,13 +18,14 @@ async function verify(channel) {
     const sel = (s) => p.locator(s),
       btn = (name) => p.getByRole("button", { name }),
       wait = (n) => p.waitForTimeout(n);
-    const dir = "artifacts/v0.1.0/";
+    const dir = "artifacts/v0.2.0/";
     const snap = async (n) => {
       if (channel === "chrome")
         await p.screenshot({ path: dir + n + ".png", fullPage: true });
     };
     const resize = (width, height) => p.setViewportSize({ width, height });
-    await p.goto(url);assert.equal(await p.title(),"一鍵難求：拖延售票有限公司｜Cursed Ticket");
+    await p.goto(url);
+    assert.equal(await p.title(), "一鍵難求：拖延售票有限公司｜Cursed Ticket");
     await btn("開始受苦").waitFor();
     for (const [w, h] of [
       [1920, 1080],
@@ -51,6 +52,19 @@ async function verify(channel) {
       if (w === 1440) await snap("01-home-desktop");
       if (w === 390) await snap("02-home-mobile");
     }
+    if (channel === "chrome") {
+      await sel("#events").screenshot({
+        path: dir + "03-fictional-events.png",
+      });
+      await sel(".bill").screenshot({ path: dir + "04-tardy-mascot.png" });
+    }
+    await btn("暫停公告").click();
+    await btn("繼續公告").click();
+    await btn("已讀客服").click();
+    await btn("可以改善系統嗎").click();
+    await snap("11-customer-service");
+    await btn("返回").click();
+    assert.ok(await p.getByText(/本作品為獨立製作/).count());
     await btn("音量與設定").click();
     await p.getByLabel("背景音樂").check();
     await btn("返回").click();
@@ -68,10 +82,10 @@ async function verify(channel) {
         await btn("返回").tap();
       }
       await doIt(btn(mode));
-      if (!normal && !practice) await snap("03-countdown");
+      if (!normal && !practice) await snap("18-countdown");
       await sel(".seats").waitFor();
       if (!normal && !practice) {
-        await btn("暫停").click();
+        await btn(/^暫停$/).click();
         const time = await sel(".hud strong").innerText();
         await wait(550);
         assert.equal(time, await sel(".hud strong").innerText());
@@ -79,10 +93,10 @@ async function verify(channel) {
       }
       await snap(
         normal
-          ? "10-normal-mode"
+          ? "17-normal-mode"
           : practice
-            ? "13-mobile-gameplay"
-            : "04-runaway-seats",
+            ? "16-mobile-gameplay"
+            : "05-runaway-seats",
       );
       const seat = sel(".seats .yellow")
         .filter({ hasText: / 2\s|^▰\s*2\D/ })
@@ -111,9 +125,9 @@ async function verify(channel) {
         } else {
           await pump.focus();
           await p.keyboard.down("Space");
-          await wait(1030);
-          await snap("05-human-verification");
-          await wait(2000);
+          await wait(720);
+          await snap("06-incense-verification");
+          await wait(2650);
           await p.keyboard.up("Space");
         }
       }
@@ -123,7 +137,7 @@ async function verify(channel) {
         await sel(".field").waitFor();
         await wait(700);
         if (!practice) {
-          await snap("06-terms-obstacle");
+          await snap("07-terms-obstacle");
           const fps = await p.evaluate(
             () =>
               new Promise((resolve) => {
@@ -161,7 +175,11 @@ async function verify(channel) {
       }
       const submit = btn("送出訂單");
       await submit.waitFor();
-      if (!normal && !practice) await snap("07-runaway-button");
+      if (!normal && !practice) {
+        await snap("08-runaway-button");
+        if (channel === "chrome")
+          await sel(".chaos").screenshot({ path: dir + "10-chaos-index.png" });
+      }
       for (let i = 0; i < 8 && (await submit.count()); i++) {
         const b = await sel(".arena").boundingBox(),
           r = await submit.boundingBox();
@@ -177,7 +195,7 @@ async function verify(channel) {
       await p.getByText("恭喜！你搶到了一張寂寞。").waitFor();
       console.log(channel, mode, await sel(".stats").innerText());
       if (!normal && !practice) {
-        await snap("08-success-result");
+        await snap("12-success-result");
         const download = p.waitForEvent("download");
         await btn("下載 PNG").click();
         const file = await download;
@@ -187,15 +205,24 @@ async function verify(channel) {
         if (channel === "chrome") {
           await file.saveAs(dir + "certificate.png");
           await sel(".result canvas").screenshot({
-            path: dir + "12-share-card.png",
+            path: dir + "14-suffering-certificate.png",
           });
         }
         await p.getByText("為什麼這個網站這麼難用？").click();
-        await snap("11-hci-reflection");
+        await snap("15-hci-lab");
+        await p.getByText(/自願回饋/).click();
+        await sel("select").first().selectOption("4");
+        await btn("保存回饋").click();
+        assert.ok(
+          await p.evaluate(() =>
+            localStorage.getItem("ct01feedback").includes("4"),
+          ),
+        );
       }
       await btn("返回首頁").click();
     }
     await p.reload();
+    await btn("選單").click();
     await btn("個人受難紀錄").click();
     assert.equal(await sel("dialog p").count(), 4);
     await btn("返回").click();

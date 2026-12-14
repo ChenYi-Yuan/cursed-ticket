@@ -89,7 +89,9 @@ export function ResultView({
       sec(r.elapsed) +
       "，" +
       (r.won
-        ? "終於搶到一張不存在的票。你有辦法比我快嗎？"
+        ? r.mode === 4
+          ? "成功擲出聖筊！"
+          : "終於搶到一張不存在的票。你有辦法比我快嗎？"
         : "只完成 " + r.times.length + " 關，換你試試！");
   const rows = [
     [r.won ? "通關時間" : "挑戰時間", sec(r.elapsed)],
@@ -117,7 +119,13 @@ export function ResultView({
         <span className="tag">
           {r.name} ／ {r.won ? "搶票成功" : "時間耗盡"}
         </span>
-        <h2>{r.won ? "恭喜！你搶到了一張寂寞。" : "歹勢，下輩子再來。"}</h2>
+        <h2>
+          {r.mode === 4
+            ? "神明已同意，但伺服器仍在考慮。"
+            : r.won
+              ? "恭喜！你搶到了一張寂寞。"
+              : "歹勢，下輩子再來。"}
+        </h2>
         <strong className="grade">
           {grade}　{title}
         </strong>
