@@ -39,8 +39,8 @@ for (const channel of ["chrome", "msedge"]) {
       [
         "course",
         "開始搶課",
-        "CS103",
-        "拖延大學選課系統",
+        "CS001",
+        "拖延大學學生選課系統",
         "學分驗證",
         "發電補學分",
         "修課規定",
@@ -51,7 +51,7 @@ for (const channel of ["chrome", "msedge"]) {
       [
         "rail",
         "開始搶位",
-        "A03",
+        "1A",
         "拖延高速鐵道",
         "返鄉驗證",
         "發電催列車",
@@ -68,7 +68,47 @@ for (const channel of ["chrome", "msedge"]) {
       const use = async (l) => (touch ? l.tap() : l.click());
       await use(btn("開始挑戰"));
       await use(btn(label));
-      await p.locator(".seats").waitFor();
+      const target = p.locator('[data-target="' + code + '"]');
+      await target.waitFor();
+      const capture = async (level) => {
+        assert.equal(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          true,
+        );
+        assert.doesNotMatch(
+          await p.locator(".play").innerText(),
+          id === "course"
+            ? /購票|演唱會|車廂|乘車須知|舞台/
+            : /演唱會|加選|學分|舞台|購票/,
+        );
+        await p.screenshot({
+          path:
+            base +
+            "immersion/" +
+            id +
+            "-" +
+            (touch ? "mobile" : "desktop") +
+            "-" +
+            level +
+            ".png",
+          fullPage: true,
+        });
+      };
+      await capture(1);
+      if (id === "course") {
+        assert.equal(await p.locator("tbody tr").count(), 8);
+        assert.equal(await p.locator("thead th").count(), 8);
+        await p.locator("[data-target=CS002]").click({ force: true });
+        assert.match(await p.locator(".bulletin").innerText(), /額滿/);
+      } else {
+        assert.equal(await p.locator(".cabin button").count(), 65);
+        assert.equal(await p.locator(".aisle").count(), 13);
+        await p.locator('[data-target="13E"]').scrollIntoViewIfNeeded();
+        assert.ok((await p.locator(".hud").boundingBox()).y >= 0);
+        await target.scrollIntoViewIfNeeded();
+      }
       assert.ok((await p.locator(".dept").innerText()).includes(place));
       assert.ok(
         await p.evaluate(
@@ -80,9 +120,28 @@ for (const channel of ["chrome", "msedge"]) {
           path: base + num + "-" + id + "-scenario.png",
           fullPage: true,
         });
-      for (let i = 0; i < 4; i++)
-        await use(p.locator("[data-target=" + code + "]"));
+      for (let i = 0; i < 4; i++) {
+        if (!touch && i === 2) await target.press("Enter");
+        else await use(target);
+        if (i < 3) {
+          assert.ok(await target.isVisible());
+          if (id === "course")
+            assert.match(
+              await target.getAttribute("aria-label"),
+              /CS001 系統崩潰概論/,
+            );
+          else
+            assert.ok(
+              await p
+                .locator(".cabin button")
+                .evaluateAll((els) =>
+                  els.every((el) => el.style.gridColumn !== "4"),
+                ),
+            );
+        }
+      }
       await btn(pump).waitFor();
+      await capture(2);
       assert.ok((await p.locator(".play").innerText()).includes(verify));
       for (let i = 0; i < 16 && (await btn(pump).count()); i++) {
         await use(btn(pump));
@@ -92,15 +151,38 @@ for (const channel of ["chrome", "msedge"]) {
       await check.waitFor();
       assert.ok((await p.locator(".play").innerText()).includes(terms));
       await use(check);
+      await p.locator(".field").waitFor();
+      await wait(600);
+      await capture(3);
       await recycleTerms(p, { touch });
       await wait(400);
       await use(check);
-      await btn(submit).waitFor();
+      await btn(submit)
+        .waitFor({ timeout: 8000 })
+        .catch(async (e) => {
+          console.log(await p.locator("body").innerText(), failures);
+          await p.screenshot({ path: "test-results/agreement.png" });
+          throw e;
+        });
+      await capture(4);
       for (let i = 0; i < 8 && (await btn(submit).count()); i++) {
         await use(btn(submit));
         await wait(440);
       }
       await p.locator(".result").waitFor();
+      await p
+        .getByText(id === "course" ? "恭喜加選成功！" : "恭喜返鄉有望！")
+        .waitFor();
+      await p.screenshot({
+        path:
+          base +
+          "immersion/" +
+          id +
+          "-" +
+          (touch ? "mobile" : "desktop") +
+          "-result.png",
+        fullPage: true,
+      });
       const data = await p.evaluate(() => ({
         texts: window.printed,
         records: Object.values(JSON.parse(localStorage.ct01scores)),
@@ -122,6 +204,27 @@ for (const channel of ["chrome", "msedge"]) {
         await file.saveAs(base + (num + 1) + "-" + id + "-certificate.png");
       console.log(channel, id, touch ? "touch" : "mouse", r.elapsed, r.tricks);
       await use(btn("返回首頁"));
+    }
+    for (const [name, phrase] of [
+      ["開始搶課", "但教務處沒有。"],
+      ["開始搶位", "但連假沒有空位。"],
+    ]) {
+      await btn("有拜有票特別場").click();
+      await btn(name).click();
+      const seal = p.locator(".seal");
+      for (let i = 0; i < 5; i++) await seal.press("Enter");
+      await p.getByText("神明看見了你的誠意，" + phrase).waitFor();
+      await p.screenshot({
+        path:
+          base +
+          "immersion/" +
+          (name === "開始搶課" ? "course" : "rail") +
+          "-" +
+          channel +
+          "-divine.png",
+        fullPage: true,
+      });
+      await btn("退出").click();
     }
     assert.deepEqual(failures, []);
   } finally {

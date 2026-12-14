@@ -24,7 +24,7 @@ await Promise.all(
       await p.getByText("開始挑戰", { exact: false }).click({ timeout: 5000 });
       await p.getByRole("button", { name: "開始搶票" }).click();
       const t = Date.now();
-      await p.getByText("歹勢，下輩子再來。").waitFor({ timeout: 78000 });
+      await p.getByText("下輩子再來搶。").waitFor({ timeout: 78000 });
       console.log(channel, Date.now() - t);
       assert.ok(Date.now() - t >= 62900);
       if (channel === "chrome")

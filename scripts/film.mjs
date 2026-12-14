@@ -189,7 +189,7 @@ try {
     await wait(300);
   }
   await check.click();
-  const submit = btn("送出訂單");
+  const submit = btn("確認購票");
   await submit.waitFor();
   await cap(8, "04  /  母湯按這顆", "只差送出。<br>拖拖你麥走！");
   for (let i = 0; i < 7 && (await submit.count()); i++) {

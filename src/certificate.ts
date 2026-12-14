@@ -5,17 +5,17 @@ export function certificateText(r: Result, attempts: number) {
     attempts >= 5
       ? "本公司資深受害者"
       : r.casts && r.times.length
-        ? "神明指定搶票員"
+        ? scenarios[r.scenarioId].badge
         : r.won && r.mode !== 1
           ? "職業按鈕捕手"
           : r.mode === 0 && r.times.length >= 3
             ? "條款搬運工"
             : r.mode === 0 && r.times.length >= 2
-              ? "香火值專業工程師"
+              ? scenarios[r.scenarioId].energy + "專業工程師"
               : "拖延售票・遊戲認證";
   const line =
     r.mode === 4
-      ? "經虛構神明驗證，具備合格搶票信仰值。"
+      ? "經虛構神明驗證，具備合格信仰值。"
       : r.won
         ? "茲證明該名玩家，在拖延售票有限公司的百般刁難之下，仍" +
           scenarios[r.scenarioId].share
@@ -65,7 +65,7 @@ export function paint(
   box(63, 63, 954, 210, yellow);
   text("一位難求　／　CURSED TICKET　　v" + r.version, 96, 118, 36);
   text(scene.certificate, 90, 211, 86);
-  text("Certificate of Ticketing Suffering", 98, 254, 31);
+  text("Cursed Ticket · Certificate of Suffering", 98, 254, 31);
   c.save();
   c.translate(888, 170);
   c.rotate(-0.18);

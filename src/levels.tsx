@@ -1,4 +1,3 @@
-import { targets } from "./scenarios";
 import { Tardy } from "./Home";
 import { voice } from "./audio";
 import { useState, useRef, useEffect, type PointerEvent } from "react";
@@ -11,131 +10,6 @@ export type Props = {
   reduce: boolean;
   act: (ok: boolean, pass?: boolean) => void;
 };
-export const prompts = [
-  "請選擇您的座位。",
-  "請證明您不是機器人。",
-  "請閱讀並同意服務條款。",
-  "最後一步！請送出訂單。",
-  "神明的心意，請自行揣摩。",
-];
-export const tips = [
-  "認準一個可選編號，別讓它溜走！",
-  "連按或長按集滿香火值，也可以按住空白鍵。",
-  "先勾選。請將掉落的條款，逐一拖到上方回收區，再勾選。鍵盤用空白鍵抓放、↑ 搬運。",
-  "追著按鈕點，跑累了它就會停下來。",
-  "有拜有保庇，有擲沒保證。",
-];
-export function Seats({ g, act, reduce }: Props) {
-  const [slots, set] = useState(() => targets[g.scenarioId]);
-  const [msg, say] = useState(g.scene.guide);
-  const press = useRef<{ id: string; x: number; y: number; p: number } | null>(
-    null,
-  );
-  function choose(i: number, id: string) {
-    if (!slots[i].available) {
-      act(false);
-      say("名額已滿，請選彩色格子。");
-      return;
-    }
-    const n = g.chooseSeat(id);
-    if (!n) return;
-    if (g.seat) {
-      act(true, true);
-      return;
-    }
-    const next = [...slots];
-    const j =
-      n === 2
-        ? slots.findIndex((v) => v.id !== id && v.available)
-        : i + (i % 4 === 3 ? -1 : 1);
-    next[i] = slots[j];
-    next[j] = slots[i];
-    set(next);
-    say(
-      [
-        "",
-        "歹勢，這位有人坐。",
-        "你怎麼又找到我？",
-        "母湯啦！你也太執著了吧！",
-      ][n],
-    );
-    voice("seat");
-    sound.tone(750, 160, 0.18);
-    act(true);
-  }
-  return (
-    <>
-      <div className="stage" aria-live="polite">
-        {msg}
-      </div>
-      <div className="seats">
-        {slots.map(({ id, name, available: free }, i) => {
-          const tired = g.seatAttemptCounts[id] === 3;
-          return (
-            <button
-              key={id}
-              data-target={id}
-              className={
-                free ? "yellow" + (!reduce && tired ? " tiredSeat" : "") : ""
-              }
-              aria-disabled={!free}
-              tabIndex={free ? 0 : -1}
-              style={{ gridColumn: (i % 4) + 1, gridRow: (i >> 2) + 1 }}
-              onPointerDown={(e) => {
-                if (e.isPrimary && e.button === 0) {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  press.current = {
-                    id,
-                    p: e.pointerId,
-                    x: e.clientX,
-                    y: e.clientY,
-                  };
-                }
-              }}
-              onPointerMove={(e) => {
-                const a = press.current;
-                if (
-                  a &&
-                  a.p === e.pointerId &&
-                  Math.hypot(a.x - e.clientX, a.y - e.clientY) > 10
-                )
-                  press.current = null;
-              }}
-
-              onPointerCancel={() => (press.current = null)}
-              onKeyDown={(e) => {
-                if (e.repeat) e.preventDefault();
-              }}
-              onClick={(e) => {
-                const a = press.current;
-                press.current = null;
-                if (
-                  e.detail &&
-                  (!a ||
-                    a.id !== id ||
-                    Math.hypot(a.x - e.clientX, a.y - e.clientY) > 10)
-                )
-                  return;
-                choose(i, id);
-              }}
-            >
-              <b>▰ {id}</b>
-              {free
-                ? tired
-                  ? "累了"
-                  : g.scenarioId === "course"
-                    ? name
-                    : "空位"
-                : g.scenarioId === "course"
-                  ? "額滿"
-                  : "已售出"}
-            </button>
-          );
-        })}
-      </div>
-    </>
-  );
-}
 export function Pump({ g, paused, reduce, act }: Props) {
   const [v, set] = useState(0),
     value = useRef(0),
@@ -191,7 +65,7 @@ export function Pump({ g, paused, reduce, act }: Props) {
   if (g.mode === 1)
     return (
       <button className="primary" onClick={() => act(true, true)}>
-        ✓ 我不是機器人
+        ✓ 我不是機器人 ・ {g.scene.verify}
       </button>
     );
   return (
@@ -445,6 +319,25 @@ export function Terms({ g, paused, act, reduce }: Props) {
       aria-checked="false"
       className="yellow check"
       disabled={fallen && ids.length > 0}
+      style={{
+        touchAction: "manipulation",
+        width: "max-content",
+        maxWidth: "95%",
+      }}
+      onPointerUp={(e) => {
+        // A touch drag can suppress the next synthetic click. Only accept a
+        // fresh tap on the cleared field. A later click sees LEVEL_COMPLETE.
+        if (e.pointerType !== "touch" || !e.isPrimary || !fallen || ids.length)
+          return;
+        const r = e.currentTarget.getBoundingClientRect();
+        if (
+          e.clientX >= r.left &&
+          e.clientX <= r.right &&
+          e.clientY >= r.top &&
+          e.clientY <= r.bottom
+        )
+          act(true, true);
+      }}
       onClick={() => {
         if (g.mode === 1 || (fallen && !ids.length)) act(true, true);
         else if (!fallen) {
@@ -455,7 +348,7 @@ export function Terms({ g, paused, act, reduce }: Props) {
         } else act(false);
       }}
     >
-      ☐ 我同意
+      ☐ 我同意{g.scene.termsTitle}
     </button>
   );
   return !fallen ? (
@@ -472,7 +365,7 @@ export function Terms({ g, paused, act, reduce }: Props) {
   ) : (
     <>
       <div className="field" key={revision} ref={field}>
-        <b>↑ 法務部廢紙回收區 ↑</b>
+        <b>↑ {g.scene.bin} ↑</b>
         {!reduce && (
           <div className="burst" ref={burst}>
             ✦ ⋆ ✦
@@ -602,16 +495,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
   return (
     <>
       {max > 0 && (
-        <b aria-live="polite">
-          {runs === max
-            ? "好啦，我累矣。"
-            : [
-                "母湯按我啦！",
-                "你是咧急啥？",
-                "我今天不想上班。",
-                "再按我就離職。",
-              ][runs]}
-        </b>
+        <b aria-live="polite">{g.scene.runner[runs === max ? 4 : runs]}</b>
       )}
       <div
         ref={area}

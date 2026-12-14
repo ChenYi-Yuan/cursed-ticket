@@ -13,15 +13,15 @@ import {
   save,
   record,
   defaults,
-  levels,
-  normal,
   type History,
   type Settings,
 } from "./game";
 import { sound } from "./audio";
 import { Home, Logo, notice } from "./Home";
 import { ResultView, Records } from "./Result";
-import { Seats, Pump, Terms, Runner, prompts, tips } from "./levels";
+import "./selection.css";
+import { Seats } from "./Selection";
+import { Pump, Terms, Runner } from "./levels";
 
 function Modal({
   children,
@@ -80,22 +80,21 @@ function App() {
   const scene = g.scene;
   const titles =
     g.mode === 1
-      ? ["選擇" + scene.target, normal[1], scene.termsTitle, scene.confirm]
-      : g.scenarioId === "concert"
-        ? levels
-        : [
-            "歹勢，名額跑了",
-            scene.verify,
-            "條款落落長",
-            "母湯按這顆",
-            levels[4],
-          ];
+      ? ["選擇" + scene.target, scene.verify, scene.termsTitle, scene.confirm]
+      : scene.levels;
   const instructions = [
-    "請選擇您的" + scene.target + "。",
-    g.mode === 1 ? prompts[1] : scene.verify + "・請證明您不是機器人。",
+    scene.first,
+    scene.verify + "・請證明您不是機器人。",
     "請閱讀並同意" + scene.termsTitle + "。",
     "最後一步！請" + scene.submit + "。",
-    prompts[4],
+    "神明的心意，請自行揣摩。",
+  ];
+  const tips = [
+    scene.hint,
+    "連按或長按集滿" + scene.energy + "，也可以按住空白鍵。",
+    "先勾選。請將掉落的條款，逐一拖到上方回收區，再勾選。鍵盤用空白鍵抓放、↑ 搬運。",
+    scene.runnerTip,
+    scene.prayer,
   ];
   function settings(s: Partial<Settings>) {
     const next = { ...opts, ...s };
@@ -324,6 +323,7 @@ function App() {
         <main
           className="play"
           data-scene={g.scenarioId}
+          data-pick={playing && g.step === 0 ? g.scenarioId : undefined}
           style={{ "--tint": scene.color } as React.CSSProperties}
         >
           {playing ? (
@@ -331,15 +331,7 @@ function App() {
               <div className="dept">
                 {g.scenarioId === "concert" ? events[g.event][0] : scene.place}
                 　／　
-                {
-                  [
-                    "座位管理部",
-                    "宗教事務部",
-                    "法務部",
-                    "使用者體驗部",
-                    "宗教事務部",
-                  ][g.step]
-                }
+                {scene.departments[g.step]}
               </div>
               <h2>{titles[g.step]}</h2>
               <b>{instructions[g.step]}</b>
@@ -373,14 +365,12 @@ function App() {
                 <Tardy mood={g.step === 2 && g.mode !== 1 ? "panic" : "idle"} />
                 {g.mode === 1
                   ? [
-                      "選擇彩色的可用名額。",
+                      "選擇開放中的" + scene.target + "。",
                       "按下驗證按鈕。",
                       "勾選同意即可繼續。",
                       "按下確認按鈕完成挑戰。",
                     ][g.level]
-                  : g.step === 1
-                    ? tips[1].replace("香火值", scene.energy)
-                    : tips[g.step]}
+                  : tips[g.step]}
               </div>
               <div className="chaos" ref={meter} />
               <div className="progress">
@@ -400,6 +390,7 @@ function App() {
                 <>
                   <div ref={count}>{Math.ceil(g.wait / 1000)}</div>
                   <h2>準備受苦！</h2>
+                  <p>{scene.notice}</p>
                 </>
               ) : (
                 <>
@@ -407,15 +398,11 @@ function App() {
                     ✓{" "}
                     {
                       [
-                        g.mode === 1
-                          ? "已選中「" + g.seat + "」"
-                          : g.scenarioId === "course"
-                            ? "好啦！事不過三，四次有課！"
-                            : "好啦！事不過三，四次有票！",
+                        g.mode === 1 ? "已選中「" + g.seat + "」" : scene.won,
                         g.mode === 1
                           ? "驗證完成"
                           : scene.energy + "已滿，伺服器有救了。",
-                        "已同意虛構條款",
+                        "已同意虛構" + scene.termsTitle,
                         "",
                         "聖筊！神明已讀，准你繼續挑戰。",
                       ][g.route[g.level - 1]]
@@ -460,7 +447,10 @@ function App() {
                       )
                     }
                   >
-                    <b>{s.title}</b>
+                    <b>
+                      {s.title}
+                      {pending === 3 ? " ・ " + s.levels[4] : ""}
+                    </b>
                     <small>{s.description}</small>
                     <strong>{s.action} →</strong>
                   </button>
@@ -534,14 +524,14 @@ function App() {
               {tips.map((s, i) => (
                 <p key={i}>
                   <b>
-                    {i === 4 ? "特別場" : "0" + (i + 1)}　{levels[i]}
+                    {i === 4 ? "特別場" : "0" + (i + 1)}　{scene.levels[i]}
                   </b>
                   <br />
                   {s}
                 </p>
               ))}
               <p>
-                特別場以擲筊、座位、香火、送出為序。求神拜佛可單練擲筊。正常售票沒有干擾。無限輪迴不限時，成績分開保存。
+                特別場以擲筊、搶位或選課、發電、送出為序。求神拜佛可單練擲筊。正常售票沒有干擾。無限輪迴不限時，成績分開保存。
               </p>
               <p>
                 不是你手速太慢，是系統有病。拖延售票，讓等待成為一種藝術。我們不是不賣票，只是不想賣給你。

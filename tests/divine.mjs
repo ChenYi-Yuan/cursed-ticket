@@ -82,6 +82,7 @@ await Promise.all(
         if (i === 3) await p.getByText("神明感受到你的誠意了。").waitFor();
       }
       await p.getByText("心誠則靈", { exact: true }).waitFor();
+      await p.getByText("神明看見了你的誠意，但售票系統沒有。").waitFor();
       await snap("11-secret-achievement");
       assert.equal(
         await p.evaluate(() =>
@@ -133,7 +134,7 @@ await Promise.all(
         await pump.tap();
         await wait(70);
       }
-      const submit = btn("送出訂單");
+      const submit = btn("確認購票");
       await submit.waitFor();
       for (let i = 0; i < 7 && (await submit.count()); i++) {
         await submit.tap();
@@ -197,7 +198,7 @@ await Promise.all(
       await cast.click();
       await sel(".result").waitFor();
       assert.equal(await sel(".certified").count(), 0);
-      assert.ok(await p.getByText(/擲筊練習.*搶票成功/).count());
+      assert.ok(await p.getByText(/擲筊練習.*擲筊成功/).count());
       assert.deepEqual(errors, []);
       console.log(channel, "DIVINE PASS");
     } finally {

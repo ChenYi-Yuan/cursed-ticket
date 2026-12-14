@@ -1,0 +1,386 @@
+.hud {
+  position: sticky;
+  top: 0;
+}
+.selection {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.play[data-pick="course"] {
+  width: min(96%, 1080px);
+}
+.play[data-pick="rail"] {
+  width: min(96%, 910px);
+}
+.play:is([data-pick="course"], [data-pick="rail"]) .board {
+  padding: 0;
+  min-height: 0;
+}
+.scrollTargets {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.scrollTargets button {
+  touch-action: pan-y;
+  min-width: 0;
+}
+.scrollTargets button:focus-visible {
+  outline-offset: -3px;
+  outline-color: #3020bc;
+}
+.scrollTargets button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.registrar {
+  width: 100%;
+  color: #183541;
+  background: white;
+}
+.portal,
+.bulletin {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: 9px 16px;
+}
+.portal {
+  background: #123e52;
+  color: white;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.portal span {
+  font-size: 13px;
+  color: #c6f5f0;
+}
+.bulletin {
+  background: #ffefc3;
+  color: #783816;
+  font-size: 15px;
+  font-weight: 800;
+  gap: 10px;
+}
+.bulletin:before {
+  content: "!";
+  background: #973a25;
+  color: white;
+  border-radius: 50%;
+  padding: 0 6px;
+}
+.registrar table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+}
+.registrar th,
+.registrar td {
+  border: 1px solid #c1d0d4;
+  padding: 5px 6px;
+}
+.registrar thead th {
+  background: #096b72;
+  color: white;
+  padding: 10px 5px;
+  border-color: #388790;
+}
+.registrar tbody th {
+  font: 900 16px monospace;
+  color: #0e5269;
+}
+.registrar tr:nth-child(even) {
+  background: #eff4f5;
+}
+.registrar td:nth-child(2) {
+  text-align: left;
+  font-weight: bold;
+}
+.room {
+  color: #076645;
+  font-weight: 900;
+}
+.full {
+  color: #b62920;
+  font-weight: 900;
+}
+.registrar button {
+  background: #f4e9e7;
+  color: #943d39;
+  border: 1px solid #d6ada6;
+  min-height: 34px;
+  min-width: 76px;
+  padding: 4px 8px;
+  box-shadow: none;
+}
+.registrar button.yellow {
+  background: #087351;
+  color: white;
+  border: 2px solid #07402f;
+  box-shadow: 2px 2px #142d28;
+}
+.registrar button.yellow:hover {
+  background: #045b40;
+}
+.registrar button.yellow:focus-visible {
+  outline-color: #ffe459;
+}
+.railLayout {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  width: 100%;
+  padding: 16px;
+  gap: 18px;
+  align-items: center;
+  background: #fff5e3;
+}
+.railLayout svg {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+.railInfo {
+  border: 3px solid var(--ink);
+  background: white;
+  box-shadow: 4px 4px var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.railBar,
+.legend,
+.facility,
+.facility span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.railBar {
+  background: var(--tint);
+  font-weight: 1000;
+  padding: 12px;
+  border-bottom: 2px solid;
+}
+.railBar span,
+.legend span {
+  margin-left: auto;
+}
+.route {
+  font-weight: 1000;
+  font-size: clamp(21px, 2.4vw, 34px);
+  padding: 20px 0;
+}
+.route span {
+  color: #be470d;
+}
+.legend {
+  font-size: 14px;
+  padding: 10px 12px;
+  font-weight: 800;
+  border-block: 2px dashed #aaa;
+}
+.legend i {
+  background: #fa6;
+  border: 2px solid;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+.legend i + i {
+  background: #deded9;
+}
+.railMsg {
+  font-weight: 900;
+  margin: 20px 8px;
+  color: #873312;
+}
+.railInfo small {
+  display: block;
+  background: var(--ink);
+  color: white;
+  padding: 8px;
+}
+.carriage {
+  border: 3px solid var(--ink);
+  background: #fffdfa;
+  border-radius: 26px;
+  padding: 0 14px 12px;
+  min-width: 0;
+}
+.facility {
+  justify-content: space-around;
+  border-bottom: 2px solid #999;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 7px 0;
+}
+.cabin {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 0.7fr repeat(
+      2,
+      minmax(0, 1fr)
+    );
+  gap: 5px 7px;
+  padding: 6px 8px;
+  max-height: clamp(255px, calc(100dvh - 435px), 560px);
+  background: linear-gradient(90deg, #fffcf6 52%, #eeeae0 52% 64%, #fffcf6 64%);
+}
+.cabin button {
+  font: bold 16px Arial;
+  min-height: 34px;
+  padding: 1px 0 4px;
+  border-radius: 9px 9px 5px 5px;
+  border: 2px solid;
+  border-bottom-width: 5px;
+  box-shadow: none;
+  background: #deded9;
+  color: #585b60;
+}
+.cabin button.yellow {
+  background: #fa6;
+  color: #301509;
+}
+.cabin button.yellow:hover {
+  background: #ffcb8f;
+}
+.aisle {
+  align-self: center;
+  font: bold 13px Arial;
+  color: #68665e;
+}
+@media (min-width: 801px) and (min-height: 880px) and (pointer: fine) {
+  .cabin {
+    row-gap: clamp(3px, calc(2vh - 15px), 5px);
+  }
+  .cabin button {
+    min-height: clamp(31px, calc(4vh - 5px), 36px);
+  }
+}
+@media (max-width: 800px) {
+  .railLayout {
+    grid-template-columns: 100%;
+    gap: 7px;
+    padding: 7px;
+  }
+  .railInfo {
+    display: grid;
+    grid-template-columns: 55% 45%;
+    box-shadow: none;
+    border-width: 2px;
+  }
+  .railBar {
+    border: 0;
+    padding: 5px;
+    font-size: 14px;
+    gap: 3px;
+  }
+  .railBar svg,
+  .facility svg {
+    width: 19px;
+    height: 19px;
+  }
+  .route {
+    font-size: 17px;
+    padding: 5px 0;
+  }
+  .legend,
+  .railMsg {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .legend {
+    padding: 4px 12px;
+    border-width: 1px;
+  }
+  .railMsg {
+    margin: 5px;
+  }
+  .railInfo small {
+    display: none;
+  }
+  .carriage {
+    padding: 0 5px 4px;
+    border-width: 2px;
+    border-radius: 14px;
+  }
+  .cabin {
+    gap: 5px 4px;
+    padding: 5px 2px;
+    max-height: clamp(205px, calc(100dvh - 498px), 480px);
+  }
+  .cabin button {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .facility {
+    padding: 4px 0;
+    font-size: 13px;
+  }
+  .portal {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .portal span {
+    font-size: 12px;
+  }
+  .bulletin {
+    font-size: 14px;
+    padding: 8px;
+  }
+  .registrar .scrollTargets {
+    max-height: clamp(255px, calc(100dvh - 422px), 530px);
+  }
+  .registrar table,
+  .registrar tbody {
+    display: block;
+  }
+  .registrar thead,
+  .registrar td:nth-child(n + 3):nth-child(-n + 6) {
+    display: none;
+  }
+  .registrar tbody tr {
+    display: grid;
+    grid-template-columns: 66px minmax(0, 1fr) 84px;
+    align-items: center;
+    gap: 2px;
+    padding: 7px;
+    border-bottom: 1px solid #aabec3;
+  }
+  .registrar th,
+  .registrar td {
+    border: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .registrar tbody th {
+    font-size: 15px;
+    grid-row: 1/3;
+  }
+  .registrar td:nth-child(2) {
+    font-size: 15px;
+    text-wrap: balance;
+  }
+  .registrar td:nth-child(7) {
+    grid-column: 2;
+    font-size: 14px;
+  }
+  .registrar td:last-child {
+    grid-row: 1/3;
+    grid-column: 3;
+    text-align: center;
+  }
+  .registrar button {
+    min-height: 44px;
+  }
+}
+@media (max-height: 540px) {
+  .hud {
+    position: sticky;
+  }
+  .cabin,
+  .registrar .scrollTargets {
+    max-height: 50dvh;
+  }
+}

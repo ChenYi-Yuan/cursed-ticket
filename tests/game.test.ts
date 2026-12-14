@@ -245,7 +245,10 @@ test("三情境目標、證書與戰績分離，保留正常舊紀錄", () => {
     g.start(0, false, 0, scene);
     g.tick(3000);
     const list = targets[scene];
-    assert.equal(new Set(list.map((t) => t.id)).size, 16);
+    assert.equal(
+      new Set(list.map((t) => t.id)).size,
+      { concert: 16, course: 8, rail: 65 }[scene],
+    );
     for (let i = 1; i <= 4; i++) assert.equal(g.chooseSeat(list[0].id), i);
     assert.equal(g.result().scenarioId, scene);
     h = record(h, g.result());
@@ -256,5 +259,41 @@ test("三情境目標、證書與戰績分離，保留正常舊紀錄", () => {
   assert.equal(
     new Set(scenarioIds.map((id) => scenarios[id].certificate)).size,
     3,
+  );
+});
+
+import { reorder } from "../src/scenarios";
+test("課表與車廂交換維持身分及獨立次數，走道不提供位置", () => {
+  for (const id of ["course", "rail"] as const) {
+    const orig = targets[id],
+      g = new Game();
+    g.start(0, false, 0, id);
+    g.tick(3000);
+    const [a, b] = orig.filter((x) => x.available);
+    assert.equal(g.chooseSeat(orig.find((x) => !x.available)!.id), 0);
+    let rows = orig;
+    for (const t of [a, b, a, a, b, a]) {
+      const i = rows.indexOf(t),
+        n = g.chooseSeat(t.id);
+      if (n === 4) break;
+      assert.equal(g.seat, "");
+      rows = reorder(id, rows, i, n);
+      assert.notEqual(i, rows.indexOf(t));
+      assert.equal(new Set(rows).size, orig.length);
+      if (id === "rail")
+        assert.equal(Math.floor(i / 5), Math.floor(rows.indexOf(t) / 5));
+    }
+    assert.equal(g.seat, a.id);
+    assert.equal(g.tricks, 5);
+    g.start(1, false, 0, id);
+    g.tick(3000);
+    g.chooseSeat(b.id);
+    assert.equal(g.seat, b.id);
+  }
+  assert.deepEqual(
+    targets.rail.map((t) => t.id),
+    Array.from({ length: 13 }, (_, r) =>
+      [..."ABCDE"].map((c) => r + 1 + c),
+    ).flat(),
   );
 });

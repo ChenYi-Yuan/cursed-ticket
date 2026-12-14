@@ -101,10 +101,10 @@ try {
       await p.getByRole("checkbox").press("Enter");
       await recycleTerms(p, { reset: true, keyboard: true });
       await p.getByRole("checkbox").press("Enter");
-      await btn("送出訂單").press("Enter");
+      await btn("確認購票").press("Enter");
       await p.waitForTimeout(400);
-      await btn("送出訂單").press("Enter");
-      await p.getByText("恭喜！你搶到了一張寂寞。").waitFor();
+      await btn("確認購票").press("Enter");
+      await p.getByText("恭喜搶票成功！").waitFor();
       await p.getByText(/瀏覽器無法寫入/).waitFor();
       await click("我就不信邪");
       for (let i = 0; i < 4; i++) {

@@ -24,7 +24,7 @@ export function Divine({ g, paused, reduce, act }: Props) {
     if (g.stampClicks === 3) show("神明感受到你的誠意了。");
     if (g.stampClicks === 5) {
       g.unlock("stamp");
-      show("神明看見了你的誠意，但伺服器依然沒有回應。");
+      show(g.scene.egg);
       sound.tone(587, 580, 0.7);
       sound.tone(886, 880, 0.58, 0.05);
     }
@@ -146,7 +146,9 @@ export function Divine({ g, paused, reduce, act }: Props) {
           if (d.p > 2) launch(d.p, d.x, d.dir, d.dir * 0.75);
         }}
       >
-        <small>虛構驗證桌　／　已擲 {g.casts} 次</small>
+        <small>
+          {g.scene.levels[4]}　／　已擲 {g.casts} 次
+        </small>
         <button className="seal" aria-label="誠意" onClick={stamp}>
           誠<br />意
         </button>
@@ -189,7 +191,7 @@ export function Divine({ g, paused, reduce, act }: Props) {
       <label>
         力度 {power}%
         <input
-          aria-label="擲筊力度"
+          aria-label={g.scene.levels[4] + "・擲筊力度"}
           type="range"
           min="0"
           max="100"

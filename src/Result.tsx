@@ -11,7 +11,7 @@ import {
 } from "./game";
 import { paint } from "./certificate";
 import { useRef, useEffect, useState } from "react";
-import { type Result, type History, sec, rating, joke, modes } from "./game";
+import { type Result, type History, sec, rating, joke, modeName } from "./game";
 const theory = [
   [
     "Affordance｜操作可能性",
@@ -20,11 +20,11 @@ const theory = [
   ["Signifier｜操作線索", "回收區的箭頭和指令讓你看出可以往哪拖。"],
   [
     "Fitts’s Law｜費茲定律",
-    "目標的大小與距離影響指向時間。座位還會逃跑，無法視為標準費茲定律實驗。",
+    "目標的大小與距離影響指向時間。目標還會移位，無法視為標準費茲定律實驗。",
   ],
   [
     "Hick–Hyman Law｜選擇反應",
-    "選項越多，判斷通常越慢。座位狀態又讓你多讀一遍。",
+    "選項越多，判斷通常越慢。可選狀態又讓你多讀一遍。",
   ],
   ["Mental Model｜心智模型", "按鈕理應等你來點，長腳逃跑打破了這個預期。"],
   [
@@ -32,7 +32,7 @@ const theory = [
     "讀條文、清障礙、盯倒數，三件事同時爭奪注意力。",
   ],
   ["Friction Design｜操作摩擦", "驗證本可一次完成，手動發電刻意增加成本。"],
-  ["Feedback｜回饋", "香火值和升調音效告訴你，剛才那一下確實有用。"],
+  ["Feedback｜回饋", "能量條和升調音效告訴你，剛才那一下確實有用。"],
 ];
 export function Records({
   h,
@@ -151,9 +151,9 @@ export function ResultView({
         <span className="tag">
           一位難求 ・ {r.name} ／{" "}
           {r.won
-            ? r.scenarioId === "concert"
-              ? "搶票成功"
-              : "挑戰成功"
+            ? r.mode === 4
+              ? "擲筊成功"
+              : scene.success.slice(2, -1)
             : "時間耗盡"}
         </span>
         <h2>
@@ -161,9 +161,7 @@ export function ResultView({
             ? "神明已同意，但伺服器仍在考慮。"
             : r.won
               ? scene.success
-              : r.scenarioId === "concert"
-                ? "歹勢，下輩子再來。"
-                : scene.fail}
+              : scene.fail}
         </h2>
         <strong className="grade">
           {grade}　{title}
@@ -203,7 +201,7 @@ export function ResultView({
         </p>
         <div className="actions">
           <button className="primary" onClick={retry}>
-            我就不信邪。
+            {scene.retry}
           </button>
           <button onClick={home}>返回首頁</button>
         </div>
@@ -260,7 +258,7 @@ export function ResultView({
               return (
                 <article key={m}>
                   <b>
-                    {modes[m]}　
+                    {modeName(m, r.scenarioId)}　
                     {!a ? "尚無紀錄" : a.won ? sec(a.elapsed) : "未完成"}
                   </b>
                   {a && (

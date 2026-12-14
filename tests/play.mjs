@@ -234,7 +234,7 @@ async function verify(channel) {
         if (practice) await wait(400);
         await doIt(check);
       }
-      const submit = btn("送出訂單");
+      const submit = btn("確認購票");
       await submit.waitFor();
       if (!normal && !practice) {
         await snap("08-runaway-button");
@@ -253,7 +253,7 @@ async function verify(channel) {
         await doIt(submit);
         await wait(460);
       }
-      await p.getByText("恭喜！你搶到了一張寂寞。").waitFor();
+      await p.getByText("恭喜搶票成功！").waitFor();
       console.log(channel, mode, await sel(".stats").innerText());
       if (!normal && !practice) {
         await snap("12-success-result");

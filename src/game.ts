@@ -6,14 +6,13 @@ export const modes = [
   "有拜有票特別場",
   "擲筊練習",
 ];
-export const levels = [
-  "歹勢，這位有人坐",
-  "手速不夠，信仰來湊",
-  "條款落落長",
-  "母湯按這顆",
-  "有拜有保庇",
-];
-export const normal = ["選擇座位", "會員驗證", "服務條款", "確認訂單"];
+export function modeName(mode: number, scene: ScenarioId) {
+  const s = scenarios[scene];
+  return mode === 3 ? s.levels[4] + "特別場" : (s.mode[mode] ?? modes[mode]);
+}
+function rule(mode: number, scene: ScenarioId) {
+  return rules[mode] + (scene !== "concert" && mode !== 4 ? "-layout2" : "");
+}
 export const grades = [
   [20000, "SSS", "拖延系統馴獸師"],
   [35000, "SS", "搶票界傳奇"],
@@ -80,12 +79,13 @@ export const badges = { stamp: "心誠則靈", exact: "誠意十足" };
 export type Badge = keyof typeof badges;
 export function historyKey(
   mode: number,
-  name = modes[mode],
+  name: string | undefined = undefined,
   scene: ScenarioId = "concert",
 ) {
+  name ??= modeName(mode, scene);
   if (scene === "concert" && (mode === 1 || mode === 4))
     return mode === 1 ? name : name + " ／ " + rules[mode];
-  return scenarios[scene].title + " ／ " + name + " ／ " + rules[mode];
+  return scenarios[scene].title + " ／ " + name + " ／ " + rule(mode, scene);
 }
 export class Game {
   phase:
@@ -167,7 +167,7 @@ export class Game {
   tricks = 0;
   clicks = 0;
   get name() {
-    return modes[this.mode] + (this.assist ? "・輔助" : "");
+    return modeName(this.mode, this.scenarioId) + (this.assist ? "・輔助" : "");
   }
   get level() {
     return this.times.length;
@@ -240,7 +240,8 @@ export class Game {
     return {
       name: this.name,
       version: "0.2.1",
-      rulesetId: rules[this.mode] + (this.assist ? "-assist" : ""),
+      rulesetId:
+        rule(this.mode, this.scenarioId) + (this.assist ? "-assist" : ""),
       event: this.event,
       scenarioId: this.scenarioId,
       seat: this.seat,
@@ -262,10 +263,13 @@ export class Game {
 export type Result = ReturnType<Game["result"]>;
 export function rating(r: Result) {
   if (r.mode !== 0 && r.mode !== 3)
-    return [r.won ? "OK" : "END", r.mode === 1 ? "正常售票" : "不限時練習"];
+    return [
+      r.won ? "OK" : "END",
+      r.mode === 1 ? scenarios[r.scenarioId].mode[1] : "不限時練習",
+    ];
   if (!r.won) return ["F", "拖延售票受害者"];
   const [, g, title] = grades.find(([max]) => r.elapsed <= max)!;
-  return [g, title];
+  return [g, g === "SS" ? scenarios[r.scenarioId].rank : title];
 }
 export function joke(r: Result) {
   return !r.won
@@ -275,7 +279,7 @@ export function joke(r: Result) {
       : r.invalid > 3
         ? "你點得越認真，系統越心虛。"
         : r.elapsed < 20000
-          ? "系統還沒反應過來，你就買完了。"
+          ? "系統還沒反應過來，你就搶到了。"
           : "你的耐心已超越系統的良心。";
 }
 export type History = Record<
