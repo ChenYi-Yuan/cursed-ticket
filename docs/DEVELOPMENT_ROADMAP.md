@@ -1,11 +1,18 @@
 # 一鍵難求｜開發路線
 
-v0.1.0 在本機完成四關與正常售票對照，先由開發者驗收畫面、手機操作、提示、難度與聲音。記錄哪裡失去目標、誤觸或需要協助。確認門檻後再規劃進階模式。
+目前初選功能凍結，競賽優先。以下未來版本僅為方向，需真人結果與開發者決策才排入實作。
 
-下列皆為構想，未進入本版選單。
+|版本|目標|
+|---|---|
+|v0.1.0 Playable MVP|核心四關、計時、正常對照與單檔，已完成。|
+|v0.2.0 Taiwanese Chaos|臺灣文化、虛構公司、拖拖、物理擲筊、競賽影片，已本機交付。|
+|v0.3.0 System Overload|評估關卡池、電話有夠難打彈珠台與系統正在食飯 Boss。|
+|v0.4.0 Visual Madness|程序式角色動畫、進階粒子與圖形效能。|
+|v0.5.0 Tardy Frequencies|動態音樂、DSP 與取得授權的台語錄音。|
+|v0.6.0 Human Laboratory|深化 HCI 指標、同意與研究工具。|
+|v0.7.0 Social Suffering|評估成就、每日受難與好友分享。|
+|v0.9.0 Public Beta|授權後公開試玩，蒐集自願回饋。|
+|v1.0.0 Cursed Ticket|第一代產品。|
+|v2.0.0 Cursed UI Engine|研究 Computer Graphics、Physics Simulation、Computer Animation、Audio DSP、Computer Vision、Multimodal Interaction 與 Reusable Physics-based UI。|
 
-1. **有拜有保庇**。Matter.js 擲筊。用明示的力度區間改變兩個筊杯的角速度，預覽落點，連續未達標即擴大容許區，提供固定可重現的成功輸入。
-2. **電話有夠難打**。彈簧、擋板、彈珠與碰撞感測區。用三段可選發射力道依序命中虛構 7、2、9。錯誤只重發當球，不清進度。各目標先用決定性輸入做可達性測試。
-3. **系統正在食飯**。99% 進度條破碎，在 Canvas 將碎片拖回對應位置，落入半徑時吸附。鍵盤可選取碎片與位置。
-
-待另行確認才建立 ChenYi-Yuan/cursed-ticket 遠端、設定 GitHub Pages 與發布。預定網址 https://chenyi-yuan.github.io/cursed-ticket/ 尚未啟用。公開後再更新證明書與實測連結。
+初選前暫緩完整十二關、大型 WebGL / Three.js、AI 手勢、攝影機、AR / VR / XR、多人連線、全球排行、大型成就、後端與登入。無上線承諾。公開儲存庫及 Pages 另待開發者授權。

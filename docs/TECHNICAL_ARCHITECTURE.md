@@ -2,7 +2,7 @@
 
 ## 狀態與時間
 
-src/game.ts 的 Game 是同步有限狀態機。HOME → COUNTDOWN → PLAYING → LEVEL_COMPLETE → PLAYING，第四次通關到 SUCCESS，限時耗盡到 TIMEOUT。兩個終態共用 ResultView。paused 是與階段正交的旗標，避免繼續時丟失倒數或過場狀態。
+src/game.ts 的 Game 是同步有限狀態機。HOME → COUNTDOWN → PLAYING → LEVEL_COMPLETE → PLAYING，路線最後一關通過到 SUCCESS，限時耗盡到 TIMEOUT。兩個終態共用 ResultView。paused 是與階段正交的旗標，避免繼續時丟失倒數或過場狀態。
 
 src/main.tsx 以 performance.now() 和 requestAnimationFrame 的單調時間戳推進，跨過過場邊界時只把多出的毫秒計入操作。輸入也先更新計時，逾時優先。visibilitychange 進入背景時暫停，手動恢復重設時間基準。時鐘直接更新文字，階段變動才重繪主要介面。重開建立全新數據，卸載舊關卡。
 
@@ -23,3 +23,12 @@ ct01options 與 ct01scores 分別儲存設定及分模式成績。每模式最�
 ## 驗證入口
 
 tests/game.test.ts 測同步狀態。tests/play.mjs 以實裝瀏覽器及 file:// 斷網操作，保存截圖。tests/timeout.mjs 等真實時間。tests/lifecycle.mjs 在本機 Vite preview 注入測試計數器及儲存例外，抽查資源與操作。測試程式不打包至產品。
+
+## v0.2.0 增量
+
+- Game.route 描述步驟，level 是已完成數，step 是當前關卡代號。classic-1、normal-1、practice-1、taiwan-1、divine-practice-1 以 rulesetId 保存，附加 assist 或 guided。歷史索引仍沿用模式名稱和後綴，既有資料不需清空。若將來變更同名模式規則須先更換索引。
+- Home.tsx 以資料表供應客服、四場虛構活動和公告。拖拖為原創 SVG，證書另用 Canvas 重繪。首頁不啟動音樂。
+- cups.ts 只管理物理世界，Divine.tsx 只在出手與落地切換階段，中間由固定時間步進直接更新 SVG。完整條件見 PHYSICS_ENGINE.md。
+- Tardy Frequencies 在 audio.ts 中用五聲音階動機、電子鐘與木質短音變奏。音量由共用匯流排控制，最多 16 個活動振盪器。台語僅派送 tardy-voice 事件，沒有錄音。
+- certificate.ts 用結算資料填入 1080 × 1350 證書，事件稱號取自已完成關卡或同模式結算次數。未嵌入未發布網址。
+- tests/divine.mjs 驗證特殊場、旋轉、加持、拖曳與鍵盤。node tests/competition.mjs 另驗證試玩表、重複退出與 MP4 長寬時間。scripts/film.mjs 只在錄製用瀏覽器疊加指標、字幕和音訊分流。scripts/score.mjs 為原創影片配樂，與遊戲套件分離。
