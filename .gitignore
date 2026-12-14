@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-offline/
+test-results/
+*.log
+.env*
+*.tsbuildinfo
