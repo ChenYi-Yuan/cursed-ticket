@@ -20,10 +20,10 @@
 14. **自動化**　npm test 4/4 組通過。TypeScript 檢查、play.mjs、timeout.mjs、lifecycle.mjs 均通過。網頁版使用本機 preview，模擬拒絕 LocalStorage 與 visibilitychange。每瀏覽器連續重開四次再退出 600 ms 後，測到單一 AudioContext、零播放中振盪器、零待執行 rAF。非完整記憶體分析。
 15. **瀏覽器**　兩瀏覽器以 file:// 載入、context offline，三模式通關、暫停繼續、退出、重開、重新整理後保留成績、下載及實時逾時均通過。從啟動至逾時畫面含 3 秒倒數，最終重測 Chrome 63.114 秒、Edge 63.111 秒。斷網為瀏覽器層級。自動化點擊速度不代表真人難度。
 16. **效能**　1440 × 900 條款落地後，以 requestAnimationFrame 約 1.6 秒取樣，4 個動態文字方塊在場。Chrome 158.0.8127.108 平均 60.19 FPS、16.61 ms/幀。Edge 159.0.4402.55 平均 60.16 FPS、16.62 ms/幀。此為短時回呼間隔，未測實機手機 FPS、全程耗時分布、GPU 或長時記憶體。
-17. **建置**　npm run build:release 通過。dist/index.html 1,134 bytes，JS 342,119 bytes，CSS 10,574 bytes。網站僅本機建置，未部署。
-18. **單檔**　dist-offline/Cursed-Ticket.html 和 dist/downloads/Cursed-Ticket.html 各 353,766 bytes。SHA-256 均為 AB573BB4EDA9EF06900B613DEE7EAB57A3CB07E6F9F9955C3D59228404D1C2CD。
+17. **建置**　npm run build:release 通過。dist/index.html 1,135 bytes，JS 342,119 bytes，CSS 10,574 bytes。網站僅本機建置，未部署。
+18. **單檔**　dist-offline/Cursed-Ticket.html 和 dist/downloads/Cursed-Ticket.html 各 353,767 bytes。SHA-256 均為 7D087449B3B6A9DEC5AC65B736842813CCE2B34686844FF92C1DFCF96B30086A。
 19. **截圖**　artifacts/v0.1.0/ 內 01 至 13 為 Chrome 實際遊戲截圖，另存原尺寸證明書。
 20. **專案**　C:/TNDA-projects/cursed-ticket/。原 TNDA 目錄為百軌儲存庫，其上層與原工作區又位於使用者家目錄的 Git 範圍，因此改用獨立目錄。
-21. **版本**　受測產品程式 43a75d2，測試與截圖 0c924af，文件 b7c6994。包含本報告的最終版本可在該目錄執行 git rev-parse HEAD 取得。未設定遠端。
+21. **版本**　受測產品程式 43a75d2，測試與截圖 0c924af，文件 b7c6994。1461b2c 修正分頁全名後重建，JS 與 CSS 檔案雜湊名不變。兩個瀏覽器再以離線檔核對標題並進入第一關。包含本報告的最終版本可在該目錄執行 git rev-parse HEAD 取得。未設定遠端。
 22. **限制**　未真人試玩、未測實體手機、讀屏器或長時間壓力。分頁切換採模擬事件。file:// 儲存可能按檔案位置隔離。無使用者研究結論。
 23. **下一階段**　先驗收視覺、操作、音效與難度，再由開發者決定是否加入延伸關卡和授權公開。COMPETITION_PITCH.md 為腳本，影片尚未拍攝。
