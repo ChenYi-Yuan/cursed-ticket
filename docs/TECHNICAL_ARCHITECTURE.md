@@ -1,4 +1,4 @@
-# 一鍵難求：拖延售票有限公司｜技術架構
+# 一位難求：拖延售票有限公司｜技術架構
 
 ## 狀態與時間
 
@@ -26,7 +26,7 @@ tests/game.test.ts 測同步狀態。tests/play.mjs 以實裝瀏覽器及 file:/
 
 ## v0.2.0 增量
 
-- Game.route 描述步驟，level 是已完成數，step 是當前關卡代號。classic-2、practice-2、taiwan-2、divine-practice-2 以模式名含輔助後綴及規則區隔。normal-1 沿用模式名。舊鍵保留，ct01badges 為獨立收藏，結算僅讀當局 earned。
+- Game.route 描述步驟，level 是已完成數，step 是當前關卡代號。src/scenarios.ts 以 concert、course、rail 共用流程。classic-3、practice-3、taiwan-3 依情境、模式名含輔助後綴及規則區隔。演唱會 normal-1 和 divine-practice-2 沿用原鍵。舊鍵保留，ct01badges 為獨立收藏，結算僅讀當局 earned。
 - Home.tsx 以資料表供應客服、四場虛構活動和公告。拖拖為原創 SVG，證書另用 Canvas 重繪。首頁不啟動音樂。
 - cups.ts 只管理物理世界，Divine.tsx 只在出手與落地切換階段，中間由固定時間步進直接更新 SVG。完整條件見 PHYSICS_ENGINE.md。
 - Tardy Frequencies 在 audio.ts 中用五聲音階動機、電子鐘與木質短音變奏。音量由共用匯流排控制，最多 16 個活動振盪器。台語僅派送 tardy-voice 事件，沒有錄音。
