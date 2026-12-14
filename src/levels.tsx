@@ -2,7 +2,7 @@ import { Tardy } from "./Home";
 import { voice } from "./audio";
 import { useState, useRef, useEffect } from "react";
 
-import { Game, energy, clamp } from "./game";
+import { Game, energy, clamp, difficulty } from "./game";
 import { sound } from "./audio";
 export type Props = {
   g: Game;
@@ -19,7 +19,11 @@ export function Pump({ g, paused, reduce, act }: Props) {
   function push() {
     if (g.paused || g.phase !== "PLAYING") return;
     last.current = g.elapsed;
-    value.current = energy(value.current, 0, g.assist ? 27 : 12);
+    value.current = energy(
+      value.current,
+      0,
+      g.assist ? difficulty.assistPulse : difficulty.pulse,
+    );
     set(value.current);
     sound.tone(135, 52, 0.13);
     sound.tone(220 + value.current * 5, 500 + value.current * 5, 0.12, 0.04);
@@ -37,7 +41,7 @@ export function Pump({ g, paused, reduce, act }: Props) {
       t = g.elapsed;
       if (dt > 0) {
         value.current = energy(value.current, dt);
-        if (held.current && t - last.current >= 275) push();
+        if (held.current && t - last.current >= difficulty.held) push();
         const ctx = canvas.current?.getContext("2d");
         if (ctx && !reduce) {
           ctx.clearRect(0, 0, 300, 116);
@@ -62,20 +66,14 @@ export function Pump({ g, paused, reduce, act }: Props) {
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
   }, [paused, reduce]);
-  if (g.mode === 1)
-    return (
-      <button className="primary" onClick={() => act(true, true)}>
-        ✓ 我不是機器人 ・ {g.scene.verify}
-      </button>
-    );
   return (
     <>
       <b>
         {v < 1
-          ? "伺服器沒電，請發電累積" + g.scene.energy + "！"
+          ? "請保持按壓，讓系統感受人類的體溫。"
           : v < 50
-            ? "神明正在讀取您的請求。"
-            : "神明已讀，系統未回。"}
+            ? "感應中……機器人也會手痠嗎？"
+            : "偵測到耐心流失，疑似真人！"}
       </b>
       <div className="pump">
         <canvas ref={canvas} width="300" height="116" />
@@ -88,18 +86,30 @@ export function Pump({ g, paused, reduce, act }: Props) {
           }}
         >
           <svg viewBox="0 0 180 118" width="176" height="116">
-            <g stroke="#171717" strokeWidth="4" fill="#d9a441">
-              <path d="M81 56L69 10m21 46V4m10 52 10-46" stroke="#b52a25" />
-              <path d="M37 55Q-7 23 33 93H57L65 111H79V94H104V111H118L125 93H147Q187 23 143 55Z" />
-              <path d="M27 48H153V62H27Z" />
-              <path
-                fill="#b52a25"
-                d="M35 62H145Q140 107 90 101Q38 107 35 62Z"
+            <g stroke="#171717" strokeWidth="4">
+              <rect
+                x="34"
+                y="7"
+                width="112"
+                height="102"
+                rx="15"
+                fill="#171717"
               />
-              <circle cx="90" cy="79" r="19" fill="#f3e6c3" />
+              <rect
+                x="35"
+                y="3"
+                width="110"
+                height="98"
+                rx="14"
+                fill={g.scene.color}
+              />
+              <g fill="none" strokeLinecap="round">
+                <path d="M60 48a30 30 0 0 1 60 0M61 59l-3 12M119 58l-6 23M65 80q7-15 6-32a19 19 0 0 1 38 0q0 12-8 37M77 85q5-14 5-37a8 8 0 0 1 16 0q0 21-9 39M90 49l-2 18" />
+              </g>
               <path
-                d="M90 79v-14"
-                transform={"rotate(" + (v * 2 - 100) + " 90 79)"}
+                d={"M24 " + (83 - v * 0.6) + "h132"}
+                stroke="#b7251e"
+                strokeWidth="5"
               />
             </g>
           </svg>
@@ -136,7 +146,7 @@ export function Pump({ g, paused, reduce, act }: Props) {
           if (!e.detail && !held.current) push();
         }}
       >
-        ⚡ {g.scene.pump}
+        {g.scene.pump}
       </button>
     </>
   );
@@ -146,7 +156,7 @@ export function Terms({ g, act }: Props) {
   const [ack, setAck] = useState(false);
   const [final, setFinal] = useState(false);
   const [error, setError] = useState("");
-  const normal = g.mode === 1;
+
   function submit() {
     if (!ack || !final) {
       setError(
@@ -202,22 +212,22 @@ export function Terms({ g, act }: Props) {
             onChange={(e) => {
               setFinal(e.target.checked);
               setError("");
-              act(true, normal);
+              act(true);
             }}
           />
           我已閱讀並同意所有條款。
         </label>
-        {!normal && (
+        {
           <button className="yellow" onClick={submit}>
             同意並繼續
           </button>
-        )}
+        }
       </div>
-      {!normal && (
+      {
         <div className="readingStatus" role="status">
           {error}
         </div>
-      )}
+      }
     </>
   );
 }
@@ -225,16 +235,17 @@ export function Runner({ g, paused, act, reduce }: Props) {
   const area = useRef<HTMLDivElement>(null),
     btn = useRef<HTMLButtonElement>(null),
     [runs, set] = useState(0);
-  const max = g.mode === 1 ? 0 : g.assist ? 1 : 4;
+  const max = g.assist ? 2 : difficulty.escapes;
   const pos = useRef({ x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, start: -1000 });
   function dodge(x: number, y: number) {
     if (runs >= max) return false;
     const p = pos.current;
-    if (g.elapsed - p.start < 330) return true;
+    if (g.elapsed - p.start < difficulty.interval) return true;
     const d = Math.hypot(x, y) || 1,
       f = 1 - runs * 0.16;
-    p.ax = ((4600 * x) / d) * f;
-    p.ay = ((4600 * y) / d) * f;
+    const side = runs % 2 ? 1 : -1;
+    p.ax = ((difficulty.acceleration * (x - 0.65 * side * y)) / d) * f;
+    p.ay = ((difficulty.acceleration * (y + 0.65 * side * x)) / d) * f;
     p.start = g.elapsed;
     if (reduce) {
       p.x = p.x >= 0 ? -55 : 55;
@@ -258,7 +269,10 @@ export function Runner({ g, paused, act, reduce }: Props) {
       const lim = (v: number, m: number) => clamp(v + m, m * 2) - m;
       const a = g.elapsed - p.start < 130 && !reduce ? 1 : 0;
       const speed = (v: number, b: number) =>
-        lim((v + b * a * dt) * Math.exp(-dt * (a ? 2 : 12)), 430);
+        lim(
+          (v + b * a * dt) * Math.exp(-dt * (a ? 2 : 12)),
+          difficulty.velocity,
+        );
       p.vx = speed(p.vx, p.ax);
       p.vy = speed(p.vy, p.ay);
       const w = Math.max(
@@ -277,7 +291,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
   return (
     <>
       {max > 0 && (
-        <b aria-live="polite">{g.scene.runner[runs === max ? 4 : runs]}</b>
+        <b aria-live="polite">{g.scene.runner[runs === max ? 4 : runs % 4]}</b>
       )}
       <div
         ref={area}
@@ -287,7 +301,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
           const r = btn.current!.getBoundingClientRect(),
             x = r.left + r.width / 2 - e.clientX,
             y = r.top + r.height / 2 - e.clientY;
-          if (Math.hypot(x, y) < 113) dodge(x, y);
+          if (Math.hypot(x, y) < difficulty.catchDistance) dodge(x, y);
         }}
       >
         <button
@@ -295,7 +309,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
           className={"primary " + (max ? "feet" : "")}
           onClick={() => {
             const p = pos.current;
-            if (dodge(p.x >= 0 ? -1 : 1, p.y >= 0 ? -1 : 1)) act(false);
+            if (dodge(p.x >= 0 ? -1 : 1, runs % 2 ? 1 : -1)) act(false);
             else act(true, true);
           }}
         >

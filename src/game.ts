@@ -1,28 +1,49 @@
 import { scenarios, targets, type ScenarioId } from "./scenarios";
-export const modes = [
-  "母湯售票",
-  "正常售票",
-  "無限輪迴",
-  "有拜有票特別場",
-  "擲筊練習",
-];
-export function modeName(mode: number, scene: ScenarioId) {
-  const s = scenarios[scene];
-  return mode === 3 ? s.levels[4] + "特別場" : (s.mode[mode] ?? modes[mode]);
-}
-function rule(mode: number, scene: ScenarioId) {
-  if (scene === "rail" && mode !== 4) return rules[mode] + "-cabin3";
-  return rules[mode] + (scene !== "concert" && mode !== 4 ? "-layout2" : "");
+export const modes = ["搶票模式", "無限模式"];
+export const modeIds = ["timed", "unlimited"] as const;
+export const route = [0, 1, 2, 3, 4] as const;
+export const difficulty = {
+  pulse: 8,
+  held: 350,
+  assistPulse: 15,
+  decay: 0.004,
+  escapes: 5,
+  acceleration: 5250,
+  velocity: 495,
+  catchDistance: 125,
+  interval: 320,
+  tolerance: 5,
+};
+export function modeName(mode: number, _scene: ScenarioId) {
+  return modes[mode];
 }
 export const grades = [
-  [20000, "SSS", "拖延系統馴獸師"],
-  [35000, "SS", "搶票界傳奇"],
-  [45000, "S", "耐心超人"],
-  [60000, "A", "人類最後希望"],
+  [20000, "ㄅ", "搶位界傳奇"],
+  [30000, "ㄆ", "系統馴獸師"],
+  [45000, "ㄇ", "耐心超人"],
+  [60000, "ㄈ", "極限生還者"],
 ] as const;
+export function pressure(ms: number) {
+  return ms >= 60000
+    ? 4
+    : ms >= 50000
+      ? 3
+      : ms >= 40000
+        ? 2
+        : ms >= 20000
+          ? 1
+          : 0;
+}
+export const stages = [
+  "系統正常",
+  "系統壅塞",
+  "名額即將釋出",
+  "即將強制登出",
+  "工作階段終止",
+];
 export const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));
 export const energy = (e: number, dt: number, add = 0) =>
-  clamp(Math.max(0, e - dt * 0.004) + add, 100);
+  clamp(Math.max(0, e - dt * difficulty.decay) + add, 100);
 export const sec = (ms: number) => (ms / 1000).toFixed(2) + " 秒";
 export const defaults = {
   mute: false,
@@ -48,25 +69,8 @@ export function save(k: string, v: unknown) {
     return false;
   }
 }
-export const routes = [
-  [0, 1, 2, 3],
-  [0, 1, 2, 3],
-  [0, 1, 2, 3],
-  [4, 0, 1, 3],
-  [4],
-];
-export const rules = [
-  "classic-4",
-  "normal-1",
-  "practice-4",
-  "taiwan-3",
-  "divine-practice-2",
-];
 export const chaos = (ms: number, progress: number, tricks: number) =>
   Math.round(clamp(ms / 1500 + progress * 36 + tricks * 5, 100));
-export const stages = ["一切正常", "略微母湯", "開始起肖", "系統往生"];
-export const stage = (n: number) =>
-  stages[Math.min(3, Math.floor(clamp(n, 100) / 25))];
 export const events = [
   ["404 NOT FOUND 世界巡迴演唱會", "找得到人，找不到票。", "今日依然不開賣。"],
   ["伺服器告別演唱會", "讓我們一起送走伺服器。", "系統往生中。"],
@@ -76,17 +80,64 @@ export const events = [
 export function drawPower(random = Math.random) {
   return 15 + Math.floor(random() * 71);
 }
-export const badges = { stamp: "心誠則靈", exact: "誠意十足" };
-export type Badge = keyof typeof badges;
+export const registry = {
+  friend: ["拖拖的朋友", "牠決定下班後也不回你。", "有人在票上加班。"],
+  quality: [
+    "品質保證極差",
+    "品管部蓋章認證，穩定失常。",
+    "票面上的保證可信嗎？",
+  ],
+  reader: ["居然真的有人看", "說明書第一次有了讀者。", "故事的最後一行。"],
+  service: ["已讀不回專家", "問題已轉交給不存在的部門。", "客服也需要陪伴。"],
+  shrine: ["香客報到", "祈福收據僅供心安。", "求個好兆頭。"],
+  archive: ["考古學家", "連延期的場次都沒錯過。", "舊海報還在倉庫。"],
+  regret: ["不堪回首", "重看失敗，也需要勇氣。", "第一次總是特別難忘。"],
+  author: ["誠意的秘密", "藏在辦公室裡的開發者署名。", "誰在拖延？"],
+  engineer: [
+    "系統工程師",
+    "你被錄取了，上班日另行通知。",
+    "設定裡有沒有品質保證？",
+  ],
+  version: ["你也是工程師？", "版本沒變，手指倒是熱了。", "頁尾的數字。"],
+  stamp: ["心誠則靈", "神明已讀，伺服器未讀。", "最後的誠意。"],
+  exact: ["誠意十足", "誠意剛剛好，神明都被你感動了。", "不多也不少。"],
+  limit: ["極限通關", "最後一秒，還來得及。", "與截止時間擦身而過。"],
+} as const;
+export type Badge = keyof typeof registry;
+export const ids = Object.keys(registry) as Badge[];
+type Collection = Partial<Record<Badge, string | null>>;
+export function loadCollection() {
+  const saved = read<Collection>("collection", {}),
+    old = read<unknown>("badges", []);
+  const out: Collection = {};
+  for (const k of ids) {
+    const date = saved?.[k];
+    if (typeof date === "string" && Number.isFinite(Date.parse(date)))
+      out[k] = date;
+    else if (Array.isArray(old) && old.includes(k)) out[k] = null;
+  }
+  return out;
+}
+export const collected = loadCollection();
+export function collect(k: Badge) {
+  if (k in collected) return false;
+  collected[k] = new Date().toISOString();
+  save("collection", collected);
+  return true;
+}
+export function sincere(r: { earned: Badge[] }) {
+  return r.earned.some((k) => k === "stamp" || k === "exact");
+}
 export function historyKey(
   mode: number,
-  name: string | undefined = undefined,
+  name?: string,
   scene: ScenarioId = "concert",
 ) {
-  name ??= modeName(mode, scene);
-  if (scene === "concert" && (mode === 1 || mode === 4))
-    return mode === 1 ? name : name + " ／ " + rules[mode];
-  return scenarios[scene].title + " ／ " + name + " ／ " + rule(mode, scene);
+  return [
+    scene,
+    modeIds[mode],
+    "five-1" + (name?.endsWith("・輔助") ? "-assist" : ""),
+  ].join("/");
 }
 // Zero-based clause index, from the third through the fourth from last.
 export function drawClause(count: number, random = Math.random) {
@@ -119,8 +170,7 @@ export class Game {
   unlock(b: Badge) {
     if (this.earned.includes(b)) return;
     this.earned.push(b);
-    const old = read<Badge[]>("badges", []);
-    if (Array.isArray(old) && !old.includes(b)) save("badges", [...old, b]);
+    collect(b);
   }
   chooseSeat(id: string) {
     if (this.step !== 0 || this.phase !== "PLAYING" || this.paused || this.seat)
@@ -129,7 +179,7 @@ export class Game {
       return 0;
     const count = (this.seatAttemptCounts[id] ?? 0) + 1;
     this.seatAttemptCounts[id] = count;
-    if (this.mode === 1 || count === 4) this.seat = id;
+    if (count === 4) this.seat = id;
     else this.tricks++;
     return count;
   }
@@ -147,13 +197,13 @@ export class Game {
     this.prev.set(id, [x, y]);
   }
   get route() {
-    return routes[this.mode];
+    return route;
   }
   get step() {
     return this.route[this.level];
   }
   get practice() {
-    return this.mode === 2 || this.mode === 4;
+    return this.mode === 1;
   }
   get chaos() {
     return chaos(
@@ -193,17 +243,33 @@ export class Game {
     Object.assign(this, new Game(), {
       mode,
       scenarioId,
-      assist: assist && mode !== 1,
+      assist,
       last: t,
-      ackIndex:
-        mode === 0 || mode === 2
-          ? drawClause(scenarios[scenarioId].terms.length)
-          : -1,
-      targetPower: routes[mode][0] === 4 ? drawPower() : 0,
+      ackIndex: drawClause(scenarios[scenarioId].terms.length),
+      targetPower: drawPower(),
       phase: "COUNTDOWN",
     });
   }
+  sealed = false;
+  published = false;
+  exited = false;
+  // Lock the submission time at release, before Matter.js animates the result.
+  cast(power: number, t: number) {
+    this.tick(t);
+    if (
+      this.phase !== "PLAYING" ||
+      this.step !== 4 ||
+      this.paused ||
+      this.sealed
+    )
+      return false;
+    this.casts++;
+    this.lastPower = power;
+    this.sealed = Math.abs(power - this.targetPower) <= difficulty.tolerance;
+    return true;
+  }
   tick(t: number) {
+    if (this.sealed) return;
     if (this.paused || this.done || this.phase === "HOME") return;
     let dt = Math.max(0, t - this.last);
     this.last = t;
@@ -238,20 +304,34 @@ export class Game {
     }
     this.valid++;
     if (pass) {
+      if (this.step === 4 && !this.sealed) return;
       this.prev.clear();
       this.times.push(this.elapsed - this.since);
       this.since = this.elapsed;
       this.phase =
         this.level === this.route.length ? "SUCCESS" : "LEVEL_COMPLETE";
-      this.wait = 850;
+      this.wait = this.level === 4 ? 1350 : 850;
+      if (this.won && !this.practice && this.elapsed >= 59000)
+        this.unlock("limit");
     }
   }
   result() {
     return {
       name: this.name,
-      version: "0.2.1",
-      rulesetId:
-        rule(this.mode, this.scenarioId) + (this.assist ? "-assist" : ""),
+      at: new Date().toISOString(),
+      version: "0.3.0",
+      rulesetId: "five-1" + (this.assist ? "-assist" : ""),
+      modeId: modeIds[this.mode],
+      levelDuration: this.won
+        ? [...this.times]
+        : [...this.times, this.elapsed - this.since],
+      totalDuration: this.elapsed,
+      attemptCount: this.valid + this.invalid,
+      interferenceCount: this.tricks,
+      completedLevels: this.level,
+      failureLevel: this.phase === "TIMEOUT" ? this.level + 1 : null,
+      remainingTime: this.practice ? null : 60000 - this.elapsed,
+      result: this.exited ? "exit" : this.won ? "success" : "timeout",
       event: this.event,
       scenarioId: this.scenarioId,
       seat: this.seat,
@@ -272,25 +352,18 @@ export class Game {
 }
 export type Result = ReturnType<Game["result"]>;
 export function rating(r: Result) {
-  if (r.mode !== 0 && r.mode !== 3)
-    return [
-      r.won ? "OK" : "END",
-      r.mode === 1 ? scenarios[r.scenarioId].mode[1] : "不限時練習",
-    ];
-  if (!r.won) return ["F", "拖延售票受害者"];
-  const [, g, title] = grades.find(([max]) => r.elapsed <= max)!;
-  return [g, g === "SS" ? scenarios[r.scenarioId].rank : title];
+  if (r.result === "exit") return ["—", "主動退出"];
+  if (!r.won || r.completedLevels !== 5 || (!r.mode && r.elapsed >= 60000))
+    return ["ㄦ", "拖延售票受害者"];
+  if (r.mode === 1) return ["∞", "耐心無限"];
+  const [, symbol, title] = grades.find(([max]) => r.elapsed <= max)!;
+  return [symbol, title];
 }
 export function joke(r: Result) {
-  return !r.won
-    ? "網站下班了，你明天再來。"
-    : r.mode === 1
-      ? "原來按鈕真的可以乖乖待著。"
-      : r.invalid > 3
-        ? "你點得越認真，系統越心虛。"
-        : r.elapsed < 20000
-          ? "系統還沒反應過來，你就搶到了。"
-          : "你的耐心已超越系統的良心。";
+  const [symbol] = rating(r);
+  return symbol === "∞"
+    ? "不趕時間，終於等到你。"
+    : scenarios[r.scenarioId].reviews["ㄅㄆㄇㄈㄦ".indexOf(symbol)];
 }
 export type History = Record<
   string,
@@ -300,6 +373,9 @@ export type History = Record<
     last: Result;
     attempts?: number;
     wins?: number;
+    exits?: number;
+    runs?: Result[];
+    firstFailure?: Result;
   }
 >;
 export function record(h: History, r: Result): History {
@@ -309,7 +385,11 @@ export function record(h: History, r: Result): History {
     ...h,
     [key]: {
       last: r,
-      attempts: (old?.attempts ?? 0) + 1,
+      runs: [...(Array.isArray(old?.runs) ? old.runs : []), r].slice(-50),
+      exits: (old?.exits ?? 0) + Number(r.result === "exit"),
+      firstFailure:
+        old?.firstFailure ?? (r.result === "timeout" ? r : undefined),
+      attempts: (old?.attempts ?? 0) + Number(r.result !== "exit"),
       wins: (old?.wins ?? 0) + Number(r.won),
       best: r.won ? Math.min(old?.best ?? Infinity, r.elapsed) : old?.best,
       count: (old?.count ?? 0) + Number(r.won),

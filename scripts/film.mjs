@@ -119,11 +119,45 @@ try {
     true,
   );
   await wait(3000);
-  await btn("求神拜佛").click();
-  await wait(800);
-  await btn("單練擲筊").click();
+  await cap(5, "搶票模式", "60 秒，搶一個根本不存在的位子！", true);
+  await btn("開始挑戰").click();
+  await btn("開始搶票").click();
+  await loc(".seats").waitFor();
+  await cap(7, "01  /  歹勢，這位有人坐", "看準 A03。<br>欸，怎麼跑了？");
+  const seat = loc(".seats .yellow")
+    .filter({ hasText: /▰\s*A03/ })
+    .first();
+  for (let i = 0; i < 4 && (await seat.count()); i++) {
+    await wait(780);
+    await seat.click();
+  }
+  await btn("按住驗證").waitFor();
+  await cap(7, "02  /  真人驗證", "驗證機需要體溫。<br>按住證明你是真人！");
+  await wait(600);
+  await btn("按住驗證").click();
+  await wait(480);
+  await btn("按住驗證").hover();
+  await p.mouse.down();
+  await loc(".reader").waitFor();
+  await p.mouse.up();
+  await cap(9, "03  /  條款落落長", "你真的有讀完嗎？<br>條文裡還有一格！");
+  await loc(".agreement input").click();
+  await btn("同意並繼續").click();
+  await wait(1200);
+  await loc(".reader input").scrollIntoViewIfNeeded();
+  await wait(650);
+  await loc(".reader input").click();
+  await wait(750);
+  await btn("同意並繼續").click();
+  const submit = btn("確認購票");
+  await submit.waitFor();
+  await cap(8, "04  /  母湯按這顆", "只差送出。<br>拖拖你麥走！");
+  for (let i = 0; i < 7 && (await submit.count()); i++) {
+    await wait(740);
+    await submit.click();
+  }
   await loc(".ritual").waitFor();
-  await cap(9, "特別場  /  擲筊練習", "買張票，<br>還要證明有緣？");
+  await cap(9, "05  /  最後的誠意", "買張票，<br>還要證明有緣？");
   await wait(450);
   await p.getByLabel("擲筊力度").press("Home");
   await btn(/^擲筊$/).click();
@@ -152,45 +186,7 @@ try {
   }
   await loc(".result").waitFor();
   await wait(600);
-  await btn("返回首頁").click();
-  await cap(5, "經典母湯售票", "60 秒，搶一個根本不存在的位子！", true);
-  await btn("開始挑戰").click();
-  await btn("開始搶票").click();
-  await loc(".seats").waitFor();
-  await cap(7, "01  /  歹勢，這位有人坐", "看準 A03。<br>欸，怎麼跑了？");
-  const seat = loc(".seats .yellow")
-    .filter({ hasText: /▰\s*A03/ })
-    .first();
-  for (let i = 0; i < 4 && (await seat.count()); i++) {
-    await wait(780);
-    await seat.click();
-  }
-  await btn("發電添香火").waitFor();
-  await cap(7, "02  /  手速不夠，信仰來湊", "驗證機沒電。<br>長按添香火！");
-  await wait(600);
-  await btn("發電添香火").click();
-  await wait(480);
-  await btn("發電添香火").hover();
-  await p.mouse.down();
-  await loc(".paper").waitFor();
-  await p.mouse.up();
-  await cap(9, "03  /  條款落落長", "你真的有讀完嗎？<br>條文裡還有一格！");
-  await loc(".agreement input").click();
-  await btn("同意並繼續").click();
-  await wait(1200);
-  await loc(".reader input").scrollIntoViewIfNeeded();
-  await wait(650);
-  await loc(".reader input").click();
-  await wait(750);
-  await btn("同意並繼續").click();
-  const submit = btn("確認購票");
-  await submit.waitFor();
-  await cap(8, "04  /  母湯按這顆", "只差送出。<br>拖拖你麥走！");
-  for (let i = 0; i < 7 && (await submit.count()); i++) {
-    await wait(740);
-    await submit.click();
-  }
-  await loc(".result").waitFor();
+
   await cap(5, "實際通關  /  自動操作錄製", "別人曬票，我曬受難證明。", true);
   await p.mouse.move(110, 130);
   await wait(2500);

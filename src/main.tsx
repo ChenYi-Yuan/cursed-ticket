@@ -1,8 +1,24 @@
-import { scenarios, scenarioIds, type ScenarioId } from "./scenarios";
+import {
+  powers,
+  descriptions,
+  scenarios,
+  scenarioIds,
+  type ScenarioId,
+} from "./scenarios";
 import "./style.css";
 import { Divine } from "./Divine";
-import { Lobby, links, Tardy } from "./Home";
-import { events, stage } from "./game";
+import { Lobby, clearPosters, links, Tardy } from "./Home";
+import {
+  events,
+  pressure,
+  stages,
+  collect,
+  collected,
+  registry,
+  ids,
+  type Badge,
+  modes,
+} from "./game";
 import { voice } from "./audio";
 import "./chaos.css";
 import { useRef, useState, useEffect, useReducer, type ReactNode } from "react";
@@ -20,6 +36,7 @@ import { sound } from "./audio";
 import { Home, Logo, notice } from "./Home";
 import { ResultView, Records } from "./Result";
 import "./selection.css";
+import "./five.css";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
 
@@ -54,7 +71,32 @@ function App() {
     reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
     ...read("options", {}),
   }));
-  const [history, update] = useState(() => read<History>("scores", {}));
+  const [history, update] = useState(() => {
+    const h = read<History>("scores", {});
+    return h && typeof h === "object" && !Array.isArray(h) ? h : {};
+  });
+  const [toast, notify] = useState("");
+  const [tab, selectTab] = useState(false);
+  function find(key: Badge) {
+    if (!collect(key)) return;
+    sound.unlock();
+    sound.tone(523, 659);
+    sound.tone(784, 880, 0.16, 0.12);
+    notify(registry[key][0]);
+  }
+  const message = toast && (
+    <div className="found" role="status">
+      ✦ 解鎖　{toast} ✦
+    </div>
+  );
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => notify(""), 2100);
+    return () => clearTimeout(id);
+  }, [toast]);
+  const [chosen, choose] = useState<ScenarioId>("concert");
+  const [pending, setPending] = useState(0);
+  const [alert, setAlert] = useState(0);
   const [menu, open] = useState(""),
     [volatile, warn] = useState(false);
   const timer = useRef<HTMLElement>(null),
@@ -65,33 +107,32 @@ function App() {
   const Level = [Seats, Pump, Terms, Runner, Divine][g.step];
   const meter = useRef<HTMLDivElement>(null);
   function nav(n: string) {
-    if (n === "近期受難活動") {
-      open("");
-      requestAnimationFrame(() =>
-        document.getElementById("events")?.scrollIntoView(),
-      );
-    } else open(n);
+    selectTab(false);
+    open(n);
   }
-  const [pending, setPending] = useState(0);
-  function selectScenario(mode: number) {
-    setPending(mode);
-    open("選擇挑戰情境");
+  function selectScenario() {
+    choose("concert");
+    setPending(0);
+    open("選擇挑戰");
   }
   const scene = g.scene;
-  const titles =
-    g.mode === 1
-      ? ["選擇" + scene.target, scene.verify, scene.termsTitle, scene.confirm]
-      : scene.levels;
+  const titles = [
+    scene.levels[0],
+    scene.verify,
+    scene.levels[2],
+    scene.levels[3],
+    "伺服器最後驗證",
+  ];
   const instructions = [
     scene.first,
-    scene.verify + "・請證明您不是機器人。",
+    "請證明您不是機器人。此為虛構遊戲驗證。",
     "請閱讀並同意" + scene.termsTitle + "。",
-    "最後一步！請" + scene.submit + "。",
+    "請" + scene.submit + "。",
     "神明的心意，請自行揣摩。",
   ];
   const tips = [
     scene.hint,
-    "連按或長按集滿" + scene.energy + "，也可以按住空白鍵。",
+    "按住驗證按鈕或空白鍵，也可以連按。",
     "請仔細閱讀條款，完成必要確認後送出。",
     scene.runnerTip,
     scene.prayer,
@@ -103,6 +144,9 @@ function App() {
     if (!save("options", next)) warn(true);
   }
   function start(i: number, event = g.event, id: ScenarioId = g.scenarioId) {
+    if (active && !g.done) abandon();
+    setAlert(0);
+    notify("");
     sound.stop();
     sound.unlock();
     g.start(i, opts.assist, performance.now(), id);
@@ -111,7 +155,25 @@ function App() {
     draw();
     window.scrollTo(0, 0);
   }
+  function abandon() {
+    if (!g.paused) g.tick(performance.now());
+    if (!g.done && !g.sealed) g.exited = true;
+    else if (g.sealed && !g.done) {
+      g.paused = false;
+      if (g.lastPower === g.targetPower) g.unlock("exact");
+      g.action(performance.now(), true, true);
+    }
+    persist();
+  }
+  function persist() {
+    if (g.published) return;
+    g.published = true;
+    const h = record(history, g.result());
+    update(h);
+    if (!save("scores", h)) warn(true);
+  }
   function exit() {
+    if (active) abandon();
     sound.stop();
     Object.assign(g, new Game());
     open("");
@@ -140,15 +202,18 @@ function App() {
       sound.unlock();
       draw();
     }
+    if (["已讀客服", "求神拜佛", "歷史受難活動", "企業部門"].includes(menu)) {
+      open("關於拖延");
+      return;
+    }
     open("");
   }
   function finish() {
+    if (g.published) return;
     sound.stop();
     sound.finish(g.won);
     if (g.won) voice("win");
-    const h = record(history, g.result());
-    update(h);
-    if (!save("scores", h)) warn(true);
+    persist();
     open("");
     draw();
     window.scrollTo(0, 0);
@@ -192,25 +257,39 @@ function App() {
         const left = g.practice ? Infinity : (60000 - g.elapsed) / 1000;
         if (timer.current) {
           timer.current.textContent = g.practice
-            ? "∞"
+            ? "∞ " + (g.elapsed / 1000).toFixed(1) + "s"
             : left.toFixed(1).padStart(4, "0");
           timer.current.style.color =
-            left < 15 ? "#ff5349" : left <= 30 ? "#f5de43" : "white";
+            left <= 10
+              ? "#ff7060"
+              : left <= 20
+                ? "#ffb462"
+                : left <= 40
+                  ? "#f5de43"
+                  : "white";
+        }
+        const tier = g.practice ? 0 : pressure(g.elapsed);
+        if (tier !== alert) {
+          setAlert(tier);
+          sound.tone(360 + tier * 80, 240, 0.15);
         }
         if (left <= 5 && prev !== Math.ceil(left)) {
           prev = Math.ceil(left);
           sound.tone(800);
         }
         if (meter.current) {
-          const value = g.mode === 1 ? 0 : g.chaos;
-          if (meter.current.dataset.value !== String(value)) {
-            meter.current.dataset.value = String(value);
+          const value = g.chaos;
+          if (meter.current.dataset.value !== value + "-" + tier) {
+            meter.current.dataset.value = value + "-" + tier;
             meter.current.textContent =
-              "系統崩潰指數　" + value + "%　／　" + stage(value);
+              "系統崩潰指數　" +
+              value +
+              "%　／　" +
+              (g.practice ? "不限時" : stages[tier]);
             meter.current.style.setProperty("--n", value + "%");
           }
         }
-        sound.beat(left, g.mode === 1 ? 0 : g.chaos);
+        sound.beat(left, g.chaos);
       }
       id = requestAnimationFrame(frame);
     }
@@ -231,7 +310,7 @@ function App() {
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("keydown", key);
     };
-  }, [g.phase, g.paused, g.mode, history]);
+  }, [g.phase, g.paused, g.mode, history, alert]);
   const gear = (
     <button aria-label="音量與設定" onClick={() => pause("音量與設定")}>
       ⚙<span> 設定</span>
@@ -292,12 +371,17 @@ function App() {
           <div>
             <Logo />
             <small>
-              一位難求　0{g.level + 1} ／ {g.name}
+              0{g.level + 1} {powers[g.level]} ／ {g.name}
             </small>
           </div>
-          <strong ref={timer}>
-            {g.practice ? "∞" : ((60000 - g.elapsed) / 1000).toFixed(1)}
-          </strong>
+          <div className="clock">
+            <span>{g.practice ? "有效遊玩時間" : "名額保留期限"}</span>
+            <strong ref={timer}>
+              {g.practice
+                ? "∞ " + (g.elapsed / 1000).toFixed(1) + "s"
+                : ((60000 - g.elapsed) / 1000).toFixed(1)}
+            </strong>
+          </div>
           <nav>
             <button onClick={() => pause()} aria-label="暫停">
               Ⅱ
@@ -311,7 +395,7 @@ function App() {
       )}
       {volatile && <small>瀏覽器無法寫入，紀錄僅保留在本次遊戲。</small>}
       {home ? (
-        <Home start={selectScenario} open={open} reduce={opts.reduce} />
+        <Home start={selectScenario} open={nav} find={find} />
       ) : g.done ? (
         <ResultView
           r={g.result()}
@@ -323,6 +407,7 @@ function App() {
         <main
           className="play"
           data-scene={g.scenarioId}
+          data-tier={alert}
           data-reading={playing && g.step === 2 ? "yes" : undefined}
           data-pick={playing && g.step === 0 ? g.scenarioId : undefined}
           style={{ "--tint": scene.color } as React.CSSProperties}
@@ -363,21 +448,24 @@ function App() {
                 />
               </section>
               <div className="tip">
-                <Tardy mood={g.step === 2 && g.mode !== 1 ? "panic" : "idle"} />
-                {g.mode === 1
-                  ? [
-                      "選擇開放中的" + scene.target + "。",
-                      "按下驗證按鈕。",
-                      "勾選同意即可繼續。",
-                      "按下確認按鈕完成挑戰。",
-                    ][g.level]
-                  : tips[g.step]}
+                <Tardy
+                  mood={
+                    alert >= 3
+                      ? "panic"
+                      : alert >= 2
+                        ? "tired"
+                        : alert
+                          ? "running"
+                          : "idle"
+                  }
+                />
+                {tips[g.step]}
               </div>
               <div className="chaos" ref={meter} />
               <div className="progress">
                 {g.route.map((_, i) => (
                   <b key={i} className={i <= g.level ? "yellow" : ""}>
-                    {i < g.level ? "✓ " : ""}0{i + 1}
+                    {i < g.level ? "✓ " : ""}0{i + 1} {powers[i]}
                   </b>
                 ))}
               </div>
@@ -392,76 +480,90 @@ function App() {
                   <div ref={count}>{Math.ceil(g.wait / 1000)}</div>
                   <h2>準備受苦！</h2>
                   <p>{scene.notice}</p>
+                  {!g.practice && (
+                    <b>
+                      SESSION TIMEOUT ・ 逾時將釋出保留名額，並由系統強制登出。
+                    </b>
+                  )}
                 </>
               ) : (
                 <>
-                  <h2>
-                    ✓{" "}
-                    {
-                      [
-                        g.mode === 1 ? "已選中「" + g.seat + "」" : scene.won,
-                        g.mode === 1
-                          ? "驗證完成"
-                          : scene.energy + "已滿，伺服器有救了。",
-                        g.mode === 1
-                          ? "已同意虛構" + scene.termsTitle
-                          : scene.readSuccess,
-                        "",
-                        "聖筊！神明已讀，准你繼續挑戰。",
-                      ][g.route[g.level - 1]]
-                    }
-                  </h2>
-                  {g.route[g.level - 1] === 0 && g.mode !== 1 && (
-                    <b className="wonSeat">
-                      恭喜選中 {g.seat} {scene.target}！
-                    </b>
+                  {g.level === 4 ? (
+                    <>
+                      <h2>正在傳送您的申請……</h2>
+                      <p>伺服器要求最後一項驗證。</p>
+                      <b>請證明您的誠意。</b>
+                    </>
+                  ) : (
+                    <>
+                      <h2>
+                        ✓{" "}
+                        {
+                          [scene.won, "真人驗證通過。", scene.readSuccess][
+                            g.level - 1
+                          ]
+                        }
+                      </h2>
+                      {g.level === 1 && (
+                        <b className="wonSeat">
+                          已鎖定 {g.seat} {scene.target}！
+                        </b>
+                      )}
+                      <p>下一關 ／ {powers[g.step]}</p>
+                    </>
                   )}
-                  {g.route[g.level - 1] === 4 && (
-                    <p>
-                      一平一凸　指定 {g.targetPower}% ／ 出手 {g.lastPower}% ／{" "}
-                      {g.casts} 次　
-                      {g.earned.includes("exact") &&
-                        "誠意十足 · 誠意剛剛好，神明都被你感動了。"}
-                    </p>
-                  )}
-                  <p>下一關 ／ {titles[g.step]}</p>
                 </>
               )}
             </section>
           )}
         </main>
       )}
+      {!menu && message}
       {menu && (
-        <Modal close={close}>
-          <h2>{menu.startsWith("活動 ") ? "近期受難活動" : menu}</h2>
-          {menu === "選擇挑戰情境" && (
-            <div className="scenarios">
-              {scenarioIds.map((id) => {
-                const s = scenarios[id];
-                return (
+        <Modal key={menu} close={close}>
+          {message}
+          <h2>{menu}</h2>
+          {menu === "選擇挑戰" && (
+            <>
+              <div className="picker">
+                {scenarioIds.map((id) => (
                   <button
                     key={id}
-                    style={{ background: s.color }}
-                    onClick={() =>
-                      start(
-                        pending,
-                        id === "concert" && pending === 3 ? 3 : 0,
-                        id,
-                      )
+                    aria-pressed={chosen === id}
+                    onClick={() => choose(id)}
+                    style={
+                      { "--tone": scenarios[id].color } as React.CSSProperties
                     }
                   >
-                    <b>
-                      {s.title}
-                      {pending === 3 ? " ・ " + s.levels[4] : ""}
-                    </b>
-                    <small>{s.description}</small>
-                    <strong>{s.action} →</strong>
+                    {scenarios[id].title}
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+              <div className="switches">
+                {modes.map((n, i) => (
+                  <button
+                    key={n}
+                    aria-pressed={i === pending}
+                    onClick={() => setPending(i)}
+                  >
+                    {n}　{i ? "∞" : "60 秒"}
+                  </button>
+                ))}
+              </div>
+              <p>
+                {pending
+                  ? "不限時間，同樣五關。獨立保存，不列入限時評級。"
+                  : "名額保留期限 60 秒。逾時將釋出保留名額，並由系統強制登出。"}
+              </p>
+              <button
+                className="primary launch"
+                onClick={() => start(pending, 0, chosen)}
+              >
+                {pending ? "開始無限挑戰" : scenarios[chosen].action} →
+              </button>
+            </>
           )}
-          <Lobby key={menu} menu={menu} start={start} open={nav} />
+          <Lobby menu={menu} open={nav} find={find} />
           {menu === "暫停" && (
             <div className="menu">
               <button className="yellow" onClick={close}>
@@ -512,49 +614,98 @@ function App() {
                 ),
               )}
               <p>
-                輔助可減少逃跑與發電次數，獨立計分。條款仍須閱讀確認。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
+                輔助可減少按鈕逃跑與驗證按壓次數，獨立計分。條款仍須閱讀確認。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
               </p>
+              <button className="quality" onClick={() => find("engineer")}>
+                系統品質　／　虛構・不穩定
+              </button>
             </>
           )}
           {menu === "遊戲說明" && (
             <>
               <p>
-                《一位難求》按「開始挑戰」選擇演唱會、大學選課或高鐵返鄉，60
-                秒內依序通過四關。過場不扣時，Esc 可暫停。也能用 Tab
-                選取、空白鍵或 Enter
-                操作按鈕。條款可用滾輪、滑動或方向鍵捲動，Tab
-                切換焦點，空白鍵勾選。擲筊可向上拖或調整滑桿。
+                搶票模式限時 60
+                秒。過場與暫停不扣時，逾時釋出名額並強制登出。無限模式五關相同，另計時間。Esc
+                暫停，Tab 切換，空白鍵勾選，方向鍵捲動。
               </p>
-              {tips.map((s, i) => (
-                <p key={i}>
+              {powers.map((n, i) => (
+                <p key={n}>
                   <b>
-                    {i === 4 ? "特別場" : "0" + (i + 1)}　{scene.levels[i]}
+                    第{"一二三四五"[i]}關考{n}。
                   </b>
                   <br />
-                  {s}
+                  {descriptions[i]}
                 </p>
               ))}
               <p>
-                特別場以擲筊、搶位或選課、發電、送出為序。求神拜佛可單練擲筊。正常售票沒有干擾。無限輪迴不限時，成績分開保存。
-              </p>
-              <p>
-                不是你手速太慢，是系統有病。拖延售票，讓等待成為一種藝術。我們不是不賣票，只是不想賣給你。
+                自訂注音評級依有效時間計算。ㄅ ≤20 秒、ㄆ ≤30 秒、ㄇ ≤45 秒、ㄈ
+                未滿 60 秒、ㄦ 逾時。無限模式通關為 ∞。
               </p>
               <p>{notice}</p>
+              <label>
+                本人確認居然真的讀完了。
+                <input
+                  type="checkbox"
+                  onChange={(e) => {
+                    if (e.target.checked) find("reader");
+                  }}
+                />
+              </label>
             </>
           )}
           {menu === "個人受難紀錄" && (
             <>
-              {Object.keys(history).length ||
-              read<string[]>("badges", [])?.length ? (
+              <div className="switches">
+                <button aria-pressed={!tab} onClick={() => selectTab(false)}>
+                  戰績
+                </button>
+                <button aria-pressed={tab} onClick={() => selectTab(true)}>
+                  秘密檔案
+                </button>
+              </div>
+              {tab ? (
                 <>
-                  <Records h={history} />
+                  <h3>
+                    拖延售票・秘密檔案　
+                    {ids.filter((k) => k in collected).length} / {ids.length}
+                  </h3>
+                  <div className="archive">
+                    {ids.map((k, i) => (
+                      <article key={k}>
+                        {k in collected ? (
+                          <>
+                            <b>✦ {registry[k][0]}</b>
+                            <p>{registry[k][1]}</p>
+                            <small>
+                              {collected[k]
+                                ? new Date(collected[k]!).toLocaleDateString(
+                                    "zh-TW",
+                                  )
+                                : "舊版未記錄日期"}
+                            </small>
+                          </>
+                        ) : (
+                          <>
+                            <b>🔒 ???　#{i + 1}</b>
+                            <p>{registry[k][2]}</p>
+                          </>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Records h={history} find={find} />
                   <button
                     onClick={() => {
                       if (confirm("清除所有模式的本機戰績、收藏與回饋？")) {
                         update({});
                         if (!save("scores", {})) warn(true);
+                        clearPosters();
+                        for (const id of ids) delete collected[id];
                         save("badges", []);
+                        save("collection", {});
                         save("feedback", null);
                       }
                     }}
@@ -562,8 +713,6 @@ function App() {
                     清除本機紀錄
                   </button>
                 </>
-              ) : (
-                <p>尚無紀錄，來搶個位子吧！</p>
               )}
             </>
           )}

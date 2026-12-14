@@ -3,20 +3,18 @@ import { Tardy, notice } from "./Home";
 import {
   historyKey,
   read,
-  badges,
+  registry,
+  sincere,
   type Badge,
   events,
-  routes,
+  route,
   save,
 } from "./game";
 import { paint } from "./certificate";
 import { useRef, useEffect, useState } from "react";
 import { type Result, type History, sec, rating, joke, modeName } from "./game";
 const theory = [
-  [
-    "Affordance｜操作可能性",
-    "條文區可以捲動，核取方塊可以勾選。",
-  ],
+  ["Affordance｜操作可能性", "條文區可以捲動，核取方塊可以勾選。"],
   ["Signifier｜操作線索", "條文旁的方框提示你，這裡還有一項確認。"],
   [
     "Fitts’s Law｜費茲定律",
@@ -29,66 +27,89 @@ const theory = [
   ["Mental Model｜心智模型", "按鈕理應等你來點，長腳逃跑打破了這個預期。"],
   [
     "Cognitive Load｜認知負荷",
-    "讀條文、清障礙、盯倒數，三件事同時爭奪注意力。",
+    "讀條文、找確認項目、盯倒數，三件事同時爭奪注意力。",
   ],
-  ["Friction Design｜操作摩擦", "驗證本可一次完成，手動發電刻意增加成本。"],
+  ["Friction Design｜操作摩擦", "驗證本可一次完成，按住驗證刻意增加成本。"],
   ["Feedback｜回饋", "能量條和升調音效告訴你，剛才那一下確實有用。"],
 ];
 export function Records({
   h,
-  scene = "concert",
+  find,
 }: {
   h: History;
-  scene?: ScenarioId;
+  find?: (id: Badge) => void;
 }) {
-  const unlocked = read<Badge[]>("badges", []);
-  const a = h[historyKey(0, undefined, scene)]?.best,
-    b = h[historyKey(1, undefined, scene)]?.best;
+  const entries = Object.entries(h).filter(
+    ([, v]) =>
+      v?.last && Number.isFinite(v.last.elapsed) && Array.isArray(v.last.times),
+  );
+  const first = entries
+    .map(([, v]) => v.firstFailure)
+    .filter(
+      (r): r is Result =>
+        !!r && r.result === "timeout" && !!scenarios[r.scenarioId],
+    )
+    .sort((a, b) => a.at.localeCompare(b.at))[0];
+  if (!entries.length) return <p>尚無紀錄，來搶個位子吧！</p>;
   return (
     <>
-      {Array.isArray(unlocked) && unlocked.length > 0 && (
-        <b>歷史收藏　{unlocked.map((k) => badges[k]).join("、")}</b>
+      {first && (
+        <details
+          onToggle={(e) => {
+            if (e.currentTarget.open) find?.("regret");
+          }}
+        >
+          <summary>首次逾時紀錄・五力版</summary>
+          {scenarios[first.scenarioId].title}　
+          {new Date(first.at).toLocaleString("zh-TW")}　{first.times.length}
+          /5　ㄦ
+        </details>
       )}
-      {Object.entries(h).map(([name, v]) => (
-        <p key={name}>
-          <b>
-            {name}
-            {v.last.mode !== 1 && v.last.mode !== 4 && !v.last.scenarioId
-              ? "（舊規則）"
-              : ""}
-            　最佳 {v.best !== undefined ? sec(v.best) : "—"} ／ 通關 {v.count}{" "}
-            次
-          </b>
-          <br />
-          上次{v.last.won ? "成功" : "逾時"}・{sec(v.last.elapsed)}・
-          {v.last.times.length}/{routes[v.last.mode].length} 關・有效{" "}
-          {v.last.valid} ／ 無效 {v.last.invalid} ／ 刁難 {v.last.tricks}
-          <br />
-          {v.attempts ? (
-            <>
-              新版完成率 {v.wins}/{v.attempts}（
-              {Math.round((100 * (v.wins ?? 0)) / v.attempts)}%）
-            </>
-          ) : (
-            "舊版無完成率"
-          )}
-          {v.last.travel && (
-            <>
-              　滑鼠 {Math.round(v.last.travel.mouse)} px　觸控{" "}
-              {Math.round(v.last.travel.touch)} px
-            </>
-          )}
-        </p>
-      ))}
-      {a !== undefined && b !== undefined && (
-        <p>
-          {scenarios[scene].title} 個人最佳差距 {sec(Math.abs(a - b))}（
-          {a > b ? "正常" : "母湯"}
-          模式較快）
-          <br />
-          僅供個人回顧，並非科學實驗。
-        </p>
-      )}
+      {entries.map(([key, v]) => {
+        const a = v.last,
+          old = !a.modeId;
+        const legacy =
+          a.mode === 1 || a.mode === 2 || a.mode === 4
+            ? a.won
+              ? "OK"
+              : "END"
+            : !a.won
+              ? "F"
+              : a.elapsed <= 20000
+                ? "SSS"
+                : a.elapsed <= 35000
+                  ? "SS"
+                  : a.elapsed <= 45000
+                    ? "S"
+                    : "A";
+        const best = v.best !== undefined ? sec(v.best) : "—";
+        return (
+          <p key={key}>
+            <b>
+              {old
+                ? "舊規則・" + key
+                : scenarios[a.scenarioId]?.title + " ／ " + a.name}
+              　{a.modeId === "unlimited" ? "練習最佳" : "最佳"} {best}{" "}
+              {a.modeId === "timed" && v.best !== undefined
+                ? rating({
+                    ...a,
+                    won: true,
+                    result: "success",
+                    completedLevels: 5,
+                    elapsed: v.best,
+                  })[0]
+                : ""}
+            </b>
+            <br />
+            上次{a.result === "exit" ? "主動退出" : a.won ? "成功" : "逾時"}・
+            {sec(a.elapsed)}　{a.times.length}/
+            {old ? (a.mode === 4 ? 1 : 4) : 5} 關　{old ? legacy : rating(a)[0]}
+            <br />
+            通關 {v.count} 次　有效 {a.valid} ／ 無效 {a.invalid} ／ 刁難{" "}
+            {a.tricks} {v.exits ? "・退出 " + v.exits + " 次" : ""}
+          </p>
+        );
+      })}
     </>
   );
 }
@@ -115,14 +136,19 @@ export function ResultView({
       "｜" +
       sec(r.elapsed) +
       "，" +
-      (r.won
-        ? r.mode === 4
-          ? "成功擲出聖筊！"
-          : scene.share + "你有辦法比我快嗎？"
-        : scene.fail + "只完成 " + r.times.length + " 關，換你試試！");
+      grade +
+      " " +
+      title +
+      "・" +
+      joke(r) +
+      "　" +
+      (r.won ? scene.share : scene.fail) +
+      " 完成 " +
+      r.times.length +
+      "/5 關。換你挑戰！";
   const rows = [
     [r.won ? "通關時間" : "挑戰時間", sec(r.elapsed)],
-    ["完成關卡", r.times.length + " / " + routes[r.mode].length],
+    ["完成關卡", r.times.length + " / " + route.length],
     ["點擊次數", r.clicks],
     ["系統刁難", r.tricks],
     ["有效操作", r.valid],
@@ -150,19 +176,17 @@ export function ResultView({
       <div>
         <span className="tag">
           一位難求 ・ {r.name} ／{" "}
-          {r.won
-            ? r.mode === 4
-              ? "擲筊成功"
-              : scene.success.slice(2, -1)
-            : "時間耗盡"}
+          {r.won ? "申請已送達" : "工作階段終止・已強制登出"}
         </span>
-        <h2>
-          {r.mode === 4
-            ? "神明已同意，但伺服器仍在考慮。"
-            : r.won
-              ? scene.success
-              : scene.fail}
-        </h2>
+        <h2>{r.won ? scene.success : scene.fail}</h2>
+        {r.won && (
+          <div className="celebration">
+            ✦　聖筊！　✦　
+            {r.remainingTime !== null
+              ? "剩餘 " + sec(r.remainingTime)
+              : "五關完成"}
+          </div>
+        )}
         <strong className="grade">
           {grade}　{title}
         </strong>
@@ -173,17 +197,21 @@ export function ResultView({
           {scene.title} ·{" "}
           {r.scenarioId === "concert" ? events[r.event][0] : scene.place}
         </b>
-        {r.earned.length > 0 && (
+        {sincere(r) && (
           <div>
             <b className="certified">誠意認證</b>{" "}
-            {r.earned.map((k) => badges[k]).join("、")}
+            {r.earned
+              .filter((k) => k !== "limit")
+              .map((k) => registry[k][0])
+              .join("、")}
           </div>
         )}
+        {r.earned.includes("limit") && <b>✦ 極限通關</b>}
         {r.earned.includes("exact") && (
           <p>Perfect Sincerity · 誠意剛剛好，神明都被你感動了。</p>
         )}
         <p>
-          系統崩潰指數 {r.mode === 1 ? 0 : r.chaos}%　{r.seat}
+          系統崩潰指數 {r.chaos}%　{r.seat}
         </p>
         <div className="stats">
           {rows.map(([k, v]) => (
@@ -236,12 +264,12 @@ export function ResultView({
         </p>
         <details>
           <summary>各關用時與個人比較</summary>
-          {r.times.map((t, i) => (
+          {r.levelDuration.map((t, i) => (
             <b key={i}>
               第 {i + 1} 關 {sec(t)}　
             </b>
           ))}
-          <Records h={h} scene={r.scenarioId} />
+          <Records h={h} />
         </details>
         <details>
           <summary>為什麼這個網站這麼難用？</summary>
@@ -249,7 +277,7 @@ export function ResultView({
           <b>Human Laboratory</b>
           <p>
             我們刻意讓 UI
-            變得難用，透過遊戲觀察操作摩擦。擲筊把無關的驗證加進搶位流程，力度提示讓你在不確定中找回控制感。
+            變得難用，透過遊戲觀察操作摩擦。最後的驗證把不確定感帶進搶位流程，方向提示讓玩家能推理下一步。
           </p>
           <div className="lab">
             {[0, 1].map((m) => {

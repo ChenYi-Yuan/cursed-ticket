@@ -41,7 +41,7 @@ try {
       .then((s) => s.startsWith("data:image/svg+xml")),
   );
   assert.ok((await p.locator("svg.tardy").count()) > 0);
-  assert.match(await p.locator("footer").innerText(), /v0.2.1.*Public Preview/);
+  assert.match(await p.locator("footer").innerText(), /v0.3.0.*Five Powers Update/);
   console.log([...codes]);
   await btn("意見回饋").click();
   const issue = await p.locator("dialog a").getAttribute("href");
@@ -52,7 +52,7 @@ try {
   await target.click();
   const file = await pending;
   assert.equal(file.url(), url + "downloads/Cursed-Ticket.html");
-  await file.saveAs("test-results/Cursed-Ticket-v0.2.1.html");
+  await file.saveAs("test-results/Cursed-Ticket-v0.3.0.html");
   const data = readFileSync(await file.path());
   console.log(
     "download",

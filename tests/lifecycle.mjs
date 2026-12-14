@@ -1,3 +1,4 @@
+import { verifyDivine } from "./divine.mjs";
 import { readTerms } from "./terms.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
@@ -62,8 +63,15 @@ try {
           },
         });
       });
+      await p.addInitScript(() => {
+        Math.random = () => 0.5;
+      });
+      const offline = channel === "msedge";
+      if (offline) await p.context().setOffline(true);
       await p.goto(
-        "http://127.0.0.1:" + server.httpServer.address().port + "/",
+        offline
+          ? new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href
+          : "http://127.0.0.1:" + server.httpServer.address().port + "/",
       );
       const btn = (name) => p.getByRole("button", { name });
       const click = async (name) => btn(name).click();
@@ -96,13 +104,43 @@ try {
           .filter({ hasText: /▰\s*A03/ })
           .first()
           .press("Enter");
-      await btn("發電添香火").waitFor();
-      for (let i = 0; i < 4; i++) await btn("發電添香火").press("Enter");
+      await btn("按住驗證").waitFor();
+      await btn("按住驗證").focus();
+      await p.keyboard.down("Space");
+      await p.locator(".reader").waitFor();
+      await p.keyboard.up("Space");
       await readTerms(p, { keyboard: true });
       await btn("確認購票").press("Enter");
       await p.waitForTimeout(400);
       await btn("確認購票").press("Enter");
-      await p.getByText("恭喜搶票成功！").waitFor();
+      await p.waitForTimeout(550);
+      await btn("確認購票").press("Enter");
+      const ritual = p.locator(".ritual");
+      await ritual.waitFor();
+      const box = await ritual.boundingBox();
+      await p.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.8);
+      await p.mouse.down();
+      await p.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.61, {
+        steps: 8,
+      });
+      await p.mouse.up();
+      await p.getByText(/笑筊・誠意不足/).waitFor();
+      await verifyDivine(p, { exact: true });
+      const glyphs = await p.evaluate(() => {
+        const el = document.createElement("canvas");
+        el.width = el.height = 200;
+        const ctx = el.getContext("2d");
+        ctx.font = "900 146px 'Microsoft JhengHei','PingFang TC',sans-serif";
+        return new Set(
+          [..."ㄅㄆㄇㄈㄦ∞\uFFFD"].map((k) => {
+            ctx.clearRect(0, 0, 200, 200);
+            ctx.fillText(k, 20, 157);
+            return el.toDataURL();
+          }),
+        ).size;
+      });
+      assert.equal(glyphs, 7);
+      await p.getByText("購票申請送出成功。").waitFor();
       await p.getByText(/瀏覽器無法寫入/).waitFor();
       await click("我就不信邪");
       for (let i = 0; i < 4; i++) {

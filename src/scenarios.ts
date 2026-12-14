@@ -7,16 +7,23 @@ export const scenarios = {
     description: "明明準時開搶，卻永遠顯示售罄。",
     target: "座位",
     guide: "舞台　／　請認明座號",
-    energy: "香火值",
-    pump: "發電添香火",
-    verify: "香火值驗證",
-    termsTitle: "購票條款",
+    energy: "真人驗證進度",
+    pump: "按住驗證",
+    verify: "真人驗證",
+    termsTitle: "購票服務條款",
+    reviews: [
+      "搶票界祖師爺。",
+      "手速比黃牛快。",
+      "追星耐心超人。",
+      "壓線入場。",
+      "偶像下輩子見。",
+    ],
+    success: "購票申請送出成功。",
+    fail: "門票已釋出。偶像在舞台上，你在排隊頁面上。",
     submit: "確認購票",
     confirm: "確認購票",
     certificate: "搶票受難證明書",
-    success: "恭喜搶票成功！",
     share: "搶到一張不存在的演唱會門票。",
-    fail: "下輩子再來搶。",
     acknowledgment: "本人確認有可能搶不到票。",
     readSuccess: "居然真的有人看條款。",
     terms: [
@@ -37,14 +44,14 @@ export const scenarios = {
     ],
     levels: [
       "歹勢，這位有人坐",
-      "手速不夠，信仰來湊",
+      "真人驗證",
       "購票條款落落長",
       "母湯按這顆",
       "有拜有票",
     ],
     departments: [
       "座位管理部",
-      "香火驗證部",
+      "真人驗證中心",
       "票務法務部",
       "訂單處理部",
       "宗教事務部",
@@ -71,8 +78,6 @@ export const scenarios = {
     prayer: "有拜有保庇，有擲沒保證。",
 
     badge: "神明指定搶票員",
-    rank: "搶票界傳奇",
-    mode: ["母湯售票", "正常售票"],
     runnerTip: "追著購票按鈕點，跑累了它就會停下來。",
   },
   course: {
@@ -83,16 +88,23 @@ export const scenarios = {
     description: "想修的課永遠額滿，不想修的課永遠有名額。",
     target: "課程",
     guide: "開放加退選，請認明課程代碼。",
-    energy: "學分值",
-    pump: "發電補學分",
-    verify: "學分驗證",
-    termsTitle: "修課規定",
+    energy: "真人驗證進度",
+    pump: "按住驗證",
+    verify: "學生真人驗證",
+    termsTitle: "加退選注意事項",
+    reviews: [
+      "選課界榜首。",
+      "學分收割機。",
+      "畢業指日可待。",
+      "學分驚險到手。",
+      "延畢預備軍。",
+    ],
+    success: "加選申請送出成功。",
+    fail: "加選資格已失效。別人在修學分，你在修心性。",
     submit: "確認加選",
     confirm: "確認加選",
     certificate: "選課受難證明書",
-    success: "恭喜加選成功！",
     share: "搶到一門根本不存在的課。",
-    fail: "下學期再見。",
     acknowledgment: "本人確認有可能延畢。",
     readSuccess: "同學，你比教授還認真。",
     terms: [
@@ -113,14 +125,14 @@ export const scenarios = {
     ],
     levels: [
       "歹勢，這堂課額滿了",
-      "學分不夠，信仰來湊",
+      "真人驗證",
       "修課規定比課本還厚",
       "加選按鈕不上課",
       "有拜有學分",
     ],
     departments: [
       "教務處・名額管理組",
-      "教務處・學分審核組",
+      "真人驗證中心",
       "教務處・課務組",
       "教務處・加選組",
       "教務處・學分祈福組",
@@ -147,8 +159,6 @@ export const scenarios = {
     prayer: "學分靠修，名額靠求。",
 
     badge: "神明指定加簽生",
-    rank: "選課界傳奇",
-    mode: ["母湯選課", "正常選課"],
     runnerTip: "追上「確認加選」，別讓它翹課。",
   },
   rail: {
@@ -159,16 +169,23 @@ export const scenarios = {
     description: "平常都有票，一到連假就只剩夢想。",
     target: "座位",
     guide: "列車即將進站，請認明座號。",
-    energy: "返鄉值",
-    pump: "發電催列車",
-    verify: "返鄉驗證",
-    termsTitle: "乘車須知",
+    energy: "真人驗證進度",
+    pump: "按住驗證",
+    verify: "旅客真人驗證",
+    termsTitle: "旅客乘車須知",
+    reviews: [
+      "返鄉界傳奇。",
+      "訂位達人。",
+      "有家歸得。",
+      "趕上最後一班車。",
+      "明年再回家。",
+    ],
+    success: "訂位申請送出成功。",
+    fail: "訂位已取消。列車已經出發，你還在原地。",
     submit: "確認訂位",
     confirm: "確認訂位",
     certificate: "返鄉受難證明書",
-    success: "恭喜返鄉有望！",
     share: "終於搶到一個不存在的返鄉座位。",
-    fail: "明年再回家。",
     acknowledgment: "本人確認有可能回不了家。",
     readSuccess: "恭喜通過閱讀測驗。",
     terms: [
@@ -189,7 +206,7 @@ export const scenarios = {
     ],
     levels: [
       "有家歸不得",
-      "車票不夠，信仰來湊",
+      "真人驗證",
       "乘車須知看袂完",
       "訂位按鈕先下車",
       "有拜有車位",
@@ -223,8 +240,6 @@ export const scenarios = {
     prayer: "有拜有保庇，返鄉看運氣。",
 
     badge: "神明指定返鄉客",
-    rank: "訂位界傳奇",
-    mode: ["母湯訂位", "正常訂位"],
     runnerTip: "追上「確認訂位」，別讓它先下車。",
   },
 };
@@ -296,3 +311,12 @@ export function reorder(
   [next[i], next[j]] = [next[j], next[i]];
   return next;
 }
+
+export const powers = ["眼力", "手力", "耐心", "反應", "誠意"];
+export const descriptions = [
+  "在不斷變動的名額中，找到並成功鎖定你的目標。",
+  "通過系統的真人驗證，證明你不是搶票機器人。",
+  "閱讀冗長的使用條款，完成所有必要確認事項。",
+  "追逐不斷逃跑的確認按鈕，把握送出申請的機會。",
+  "戰勝伺服器與網路壅塞，成功送出你的搶位申請。",
+];

@@ -1,7 +1,11 @@
 import M from "matter-js";
-import { clamp } from "./game";
+import { clamp, difficulty } from "./game";
 export function faces(power: number, target: number) {
-  return power < target - 5 ? "笑筊" : power > target + 5 ? "陰筊" : "聖筊";
+  return power < target - difficulty.tolerance
+    ? "笑筊"
+    : power > target + difficulty.tolerance
+      ? "陰筊"
+      : "聖筊";
 }
 export function guidance(p: number, t: number, n: number) {
   const near = Math.abs(p - t) <= 10 ? "神明似乎感受到你的誠意。" : "";

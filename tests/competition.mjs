@@ -18,10 +18,9 @@ try {
   const c = await p.context().newCDPSession(p);
   const heap = [];
   for (let i = 0; i < 4; i++) {
-    await btn("有拜有票特別場").click();
+    await btn("開始挑戰").click();
     await btn("開始搶票").click();
-    await p.locator(".ritual").waitFor();
-    await btn(/^擲筊$/).click();
+    await p.locator(".selection").waitFor();
     await btn("暫停").click();
     await btn("繼續遊戲").click();
     await btn("退出").click();

@@ -1,39 +1,78 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
-const live = process.env.CT_PAGES === "1";
-const url = live
-  ? "https://chenyi-yuan.github.io/cursed-ticket/"
-  : new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href;
-await Promise.all(
-  (live ? ["chrome"] : ["chrome", "msedge"]).map(async (channel) => {
-    const browser = await chromium.launch({ channel });
-    try {
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  await Promise.all(
+    ["concert", "course", "rail"].map(async (id, i) => {
       const p = await browser.newPage({
-        offline: !live,
-        viewport: { width: 1280, height: 720 },
+        offline: true,
+        viewport: { width: 1440, height: 900 },
       });
-      p.on("pageerror", console.error);
-      const response = await p.goto(url);
-      if (live) {
-        assert.equal(response.status(), 200);
-        await p
-          .getByText(/Public Preview/)
-          .first()
-          .waitFor();
-      }
-      await p.getByText("開始挑戰", { exact: false }).click({ timeout: 5000 });
-      await p.getByRole("button", { name: "開始搶票" }).click();
+      p.setDefaultTimeout(14000);
+      const btn = (name) => p.getByRole("button", { name });
+      await p.goto(
+        new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href,
+      );
+      await btn("開始挑戰").click();
+      await p.locator(".picker button").nth(i).click();
       const t = Date.now();
-      await p.getByText("下輩子再來搶。").waitFor({ timeout: 78000 });
-      console.log(channel, Date.now() - t);
-      assert.ok(Date.now() - t >= 62900);
-      if (channel === "chrome")
+      await p.locator(".launch").click();
+      await p.locator(".selection").waitFor();
+      const seen = [];
+      await p.evaluate(() => {
+        window.stages = new Set();
+        const el = document.querySelector("main");
+        window.stages.add(el.dataset.tier);
+        new MutationObserver(() => window.stages.add(el.dataset.tier)).observe(
+          el,
+          { attributes: true },
+        );
+      });
+      await p.locator(".result").waitFor({ timeout: 75000 });
+      console.log("timeout", id, Date.now() - t);
+      assert.deepEqual(await p.evaluate(() => [...window.stages]), [
+        "0",
+        "1",
+        "2",
+        "3",
+      ]);
+      assert.match(
+        await p.locator(".result").innerText(),
+        /工作階段終止・已強制登出/,
+      );
+      assert.match(await p.locator(".grade").innerText(), /ㄦ/);
+      assert.match(await p.locator(".stats").innerText(), /0 \/ 5/);
+      assert.ok(
+        (await p.locator(".result").innerText()).includes(
+          ["門票已釋出", "加選資格已失效", "訂位已取消"][i],
+        ),
+      );
+      if (i === 0)
         await p.screenshot({
-          path: "artifacts/v0.2.1/13-timeout-result.png",
+          path: "artifacts/v0.3.0/11-session-timeout.png",
           fullPage: true,
         });
-    } finally {
-      await browser.close();
-    }
-  }),
-);
+      const file = p.waitForEvent("download");
+      await btn("下載 PNG").click();
+      assert.ok((await file).suggestedFilename().endsWith(".png"));
+      await p.locator(".result .primary").click();
+      assert.equal(await p.locator(".play").getAttribute("data-scene"), id);
+      await btn("退出").click();
+      await btn("個人受難紀錄").click();
+      await p.getByText(/首次逾時紀錄/).click();
+      await p.waitForFunction(
+        () => JSON.parse(localStorage.ct01collection).regret,
+      );
+      const record = await p.evaluate(
+        () => Object.values(JSON.parse(localStorage.ct01scores))[0],
+      );
+      assert.equal(record.last.result, "exit");
+      assert.equal(record.firstFailure.result, "timeout");
+      assert.equal(record.exits, 1);
+      assert.equal(record.attempts, 1);
+      console.log(id, "retry, exit and regret PASS");
+    }),
+  );
+} finally {
+  await browser.close();
+}

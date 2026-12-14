@@ -31,13 +31,13 @@ test("倒數、暫停、掉幀與逾時", () => {
   g.action(159000, true, true);
   assert.equal(g.phase, "TIMEOUT");
   assert.equal(g.valid, 0);
-  assert.equal(rating(g.result())[0], "F");
-  g.start(2, true, 200000);
+  assert.equal(rating(g.result())[0], "ㄦ");
+  g.start(1, true, 200000);
   g.tick(300000);
   assert.equal(g.elapsed, 97000);
   assert.equal(g.phase, "PLAYING");
 });
-test("四關、過場與重置", () => {
+test("五關、過場與重置", () => {
   const g = new Game();
   g.start(0, false, 0);
   g.action(3500, false, false, true);
@@ -47,8 +47,14 @@ test("四關、過場與重置", () => {
     assert.equal(g.level, i + 1);
     assert.equal(g.times[i], 1000);
   }
+  assert.equal(g.phase, "LEVEL_COMPLETE");
+  assert.ok(!g.won);
+  g.tick(10900);
+  assert.equal(g.step, 4);
+  assert.ok(g.cast(g.targetPower, 10900));
+  g.action(13500, true, true);
   assert.ok(g.won);
-  assert.deepEqual([g.valid, g.invalid, g.tricks, g.clicks], [4, 1, 1, 1]);
+  assert.deepEqual([g.valid, g.invalid, g.tricks, g.clicks], [5, 1, 1, 1]);
   const r = g.result(),
     h = record(record({}, r), { ...r, elapsed: 5000 });
   assert.equal(h[historyKey(g.mode, g.name)].best, 4000);
@@ -59,18 +65,18 @@ test("四關、過場與重置", () => {
     g.level + g.valid + g.invalid + g.tricks + g.clicks + g.elapsed,
     0,
   );
-  assert.ok(!g.assist);
+  assert.ok(g.assist);
 });
 test("評級邊界不重疊", () => {
   const r = new Game().result();
   assert.deepEqual(
-    [20000, 20001, 35000, 35001, 45000, 45001, 59999].map(
-      (elapsed) => rating({ ...r, won: true, elapsed })[0],
+    [20000, 20001, 30000, 30000.01, 45000, 45001, 59999].map(
+      (elapsed) => rating({ ...r, won: true, completedLevels: 5, elapsed })[0],
     ),
-    ["SSS", "SS", "SS", "S", "S", "A", "A"],
+    ["ㄅ", "ㄆ", "ㄆ", "ㄇ", "ㄇ", "ㄈ", "ㄈ"],
   );
 });
-test("香火值與音量範圍、無儲存環境", () => {
+test("真人驗證與音量範圍、無儲存環境", () => {
   assert.equal(energy(95, 0, 12), 100);
   assert.equal(energy(2, 2000), 0);
   assert.equal(energy(90, 1000), energy(energy(90, 500), 500));
@@ -81,7 +87,15 @@ test("香火值與音量範圍、無儲存環境", () => {
 });
 
 import { table, faces } from "../src/cups";
-import { chaos, stage, events } from "../src/game";
+import {
+  chaos,
+  pressure,
+  events,
+  collect,
+  collected,
+  loadCollection,
+  sincere,
+} from "../src/game";
 import { certificateText } from "../src/certificate";
 test("固定步進，筊杯停穩後只判定一次，邊界與釋放", () => {
   for (const p of [0, 30, 39, 40, 55, 70, 71, 100])
@@ -107,20 +121,17 @@ test("固定步進，筊杯停穩後只判定一次，邊界與釋放", () => {
       assert.equal(world.engine.world.bodies.length, 0);
     }
 });
-test("崩潰指數及分界不改變特殊場關卡順序", () => {
-  assert.deepEqual([0, 25, 50, 75, 100].map(stage), [
-    "一切正常",
-    "略微母湯",
-    "開始起肖",
-    "系統往生",
-    "系統往生",
-  ]);
+test("壅塞四階與強制登出界線不改變關卡", () => {
+  assert.deepEqual(
+    [0, 19999, 20000, 40000, 50000, 60000].map(pressure),
+    [0, 0, 1, 2, 3, 4],
+  );
   assert.equal(chaos(99999, 1, 20), 100);
   assert.equal(chaos(-5, 0, -4), 0);
   const g = new Game();
-  g.start(3, false, 0);
+  g.start(0, false, 0);
   g.tick(3000);
-  assert.deepEqual(g.route, [4, 0, 1, 3]);
+  assert.deepEqual(g.route, [0, 1, 2, 3, 4]);
   g.track(1, "mouse", 4, 5);
   g.track(1, "mouse", 7, 9);
   g.track(2, "touch", 1, 2);
@@ -128,15 +139,15 @@ test("崩潰指數及分界不改變特殊場關卡順序", () => {
   assert.deepEqual(g.travel, { mouse: 5, touch: 8 });
   g.casts = 1;
   g.action(4100, true, true);
-  assert.equal(certificateText(g.result(), 1)[0], "神明指定搶票員");
+  assert.equal(certificateText(g.result(), 1)[0], "拖延售票・五力檢定");
   const a = g.result();
   g.assist = true;
   assert.notEqual(g.result().rulesetId, a.rulesetId);
-  g.start(4, false, 0);
+  g.start(1, false, 0);
   g.tick(80000);
   assert.ok(!g.done);
   g.action(81000, true, true);
-  assert.ok(g.won);
+  assert.ok(!g.won);
   assert.equal(events.length, 4);
 });
 test("舊紀錄保留，新完成率不以舊次數推估", () => {
@@ -150,7 +161,7 @@ test("舊紀錄保留，新完成率不以舊次數推估", () => {
   assert.equal(h[historyKey(0)].wins, 0);
   assert.equal(h[historyKey(0)].attempts, 1);
   assert.equal(h[historyKey(0)].best, undefined);
-  assert.equal(historyKey(1), "正常售票");
+  assert.equal(historyKey(1), "concert/unlimited/five-1");
 });
 
 import { guidance } from "../src/cups";
@@ -165,7 +176,7 @@ test("隱藏力度整數、提示、含邊界與同局固定", () => {
     assert.match(guidance(t + 6, t, 1), /太重.*感受到/);
   }
   const g = new Game();
-  g.start(3, false, 0);
+  g.start(0, false, 0);
   g.tick(3000);
   const target = g.targetPower;
   g.pause(3200);
@@ -173,15 +184,12 @@ test("隱藏力度整數、提示、含邊界與同局固定", () => {
   g.action(9000, false);
   assert.equal(g.targetPower, target);
 });
-test("四次選位，暫停、刁難、重置與正常模式", () => {
+test("四次選位，暫停、刁難、重置與無限模式", () => {
   const g = new Game();
-  for (const m of [0, 2, 3]) {
+  for (const m of [0, 1]) {
     g.start(m, true, 0);
     g.tick(3000);
-    if (m === 3) {
-      g.action(3100, true, true);
-      g.tick(4000);
-    }
+
     assert.equal(g.chooseSeat("A03"), 1);
     g.pause(4100);
     assert.equal(g.chooseSeat("A03"), 0);
@@ -194,11 +202,11 @@ test("四次選位，暫停、刁難、重置與正常模式", () => {
   g.start(1, true, 0);
   g.tick(3000);
   assert.equal(g.chooseSeat("A03"), 1);
-  assert.equal(g.tricks, 0);
+  assert.equal(g.tricks, 1);
 });
 test("誠意僅限當局，無儲存時評級、時間及目標不變", () => {
   const g = new Game();
-  g.start(3, false, 0);
+  g.start(0, false, 0);
   g.tick(3000);
   const t = g.targetPower;
   g.action(3500, true, true);
@@ -211,7 +219,7 @@ test("誠意僅限當局，無儲存時評級、時間及目標不變", () => {
   assert.deepEqual(rating(r), rating(g.result()));
   assert.equal(g.elapsed, r.elapsed);
   assert.equal(g.targetPower, t);
-  g.start(4, false, 5000);
+  g.start(1, false, 5000);
   assert.deepEqual(g.earned, []);
 });
 
@@ -255,7 +263,8 @@ test("三情境目標、證書與戰績分離，保留正常舊紀錄", () => {
     h = record(h, g.result());
   }
   assert.equal(Object.keys(h).length, 5);
-  assert.equal(h[historyKey(1)].best, 8765);
+  assert.equal(h["正常售票"].best, 8765);
+  assert.ok(!h[historyKey(1)]);
   assert.equal(h["母湯售票 ／ classic-2"], old);
   assert.equal(
     new Set(scenarioIds.map((id) => scenarios[id].certificate)).size,
@@ -289,7 +298,7 @@ test("課表與車廂交換維持身分及獨立次數，走道不提供位置",
     g.start(1, false, 0, id);
     g.tick(3000);
     g.chooseSeat(b.id);
-    assert.equal(g.seat, b.id);
+    assert.equal(g.seat, "");
   }
   assert.deepEqual(
     targets.rail.map((t) => t.id),
@@ -312,11 +321,11 @@ test("每局固定一項必要確認，僅在第三條至倒數第四條之間",
       n - 4,
     );
     const g = new Game();
-    for (const mode of [0, 1, 2, 3, 4]) {
+    for (const mode of [0, 1]) {
       g.start(mode, false, 0, id);
       const pos = g.ackIndex;
-      if (mode === 0 || mode === 2) assert.ok(pos >= 2 && pos <= n - 4);
-      else assert.equal(pos, -1);
+      assert.ok(pos >= 2 && pos <= n - 4);
+
       g.tick(3100);
       g.pause(3400);
       g.resume(6800);
@@ -325,20 +334,45 @@ test("每局固定一項必要確認，僅在第三條至倒數第四條之間",
     }
   }
 });
-test("閱讀與單頁車廂規則隔離舊紀錄，其他正常及擲筊單練不變", () => {
+
+test("六組獨立鍵，最後一秒出手鎖定時間，成功逾時互斥", () => {
+  const keys = new Set();
+  for (const scene of scenarioIds)
+    for (const m of [0, 1]) {
+      keys.add(historyKey(m, undefined, scene));
+      for (const when of [59999, 60000, 90000]) {
+        const g = new Game();
+        g.start(m, false, 0, scene);
+        for (const t of [3000, 3850, 4700, 5550]) g.action(t, true, true);
+        assert.equal(g.level, 4);
+        assert.equal(g.done, false);
+        const ok = g.cast(g.targetPower + 5, 6900 + when);
+        assert.equal(ok, m === 1 || when < 60000);
+        assert.equal(g.cast(g.targetPower, 7000 + when), false);
+        g.action(9900 + when, true, true);
+        g.tick(999999);
+        assert.equal(g.won, ok);
+        assert.equal(g.level, ok ? 5 : 4);
+        assert.equal(rating(g.result())[0], m ? "∞" : ok ? "ㄈ" : "ㄦ");
+        assert.equal(g.result().remainingTime, m ? null : ok ? 1 : 0);
+        assert.equal(g.earned.includes("limit"), !m && ok);
+      }
+    }
+  assert.equal(keys.size, 6);
+});
+test("主動退出不計入失敗、舊收藏不補造日期、極限成就不蓋誠意章", () => {
   const g = new Game();
-  for (const [mode, id, expected] of [
-    [0, "concert", "classic-4"],
-    [2, "course", "practice-4-layout2"],
-    [3, "rail", "taiwan-3-cabin3"],
-    [1, "rail", "normal-1-cabin3"],
-    [1, "concert", "normal-1"],
-    [1, "course", "normal-1-layout2"],
-    [4, "rail", "divine-practice-2"],
-  ] as const) {
-    g.start(mode, false, 0, id);
-    assert.equal(g.result().rulesetId, expected);
-    if (mode !== 1 && mode !== 4)
-      assert.ok(historyKey(mode, undefined, id).endsWith(expected));
-  }
+  g.start(0, false, 0);
+  g.exited = true;
+  assert.equal(rating(g.result())[0], "—");
+  const h = record({}, g.result());
+  assert.equal(h[historyKey(0)].attempts, 0);
+  assert.equal(h[historyKey(0)].firstFailure, undefined);
+  assert.equal(sincere({ earned: ["limit"] }), false);
+  assert.ok(sincere({ earned: ["exact"] }));
+  const prev = Object.keys(collected).length;
+  assert.ok(collect("friend"));
+  assert.ok(!collect("friend"));
+  assert.equal(Object.keys(collected).length, prev + 1);
+  assert.deepEqual(loadCollection(), {});
 });

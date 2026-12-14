@@ -32,10 +32,10 @@ export function Divine({ g, paused, reduce, act }: Props) {
   function launch(p: number, x = 160, dir = 0, angle = 0) {
     if (busy.current || paused || origin.current || g.phase !== "PLAYING")
       return;
+    if (!g.cast(p, performance.now())) return;
     busy.current = true;
     set(p);
-    g.casts++;
-    g.lastPower = p;
+
     sound.wood();
     say("驗證中，請等筊杯停穩…");
     const world = table(p, g.targetPower, x, dir, angle);
@@ -93,7 +93,7 @@ export function Divine({ g, paused, reduce, act }: Props) {
       flip([result !== "陰筊", result === "笑筊"]);
       if (result === "聖筊") {
         if (power === g.targetPower) g.unlock("exact");
-        say("聖筊！神明已讀，准你繼續挑戰。");
+        say("聖筊！申請已送達。");
         settled.current = 250;
         id = requestAnimationFrame(run);
       } else {

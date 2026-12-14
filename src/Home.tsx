@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { events } from "./game";
+import { useState } from "react";
+import { events, read, save, type Badge } from "./game";
 export const notice =
   "本作品為獨立製作的虛構互動遊戲，旨在探討人機互動、反向介面設計及操作摩擦。與任何真實售票平台、學校選課系統或交通訂位服務均無關聯。不提供實際交易或付款。";
 export function Logo() {
@@ -136,25 +136,21 @@ const announcements = [
   "伺服器正在進行沒有預計完成時間的維護。",
   "本系統已通過零位使用者驗收。",
 ];
+
+export const links = ["遊戲說明", "個人受難紀錄", "關於拖延"];
+type Find = (key: Badge) => void;
 export function Home({
   start,
   open,
-  reduce,
+  find,
 }: {
-  start: (i: number, event?: number) => void;
-  open: (s: string) => void;
-  reduce: boolean;
+  start: () => void;
+  open: (name: string) => void;
+  find: Find;
 }) {
-  const [idx, set] = useState(0),
-    [hold, toggle] = useState(reduce);
-  useEffect(() => {
-    if (hold || reduce) return;
-    const id = setInterval(
-      () => set((i) => (i + 1) % announcements.length),
-      6500,
-    );
-    return () => clearInterval(id);
-  }, [hold, reduce]);
+  const [t, pet] = useState(0),
+    [v, tap] = useState(0),
+    [stamp, cert] = useState(false);
   return (
     <>
       <section className="front">
@@ -168,15 +164,15 @@ export function Home({
             <br />
             <mark>不存在的位子</mark>。
           </h1>
-          <p>搶演唱會、搶選課、搶高鐵，你是哪種受害者？</p>
+          <p>搶票・搶課・搶位</p>
           <button
             className="primary"
             aria-label="開始挑戰"
-            onClick={() => start(0)}
+            onClick={() => start()}
           >
             開始挑戰　→
           </button>
-          <small>虛構互動遊戲　／　座位會跑，條款藏玄機</small>
+          <small>有拜有保庇，有按沒保證。</small>
         </div>
         <div className="bill">
           <div className="sun" />
@@ -191,96 +187,137 @@ export function Home({
               <br />
               <small>世界巡迴演唱會</small>
             </div>
-            <div className="stamp">
+            <button
+              className="stamp"
+              aria-label="品質認證章"
+              onClick={() => {
+                cert(!stamp);
+                find("quality");
+              }}
+            >
               品質極差
               <br />
               遊戲認證
-            </div>
+            </button>
             <div className="stub">
               座位 A-04　｜　限時 60 秒 <i />
             </div>
           </div>
-          <Tardy mood="running" />
+          <button
+            className="pal"
+            aria-label="拖拖"
+            onClick={() => {
+              pet((t % 4) + 1);
+              cert(false);
+              if (t === 3) find("friend");
+            }}
+          >
+            <Tardy
+              mood={
+                (["running", "idle", "panic", "tired", "celebrate"] as const)[t]
+              }
+            />
+          </button>
+          {(stamp || t > 0) && (
+            <b className="bubble" role="status">
+              {stamp
+                ? "品質極差認證・虛構品管部核發"
+                : [
+                    "",
+                    "歹勢，今天不賣票。",
+                    "別戳了，系統在看！",
+                    "我也在排隊啦。",
+                    "好啦，換你當我朋友。",
+                  ][t]}
+            </b>
+          )}
           <div className="charm">保庇</div>
         </div>
       </section>
-      <div className="moreModes">
-        <b>其他玩法</b>
-        <button onClick={() => start(1)}>正常售票</button>
-        <button onClick={() => start(2)}>∞ 無限輪迴</button>
-        <button onClick={() => start(3, 3)}>有拜有票特別場</button>
-        <span>有拜有保庇，有按沒保證。</span>
-      </div>
-      <div className="news">
-        <Tardy />
-        <b>拖拖公告</b>
-        <span>{announcements[idx]}</span>
-        <button
-          disabled={reduce}
-          aria-label={hold || reduce ? "繼續公告" : "暫停公告"}
-          onClick={() => toggle(!hold)}
-        >
-          {hold ? "▶" : "Ⅱ"}
-        </button>
-      </div>
-      <section id="events">
-        <div className="eventTitle">
-          <h2>近期受難活動</h2>
-          <b>虛構場次　/　點選查看玩法</b>
-        </div>
-        <div className="shows">
-          {events.map(([name, line, status], i) => (
-            <button key={i} onClick={() => open("活動 " + i)}>
-              <div className={"poster p" + i}>
-                <span>{["404", "R.I.P.", "99%", "聖筊"][i]}</span>
-                <small>0{i + 1} ／ LIVE</small>
-              </div>
-              <b>{name}</b>
-              <span>{line}</span>
-              <em>{status} ↗</em>
-            </button>
-          ))}
-        </div>
-      </section>
+
       <footer>
-        <span>{notice}</span>
+        <span>虛構互動遊戲・不提供實際交易</span>
+        <button onClick={() => open("虛構聲明")}>完整聲明</button>
         <button onClick={() => open("遊戲回饋")}>意見回饋</button>
-        <button onClick={() => open("關於拖延售票")}>關於拖延售票</button>
-        {location.protocol === "file:" ? (
-          <b>單檔離線版</b>
-        ) : (
-          <a href="./downloads/Cursed-Ticket.html" download>
-            下載離線版 ↓
-          </a>
-        )}
-        <span>
-          Design Against Usability.
-          <br />
-          v0.2.1　Public Preview · User Experience Refinement
-        </span>
+        <a
+          href={
+            location.protocol === "file:"
+              ? location.href
+              : "./downloads/Cursed-Ticket.html"
+          }
+          download="Cursed-Ticket.html"
+          onClick={(e) => {
+            if (location.protocol !== "file:") return;
+            e.preventDefault();
+            // Export the bundled assets only. Exclude mounted UI, game state and local records.
+            const tags = [
+              "meta",
+              "title",
+              "link[rel=icon]",
+              "style",
+              "script[type=module]:not([src])",
+            ];
+            const head = Array.from(
+              document.head.querySelectorAll(tags.join(",")),
+            )
+              .map((n) => n.outerHTML)
+              .join("\n");
+            const html =
+              '<!doctype html><html lang="zh-Hant-TW"><head>' +
+              head +
+              '</head><body style="margin:0"><div id="root"></div></body></html>';
+            const a = document.createElement("a");
+            a.download = "Cursed-Ticket.html";
+            a.href = URL.createObjectURL(
+              new Blob([html], { type: "text/html;charset=utf-8" }),
+            );
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+          }}
+        >
+          下載離線版 ↓
+        </a>
+        <button
+          className="version"
+          onClick={() => {
+            tap(v + 1);
+            if (v === 3) find("version");
+          }}
+        >
+          v0.3.0 · Five Powers Update
+        </button>
       </footer>
     </>
   );
 }
 const service = [
-  ["為什麼搶不到票？", "您的問題非常重要，因此我們決定先不處理。"],
-  ["為什麼按鈕一直跑？", "拖拖在趕下班。請嘗試重新整理您的耐心。"],
-  [
-    "為什麼要先拜拜？",
-    "特別場的虛構驗證。建議您先休息一下，神明可能也需要休息。",
-  ],
-  ["可以改善系統嗎？", "本公司正在努力研究如何避免改善使用者體驗。"],
+  ["為什麼我搶不到票？", "經查詢，您的問題確實存在。謝謝您的反映。"],
+  ["請問什麼時候會修好？", "我們已將您的問題轉交給尚未成立的技術部門。"],
+  ["我要找真人客服。", "真人客服正在進行真人驗證，請您稍候。"],
+  ["我還是想繼續反映。", "您的誠意已收到。至於問題，我們再研究研究。"],
 ];
+const archive = read<unknown>("posters", []);
+const seen = new Set<number>(
+  Array.isArray(archive)
+    ? archive.filter((i) => Number.isInteger(i) && i >= 0 && i < 4)
+    : [],
+);
+export function clearPosters() {
+  seen.clear();
+  save("posters", []);
+}
 export function Lobby({
   menu,
-  start,
   open,
+  find,
 }: {
   menu: string;
-  start: (i: number, event?: number) => void;
   open: (s: string) => void;
+  find: Find;
 }) {
-  const [q, ask] = useState(-1);
+  const [q, ask] = useState(0),
+    [view, show] = useState(-1);
+  if (menu === "虛構聲明") return <p>{notice}</p>;
   if (menu === "遊戲回饋")
     return (
       <>
@@ -309,35 +346,85 @@ export function Lobby({
         ))}
       </div>
     );
+
   if (menu === "已讀客服")
     return (
-      <div className="menu">
-        <b>拖延售票・已讀客服　／　虛構自動回覆</b>
-        {service.map(([s], i) => (
-          <button key={s} onClick={() => ask(i)}>
-            {s}
+      <div className="menu chat">
+        <small>拖延售票・虛構客服　／　本機對話</small>
+        <p>您好，很高興為您製造問題。請問今天遇到了什麼困難？</p>
+        {q > 0 && (
+          <>
+            <b>{service[q - 1][0]}</b>
+            <div className="reply" role="status">
+              <Tardy mood={q === 4 ? "celebrate" : "tired"} />
+              已讀　{service[q - 1][1]}
+            </div>
+          </>
+        )}
+        {q < 4 ? (
+          <button
+            className="yellow"
+            onClick={() => {
+              ask(q + 1);
+              if (q === 3) find("service");
+            }}
+          >
+            {service[q][0]}
           </button>
-        ))}
-        <div className="reply" role="status">
-          <Tardy mood={q < 0 ? "idle" : "tired"} />
-          {q < 0 ? "客服目前在線，但心不在。" : "已讀　" + service[q][1]}
-        </div>
+        ) : (
+          <b>客服已離線。</b>
+        )}
       </div>
     );
-  if (menu === "關於拖延售票")
+  if (menu === "關於拖延")
     return (
       <>
-        <p>虛構企業 · 讓等待成為一種藝術。</p>
+        <b>TARDY TICKET　／　拖延售票有限公司</b>
+        <p>拖延售票，讓等待成為一種藝術。</p>
+        <div className="menu">
+          {["已讀客服", "求神拜佛", "歷史受難活動", "企業部門"].map((n) => (
+            <button key={n} onClick={() => open(n)}>
+              {n}　↗
+            </button>
+          ))}
+        </div>
+        <details>
+          <summary>企業公告</summary>
+          {announcements.map((a) => (
+            <p key={a}>{a}</p>
+          ))}
+        </details>
+        <p>不是你手速太慢，是系統有病。</p>
+        <small>
+          ChenYi-Yuan 獨立製作　／　
+          <button
+            className="ink"
+            onClick={() => {
+              show(1);
+              find("author");
+            }}
+          >
+            誠意
+          </button>{" "}
+          出品
+        </small>
+        {view === 1 && <p>誠意・開發者的祕密署名。感謝你看到這裡！</p>}
         <p>
-          為提供更差的服務品質，我們持續努力。我們不是不賣票，只是不想賣給你。
+          <small>{notice}</small>
         </p>
+      </>
+    );
+  if (menu === "企業部門")
+    return (
+      <>
+        {" "}
         {[
           "客服部｜專門已讀不回",
           "資訊部｜負責維持系統不穩定",
           "研發部｜研究如何讓按鈕更難按",
           "財務部｜專門計算不存在的票款",
           "公關部｜為永遠不會改善的問題道歉",
-          "宗教事務部｜負責搶票祈福與香火值",
+          "宗教事務部｜負責搶票祈福與誠意審核",
           "使用者體驗部｜專門降低使用者體驗",
         ].map((s) => (
           <p key={s}>{s}</p>
@@ -347,35 +434,52 @@ export function Lobby({
     );
   if (menu === "求神拜佛")
     return (
-      <div className="menu">
-        <Tardy mood="celebrate" />
-        <b>有拜有票特別場　／　60 秒</b>
-        擲筊、選位、添香火、抓拖拖。向上拖曳或調整滑桿，依神明回應調整力度。
-        <button className="yellow" onClick={() => start(3, 3)}>
-          挑戰特別場
+      <div className="prayer">
+        <Tardy mood={q ? "celebrate" : "idle"} />
+        <h3>心誠則靈，心急則無位。</h3>
+        <button className="yellow" onClick={() => ask(q + 1)}>
+          雙手合十・祈福
         </button>
-        <button onClick={() => start(4, 3)}>無限輪迴・單練擲筊</button>
+        {q > 0 && (
+          <p>
+            願你有位，伺服器有空。　
+            <button className="ink" onClick={() => find("shrine")}>
+              誠意
+            </button>
+          </p>
+        )}
       </div>
     );
-  if (menu.startsWith("活動 ")) {
-    const i = Number(menu.slice(3));
+  if (menu === "歷史受難活動")
     return (
-      <div className="menu">
-        <b>虛構活動・{events[i][0]}</b>
-        {events[i][1]}　{events[i][2]}
-        <button className="yellow" onClick={() => start(i === 3 ? 3 : 0, i)}>
-          {i === 3 ? "有拜有票特別場" : "經典母湯售票"}　60 秒
-        </button>
-        <button onClick={() => start(1, i)}>正常售票</button>
-      </div>
+      <>
+        <b>虛構歷史活動　／　均已結束</b>
+        <p role="status">
+          {view < 0
+            ? "點開海報查看場次紀錄。"
+            : events[view].slice(1).join("　")}
+        </p>
+        <div className="shows historyCards">
+          {events.map(([name], i) => (
+            <button
+              key={name}
+              aria-pressed={seen.has(i)}
+              onClick={() => {
+                show(i);
+                seen.add(i);
+                save("posters", [...seen]);
+                if (seen.size === 4) find("archive");
+              }}
+            >
+              <div className={"poster p" + i}>
+                <span>{["404", "R.I.P.", "99%", "保庇"][i]}</span>
+                <small>0{i + 1} ／ LIVE</small>
+              </div>
+              <b>{name}</b>
+            </button>
+          ))}
+        </div>
+      </>
     );
-  }
   return null;
 }
-export const links = [
-  "近期受難活動",
-  "已讀客服",
-  "求神拜佛",
-  "個人受難紀錄",
-  "遊戲說明",
-];

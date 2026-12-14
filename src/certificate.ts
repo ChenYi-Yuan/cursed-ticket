@@ -1,31 +1,16 @@
 import { scenarios } from "./scenarios";
-import { type Result, rating, joke, events } from "./game";
+import { type Result, rating, joke, sincere, events } from "./game";
 export function certificateText(r: Result, attempts: number) {
-  const title =
-    attempts >= 5
-      ? "本公司資深受害者"
-      : r.casts && r.times.length
-        ? scenarios[r.scenarioId].badge
-        : r.won && r.mode !== 1
-          ? "職業按鈕捕手"
-          : r.mode === 0 && r.times.length >= 3
-            ? "條文鑑識員"
-            : r.mode === 0 && r.times.length >= 2
-              ? scenarios[r.scenarioId].energy + "專業工程師"
-              : "拖延售票・遊戲認證";
-  const line =
-    r.mode === 4
-      ? "經虛構神明驗證，具備合格信仰值。"
-      : r.won
-        ? "茲證明該名玩家，在拖延售票有限公司的百般刁難之下，仍" +
-          scenarios[r.scenarioId].share
-        : "茲證明該名玩家，已完整體驗本公司的優質拖延服務。";
+  const scene = scenarios[r.scenarioId];
   return [
-    title,
-    line,
-    r.won && r.elapsed > 57000 && r.mode !== 2 && r.mode !== 4
-      ? "人類最後希望。"
-      : joke(r),
+    attempts >= 5 ? "資深受難者" : "拖延售票・五力檢定",
+    r.won
+      ? scene.success +
+        (r.remainingTime === null
+          ? "五力挑戰完成。"
+          : "名額保留期限尚餘 " + (r.remainingTime / 1000).toFixed(2) + " 秒。")
+      : "工作階段終止・已強制登出。" + scene.fail,
+    joke(r),
   ];
 }
 export function paint(
@@ -54,7 +39,7 @@ export function paint(
     max = 875,
     color = ink,
   ) {
-    c.font = "900 " + size + "px Arial,sans-serif";
+    c.font = "900 " + size + "px 'Microsoft JhengHei','PingFang TC',sans-serif";
     c.fillStyle = color;
     c.fillText(s, x, y, max);
   }
@@ -62,6 +47,8 @@ export function paint(
   box(28, 28, 1024, 1294, yellow);
   box(56, 56, 968, 1238);
   box(63, 63, 954, 1224, paper);
+  for (let i = 0; i < 8700; i++)
+    box(65 + ((i * 317) % 949), 65 + ((i * 137) % 1218), 2, 1, "#9759131a");
   box(63, 63, 954, 210, yellow);
   text("一位難求　／　CURSED TICKET　　v" + r.version, 96, 118, 36);
   text(scene.certificate, 90, 211, 86);
@@ -91,8 +78,9 @@ export function paint(
     38,
   );
   box(95, 427, 890, 5);
-  text(line.slice(0, 22), 95, 490, 36);
-  text(line.slice(22), 95, 536, 36);
+  const split = line.indexOf("。") + 1;
+  text(line.slice(0, split), 95, 490, 36);
+  text(line.slice(split), 95, 536, 36);
   rows.forEach(([k, v], i) => {
     const x = 95 + (i % 3) * 301,
       y = 612 + Math.floor(i / 3) * 130;
@@ -108,14 +96,17 @@ export function paint(
   c.rotate(-0.13);
   c.strokeStyle = red;
   c.lineWidth = 10;
-  c.strokeRect(-144, -78, 299, 164);
-  text(grade, -102, 25, 110, 221, red);
-  text("受難資格審核通過", -119, 66, 26, 254, red);
+  c.translate(0, 12);
+  c.strokeRect(-111, -103, 222, 206);
+  c.lineWidth = 3;
+  c.strokeRect(-99, -91, 198, 182);
+  c.textAlign = "center";
+  text(grade, 0, 52, 146, 172, red);
   c.restore();
   c.fillStyle = ink;
   for (let i = 0; i < 36; i++) c.fillRect(65 + i * 27, 1089, 15, 5);
   for (let i = 0; i < 113; i++) box(91 + 8 * i, 1126, 1 + ((i * 5) % 7), 70);
-  if (r.earned.length) {
+  if (sincere(r)) {
     c.strokeStyle = red;
     c.lineWidth = 5;
     c.strokeRect(784, 1209, 198, 60);

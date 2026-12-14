@@ -1,15 +1,29 @@
-import { chromium } from "@playwright/test";
-import assert from "node:assert/strict";
+import { verifyDivine } from "./divine.mjs";
 import { readTerms } from "./terms.mjs";
-const base = "artifacts/v0.2.1/mod21-22/";
-for (const channel of ["chrome", "msedge"]) {
-  const browser = await chromium.launch({ channel });
-  try {
-    const p = await browser.newPage({ hasTouch: true, offline: true });
-    const failures = [];
-    p.on("pageerror", (e) => failures.push(e));
+import { chromium } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const dir = "artifacts/v0.3.0/";
+const unlimited = process.argv.includes("--unlimited");
+const browser = await chromium.launch({
+  channel: unlimited ? "msedge" : "chrome",
+});
+try {
+  async function run(id, i) {
+    const touch = unlimited ? i === 2 : i === 1,
+      channel = unlimited ? "Edge" : "Chrome";
+    const p = await browser.newPage({
+      hasTouch: true,
+      offline: true,
+      viewport: touch
+        ? { width: 390, height: 844 }
+        : { width: 1440, height: 900 },
+    });
+    p.setDefaultTimeout(14000);
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e));
     p.on("request", (r) => {
-      if (/^https?:/.test(r.url())) failures.push(r.url());
+      if (/^http/.test(r.url())) errors.push(r.url());
     });
     await p.addInitScript(() => {
       const original = CanvasRenderingContext2D.prototype.fillText;
@@ -23,260 +37,223 @@ for (const channel of ["chrome", "msedge"]) {
       new URL("../dist-offline/Cursed-Ticket.html", import.meta.url).href,
     );
     const btn = (name) => p.getByRole("button", { name }),
-      wait = (n) => p.waitForTimeout(n);
-    for (const [
-      id,
-      label,
-      code,
-      place,
-      verify,
-      pump,
-      terms,
-      submit,
-      cert,
-      num,
-    ] of [
-      [
-        "course",
-        "開始搶課",
-        "CS001",
-        "拖延大學學生選課系統",
-        "學分驗證",
-        "發電補學分",
-        "修課規定",
-        "確認加選",
-        "選課受難證明書",
-        14,
-      ],
-      [
-        "rail",
-        "開始搶位",
-        "1A",
-        "拖延高速鐵道",
-        "返鄉驗證",
-        "發電催列車",
-        "乘車須知",
-        "確認訂位",
-        "返鄉受難證明書",
-        16,
-      ],
-    ]) {
-      const touch = (channel === "chrome") === (id === "course");
-      await p.setViewportSize(
-        touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+      wait = (n) => p.waitForTimeout(n),
+      use = (l) => (touch ? l.tap() : l.click());
+    const shot = async (n) =>
+      p.screenshot({ path: dir + n + ".png", fullPage: true });
+    await use(btn("開始挑戰"));
+    await use(p.locator(".picker button").nth(i));
+    if (unlimited) await use(btn(/無限模式/));
+    await use(
+      btn(unlimited ? "開始無限挑戰" : ["開始搶票", "開始搶課", "開始搶位"][i]),
+    );
+    await p.locator(".selection").waitFor();
+    if (unlimited) {
+      await p.waitForFunction(
+        () =>
+          document.querySelector(".hud strong")?.textContent.includes("∞ 6"),
+        undefined,
+        { timeout: 70000 },
       );
-      const use = async (l) => (touch ? l.tap() : l.click());
-      await use(btn("開始挑戰"));
-      await use(btn(label));
-      let target = p.locator('[data-target="' + code + '"]');
-      await target.waitFor();
-      const capture = async (level) => {
-        assert.equal(
-          await p.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-          true,
-        );
-        assert.doesNotMatch(
-          await p.locator(".play").innerText(),
-          id === "course"
-            ? /購票|演唱會|車廂|乘車須知|舞台/
-            : /演唱會|加選|學分|舞台|購票/,
-        );
-        await p.screenshot({
-          path:
-            base +
-            "immersion/" +
-            id +
-            "-" +
-            (touch ? "mobile" : "desktop") +
-            "-" +
-            level +
-            ".png",
-          fullPage: true,
-        });
-      };
-      const assertCabin = async () => {
-        await wait(180);
-        const result = await p.locator(".cabin").evaluate((el) => {
-          const root = document.documentElement,
-            seats = [...el.querySelectorAll("button")],
-            hud = document.querySelector(".hud").getBoundingClientRect(),
-            box = el.getBoundingClientRect();
-          return {
-            n: seats.length,
-            rows: el.querySelectorAll(".aisle").length,
-            overflow: [
-              root.scrollHeight - innerHeight,
-              root.scrollWidth - innerWidth,
-              el.scrollHeight - el.clientHeight,
-              el.scrollWidth - el.clientWidth,
-            ],
-            visible: seats.every((s) => {
-              const r = s.getBoundingClientRect();
-              return (
-                r.height >= 40 &&
-                r.width >= 36 &&
-                r.top >= box.top &&
-                r.top >= hud.bottom &&
-                r.bottom <= Math.min(innerHeight, box.bottom) &&
-                r.left >= box.left &&
-                r.right <= box.right
-              );
-            }),
-          };
-        });
-        console.log(channel, p.viewportSize(), result);
-        assert.equal(result.n, result.rows * 5);
-        assert.ok(result.rows > 0 && result.rows <= 13 && result.visible);
-        assert.deepEqual(result.overflow, [0, 0, 0, 0]);
-        return result.rows;
-      };
-      await capture(1);
-      if (id === "course") {
-        assert.equal(await p.locator("tbody tr").count(), 8);
-        assert.equal(await p.locator("thead th").count(), 8);
-        await p.locator("[data-target=CS002]").click({ force: true });
-        assert.match(await p.locator(".bulletin").innerText(), /額滿/);
-      } else {
-        const rows = await assertCabin();
-        if (touch) assert.ok(rows < 13);
-        else {
-          target = p.locator(".cabin .yellow").last();
-          const tracked = await target.getAttribute("data-target");
-          target = p.locator('[data-target="' + tracked + '"]');
-        }
-      }
-      assert.ok((await p.locator(".dept").innerText()).includes(place));
+      await p.waitForFunction(
+        () =>
+          parseFloat(
+            document.querySelector(".hud strong")?.textContent.slice(1),
+          ) >= 60.1,
+        undefined,
+        { timeout: 70000 },
+      );
+      assert.equal(await p.locator(".selection").count(), 1);
+    }
+    const target = p.locator(
+      '[data-target="' + ["A03", "CS001", "1A"][i] + '"]',
+    );
+    const capture = async (n) => {
       assert.ok(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      if (channel === "chrome")
-        await p.screenshot({
-          path: base + num + "-" + id + "-scenario.png",
-          fullPage: true,
-        });
-      const chosen = await target.getAttribute("data-target");
-      for (let i = 0; i < 4; i++) {
-        if (id === "rail" && !touch && i === 1) {
-          for (const [width, height] of [
-            [1920, 1080],
-            [1280, 720],
-            [768, 1024],
-            [390, 844],
-            [320, 568],
-            [844, 390],
-            [568, 320],
-            [1440, 900],
-          ]) {
-            await p.setViewportSize({ width, height });
-            await assertCabin();
-            assert.ok(await target.isVisible());
-            await p.screenshot({ path: base + "resize-" + width + ".png" });
-          }
-        }
+      if (!unlimited) await shot(n);
+    };
+    const code = ["A03", "CS001", "1A"][i];
+    const assertCabin = async () => {
+      await wait(180);
+      const result = await p.locator(".cabin").evaluate((el) => {
+        const root = document.documentElement,
+          seats = [...el.querySelectorAll("button")],
+          hud = document.querySelector(".hud").getBoundingClientRect(),
+          box = el.getBoundingClientRect();
+        return {
+          n: seats.length,
+          rows: el.querySelectorAll(".aisle").length,
+          overflow: [
+            root.scrollHeight - innerHeight,
+            root.scrollWidth - innerWidth,
+            el.scrollHeight - el.clientHeight,
+            el.scrollWidth - el.clientWidth,
+          ],
+          visible: seats.every((s) => {
+            const r = s.getBoundingClientRect();
+            return (
+              r.height >= 40 &&
+              r.width >= 36 &&
+              r.top >= box.top &&
+              r.top >= hud.bottom &&
+              r.bottom <= Math.min(innerHeight, box.bottom) &&
+              r.left >= box.left &&
+              r.right <= box.right
+            );
+          }),
+        };
+      });
+      console.log(channel, p.viewportSize(), result);
+      assert.equal(result.n, result.rows * 5);
+      assert.ok(result.rows > 0 && result.rows <= 13 && result.visible);
+      assert.deepEqual(result.overflow, [0, 0, 0, 0]);
+      return result.rows;
+    };
 
-        if (!touch && i === 2) await target.press("Enter");
-        else await use(target);
-        if (i < 3) {
-          assert.ok(await target.isVisible());
-          if (id === "course")
-            assert.match(
-              await target.getAttribute("aria-label"),
-              /CS001 系統崩潰概論/,
-            );
-          else
-            assert.ok(
-              await p
-                .locator(".cabin button")
-                .evaluateAll((els) =>
-                  els.every((el) => el.style.gridColumn !== "4"),
-                ),
-            );
+    if (id === "rail") {
+      await assertCabin();
+      if (!unlimited) {
+        const pinned = await p
+          .locator(".cabin .yellow")
+          .last()
+          .getAttribute("data-target");
+        await use(p.locator('[data-target="' + pinned + '"]'));
+        for (const [width, height] of [
+          [1920, 1080],
+          [1280, 720],
+          [768, 1024],
+          [390, 844],
+          [320, 568],
+          [844, 390],
+          [568, 320],
+          [1440, 900],
+        ]) {
+          await p.setViewportSize({ width, height });
+          await assertCabin();
+          assert.ok(
+            await p.locator('[data-target="' + pinned + '"]').isVisible(),
+          );
         }
+      } else await shot("rail-mobile");
+    }
+    if (i === 1) {
+      assert.equal(await p.locator("tbody tr").count(), 8);
+      await p.locator("[data-target=CS002]").click({ force: true });
+      assert.match(await p.locator(".bulletin").innerText(), /額滿/);
+    }
+    await capture(
+      ["04-concert-seat", "05-course-table", "06-rail-carriage"][i],
+    );
+    for (let k = 0; k < 4; k++) {
+      if (k === 2 && !touch) await target.press("Enter");
+      else await use(target);
+      if (k < 3) {
+        assert.ok(await target.isVisible());
+        assert.match(await target.getAttribute("aria-label"), new RegExp(code));
       }
-      await btn(pump).waitFor();
-      await capture(2);
-      assert.ok((await p.locator(".play").innerText()).includes(verify));
-      for (let i = 0; i < 16 && (await btn(pump).count()); i++) {
-        await use(btn(pump));
-        await wait(70);
-      }
+    }
+    const pump = btn("按住驗證");
+    await pump.waitFor();
+    assert.ok(
+      (await p.locator(".play").innerText()).includes(
+        ["真人驗證", "學生真人驗證", "旅客真人驗證"][i],
+      ),
+    );
+    if (i === 0 && !unlimited) {
+      await pump.focus();
+      await p.keyboard.down("Space");
+      await wait(1600);
+      await shot("07-human-verification");
       await p.locator(".reader").waitFor();
-      assert.ok((await p.locator(".play").innerText()).includes(terms));
-      await capture(3);
-      await readTerms(p, {
-        touch,
-        scene: id,
-        shot: (state) => capture("terms-" + state),
-      });
-      await btn(submit).waitFor();
-      await capture(4);
-      for (let i = 0; i < 8 && (await btn(submit).count()); i++) {
-        await use(btn(submit));
-        await wait(440);
-      }
-      await p.locator(".result").waitFor();
-      await p
-        .getByText(id === "course" ? "恭喜加選成功！" : "恭喜返鄉有望！")
-        .waitFor();
-      await p.screenshot({
-        path:
-          base +
-          "immersion/" +
-          id +
-          "-" +
-          (touch ? "mobile" : "desktop") +
-          "-result.png",
-        fullPage: true,
-      });
-      const data = await p.evaluate(() => ({
-        texts: window.printed,
-        records: Object.values(JSON.parse(localStorage.ct01scores)),
-      }));
-      const r = data.records.find((rec) => rec.last.scenarioId === id).last;
-      assert.equal(r.seat, chosen);
-      assert.ok(r.won);
-      assert.equal(r.tricks, 7);
+      await p.keyboard.up("Space");
+    } else {
+      for (let j = 0; j < 22 && (await pump.count()); j++) await use(pump);
+    }
+    await readTerms(p, {
+      touch,
+      scene: id,
+      shot: async (state) => {
+        if (!unlimited && i === 1 && state === "checked")
+          await shot("08-hidden-agreement");
+      },
+    });
+    const runner = btn(["確認購票", "確認加選", "確認訂位"][i]);
+    await runner.waitFor();
+    if (i === 0) await capture("09-runaway-button");
+    for (let k = 0; k < 10 && (await runner.count()); k++) {
+      const a = await p.locator(".arena").boundingBox(),
+        r = await runner.boundingBox();
       assert.ok(
-        data.texts.includes(cert) &&
-          data.texts.some((t) => t.includes("一位難求") && t.includes("0.2.1")),
+        r.x >= a.x &&
+          r.y >= a.y &&
+          r.x + r.width <= a.x + a.width &&
+          r.y + r.height <= a.y + a.height,
       );
-      assert.ok(!data.texts.includes("誠意認證"));
-      assert.equal(await p.locator("canvas").getAttribute("aria-label"), cert);
-      const pending = p.waitForEvent("download");
-      await use(btn("下載 PNG"));
-      const file = await pending;
-      if (channel === "chrome")
-        await file.saveAs(base + (num + 1) + "-" + id + "-certificate.png");
-      console.log(channel, id, touch ? "touch" : "mouse", r.elapsed, r.tricks);
-      await use(btn("返回首頁"));
+      await use(runner);
+      await wait(430);
     }
-    for (const [name, phrase] of [
-      ["開始搶課", "但教務處沒有。"],
-      ["開始搶位", "但連假沒有空位。"],
-    ]) {
-      await btn("有拜有票特別場").click();
-      await btn(name).click();
-      const seal = p.locator(".seal");
-      for (let i = 0; i < 5; i++) await seal.press("Enter");
-      await p.getByText("神明看見了你的誠意，" + phrase).waitFor();
-      await p.screenshot({
-        path:
-          base +
-          "immersion/" +
-          (name === "開始搶課" ? "course" : "rail") +
-          "-" +
-          channel +
-          "-divine.png",
-        fullPage: true,
-      });
-      await btn("退出").click();
-    }
-    assert.deepEqual(failures, []);
-  } finally {
-    await browser.close();
+    await p.getByText("正在傳送您的申請……").waitFor();
+    assert.equal(await p.locator(".result").count(), 0);
+    await verifyDivine(p, {
+      touch,
+      seal: i === 0,
+      shot: async (n) => {
+        if (i === 0) await capture(n);
+      },
+    });
+    const result = await p.locator(".result").innerText();
+    assert.ok(result.includes(["購票", "加選", "訂位"][i] + "申請送出成功。"));
+    const [rec, texts] = await p.evaluate(() => [
+      Object.values(JSON.parse(localStorage.ct01scores))[0],
+      window.printed,
+    ]);
+    const r = rec.last;
+    assert.equal(r.completedLevels, 5);
+    assert.equal(r.seat, code);
+    assert.equal(r.scenarioId, id);
+    assert.equal(r.modeId, unlimited ? "unlimited" : "timed");
+    assert.equal(r.tricks, i === 2 && !unlimited ? 9 : 8);
+    assert.equal(rec.attempts, 1);
+    assert.equal(r.levelDuration.length, 5);
+    assert.ok(unlimited ? r.elapsed > 60000 : r.elapsed < 60000);
+    assert.ok(texts.includes(["搶票", "選課", "返鄉"][i] + "受難證明書"));
+    assert.ok(texts.includes("5 / 5"));
+    assert.equal(
+      texts.includes("誠意認證"),
+      r.earned.includes("stamp") || r.earned.includes("exact"),
+    );
+    const grade = (await p.locator(".grade").innerText())[0];
+    assert.ok(
+      (unlimited ? "∞" : "ㄅㄆㄇㄈ").includes(grade) && texts.includes(grade),
+    );
+    if (i === 0)
+      await shot(unlimited ? "14-unlimited-result" : "12-zhuyin-ranking");
+    const download = p.waitForEvent("download");
+    await btn("下載 PNG").click();
+    const file = await download;
+    const bytes = readFileSync(await file.path());
+    assert.equal(bytes.readUInt32BE(16), 1080);
+    assert.equal(bytes.readUInt32BE(20), 1350);
+    if (!unlimited && i === 0)
+      await file.saveAs(dir + "13-sincerity-certificate.png");
+    console.log(id, r.modeId, grade, r.elapsed, r.times, r.earned);
+    await p.locator(".result .primary").click();
+    assert.equal(await p.locator(".play").getAttribute("data-scene"), id);
+    assert.equal(
+      (await p.locator(".clock strong").innerText()).includes("∞"),
+      unlimited,
+    );
+    await btn("退出").click();
+    assert.deepEqual(errors, []);
+    await p.close();
   }
+  const cases = ["concert", "course", "rail"];
+  if (unlimited) await Promise.all(cases.map(run));
+  else for (const [i, id] of cases.entries()) await run(id, i);
+} finally {
+  await browser.close();
 }
