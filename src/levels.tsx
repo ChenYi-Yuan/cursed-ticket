@@ -15,46 +15,58 @@ export const prompts = [
   "請證明您不是機器人。",
   "請閱讀並同意服務條款。",
   "最後一步！請送出訂單。",
-  "請完成神明驗證，證明您與本場演唱會有緣。",
+  "神明的心意，請自行揣摩。",
 ];
 export const tips = [
-  "追著同一個黃座位點，它最多逃兩次。",
+  "請點選黃色空位，座位溜走就換個位置試試。",
   "連按或長按集滿香火值，也可以按住空白鍵。",
-  "先勾選，再把掉落的條款拉到上方回收區，或按逐條移除。",
+  "先勾選，將掉落的條款逐一拖到上方回收區，再勾選。鍵盤用空白鍵抓放、↑ 搬運。",
   "追著按鈕點，跑累了它就會停下來。",
-  "遊戲規則：往上拖或調力度到 40–70% 再擲筊，一平一凸即通過。",
+  "有拜有保庇，有擲沒保證。",
 ];
 export function Seats({ g, act, reduce }: Props) {
   const [slots, set] = useState(() => Array.from({ length: 16 }, (_, i) => i));
-  const runs = useRef(Array(16).fill(0)),
-    cooldown = useRef(0);
   const [msg, say] = useState("舞台　／　請認明座號");
-  function flee(i: number, id: number, x: number, y: number) {
-    if (g.mode === 1 || runs.current[id] >= (g.assist ? 1 : 2)) return false;
-    const dx = i % 4,
-      dy = i >> 2;
-    const targets = slots
-      .map((_, j) => j)
-      .filter((j) => Math.abs((j % 4) - dx) + Math.abs((j >> 2) - dy) === 1);
-    const dot = (j: number) => ((j % 4) - dx) * x + ((j >> 2) - dy) * y;
-    const j = targets.sort((a, b) => dot(b) - dot(a))[0];
+  const press = useRef<{ id: number; x: number; y: number; p: number } | null>(
+    null,
+  );
+  const available = [1, 4, 6, 9, 11, 14];
+  function choose(i: number, id: number) {
+    if (!available.includes(id)) {
+      act(false);
+      say("這個位置已被占用，請選黃色空位。");
+      return;
+    }
+    const n = g.chooseSeat();
+    if (!n) return;
+    if (g.mode === 1 || n === 4) {
+      g.seat = [
+        "柱子後方 VIP 區",
+        "看得到螢幕看不到人區",
+        "只聞其聲不見其人區",
+        "舞台背面第一排",
+        "神明保留席",
+        "柱子後方 VIP 區",
+      ][available.indexOf(id)];
+      act(true, true);
+      return;
+    }
     const next = [...slots];
+    const j =
+      n === 2
+        ? slots.findIndex((v) => v !== id && available.includes(v))
+        : i + (i % 4 === 3 ? -1 : 1);
     next[i] = slots[j];
     next[j] = id;
     set(next);
-    runs.current[id]++;
-    g.tricks++;
+    say(
+      ["", "歹勢，這位有人坐。", "這張票跟你無緣啦！", "母湯啦！我真的累矣。"][
+        n
+      ],
+    );
     voice("seat");
     sound.tone(750, 160, 0.18);
-    cooldown.current = performance.now() + 420;
-    say(
-      "座位 " +
-        (id + 1) +
-        (runs.current[id] >= (g.assist ? 1 : 2)
-          ? " 跑累了！快點它。"
-          : "：母湯啦，這張不要買。"),
-    );
-    return true;
+    act(true);
   }
   return (
     <>
@@ -63,52 +75,60 @@ export function Seats({ g, act, reduce }: Props) {
       </div>
       <div className="seats">
         {slots.map((id, i) => {
-          const free = [1, 4, 6, 9, 11, 14].includes(id);
+          const free = available.includes(id);
           return (
             <button
               key={id}
-              className={free ? "yellow" : ""}
+              className={
+                free
+                  ? "yellow" +
+                    (!reduce && g.seatAttemptCount === 3 ? " tiredSeat" : "")
+                  : ""
+              }
               aria-disabled={!free}
               tabIndex={free ? 0 : -1}
               style={{ gridColumn: (i % 4) + 1, gridRow: (i >> 2) + 1 }}
+              onPointerDown={(e) => {
+                if (e.isPrimary && e.button === 0) {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  press.current = {
+                    id,
+                    p: e.pointerId,
+                    x: e.clientX,
+                    y: e.clientY,
+                  };
+                }
+              }}
               onPointerMove={(e) => {
+                const a = press.current;
                 if (
-                  !free ||
-                  reduce ||
-                  e.pointerType !== "mouse" ||
-                  performance.now() < cooldown.current ||
-                  e.buttons
+                  a &&
+                  a.p === e.pointerId &&
+                  Math.hypot(a.x - e.clientX, a.y - e.clientY) > 10
+                )
+                  press.current = null;
+              }}
+
+              onPointerCancel={() => (press.current = null)}
+              onKeyDown={(e) => {
+                if (e.repeat) e.preventDefault();
+              }}
+              onClick={(e) => {
+                const a = press.current;
+                press.current = null;
+                if (
+                  e.detail &&
+                  (!a ||
+                    a.id !== id ||
+                    Math.hypot(a.x - e.clientX, a.y - e.clientY) > 10)
                 )
                   return;
-                const r = e.currentTarget.getBoundingClientRect(),
-                  x = r.left + r.width / 2 - e.clientX,
-                  y = r.top + r.height / 2 - e.clientY;
-                if (Math.hypot(x, y) < 40) flee(i, id, x, y);
-              }}
-              onClick={() => {
-                if (!free) {
-                  act(false);
-                  say("這個位置已被占用，請選黃色空位。");
-                  return;
-                }
-                if (flee(i, id, 1, 0)) act(false);
-                else {
-                  g.seat = [
-                    "柱子後方 VIP 區",
-                    "看得到螢幕看不到人區",
-                    "只聞其聲不見其人區",
-                    "舞台背面第一排",
-                    "神明保留席",
-                    "柱子後方 VIP 區",
-                  ][[1, 4, 6, 9, 11, 14].indexOf(id)];
-                  act(true, true);
-                }
+                choose(i, id);
               }}
             >
               {free ? (
                 <>
-                  <b>▰ {id + 1}</b>{" "}
-                  {runs.current[id] >= (g.assist ? 1 : 2) ? "累了" : "空位"}
+                  <b>▰ {id + 1}</b> {g.seatAttemptCount === 3 ? "累了" : "空位"}
                 </>
               ) : g.mode === 1 ? (
                 "已售出"
@@ -257,28 +277,45 @@ const terms = [
   "本公司保留拖延一切的權利。",
   "您同意本公司可能不同意。",
 ];
+const termIds = terms.map((_, i) => i);
+const recycleHeight = 75;
+function termStart(i: number, revision: number) {
+  const side = (i + revision) % 2 ? 1 : -1;
+  return {
+    x: 160 + side * (12 + (revision % 3) * 6),
+    y: 100 + i * 46,
+    angle: side * 0.018,
+  };
+}
 export function Terms({ g, paused, act, reduce }: Props) {
   const [revision, reload] = useState(0);
   const burst = useRef<HTMLDivElement>(null);
   const [fallen, fall] = useState(false),
-    [ids, set] = useState<number[]>([]);
+    [ids, setIds] = useState(termIds);
   const field = useRef<HTMLDivElement>(null),
     world = useRef<M.Engine | null>(null),
     blocks = useRef<M.Body[]>([]),
-    drag = useRef<{ id: number; x: number; y: number; p: number } | null>(null);
+    drag = useRef<{
+      id: number;
+      x: number;
+      y: number;
+      p: number;
+      startY: number;
+    } | null>(null);
   useEffect(() => {
     if (!fallen) return;
     const e = M.Engine.create();
     world.current = e;
     const wall = (x: number, y: number, w: number, h: number) =>
       M.Bodies.rectangle(x, y, w, h, { isStatic: true });
-    blocks.current = terms.map((_, i) =>
-      M.Bodies.rectangle(155 + (i % 2) * 14, 28 + 50 * i, 244, 43, {
+    blocks.current = termIds.map((i) => {
+      const { x, y, angle } = termStart(i, revision);
+      return M.Bodies.rectangle(x, y, 244, 43, {
         friction: 0.65,
         restitution: 0.22,
-        angle: (i % 2 ? 1 : -1) * 0.035,
-      }),
-    );
+        angle,
+      });
+    });
     M.Composite.add(e.world, [
       wall(160, 340, 420, 80),
       wall(160, -40, 420, 80),
@@ -306,6 +343,8 @@ export function Terms({ g, paused, act, reduce }: Props) {
       }
     });
     return () => {
+      drag.current = null;
+      blocks.current = [];
       M.Events.off(e, "collisionStart");
       M.Composite.clear(e.world, false);
       M.Engine.clear(e);
@@ -314,7 +353,7 @@ export function Terms({ g, paused, act, reduce }: Props) {
   }, [fallen, revision]);
   useEffect(() => {
     drag.current = null;
-    if (!fallen || paused) return;
+    if (!fallen || paused || !ids.length) return;
     let raf = 0,
       t = performance.now(),
       acc = 0;
@@ -335,7 +374,9 @@ export function Terms({ g, paused, act, reduce }: Props) {
         }
         const { x, y } = body.position;
         if (!(x >= 0 && x <= 320 && y >= 0 && y <= 300)) {
-          M.Body.setPosition(body, { x: 160, y: 30 + i * 50 });
+          M.Body.setPosition(body, termStart(i, revision));
+          M.Body.setAngularVelocity(body, 0);
+          M.Body.setAngle(body, 0);
           M.Body.setVelocity(body, { x: 0, y: 0 });
         }
         const el = field.current?.querySelector<HTMLElement>(
@@ -356,39 +397,69 @@ export function Terms({ g, paused, act, reduce }: Props) {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [fallen, paused, ids, revision]);
-  function remove(i: number) {
-    if (g.assist) {
-      ids.forEach((j) =>
-        M.Composite.remove(world.current!.world, blocks.current[j]),
-      );
-      set([]);
-    } else {
-      M.Composite.remove(world.current!.world, blocks.current[i]);
-      set(ids.filter((j) => j !== i));
-    }
-    sound.tone(390, 680);
-    act(true);
+  function point(e: PointerEvent) {
+    const rect = field.current!.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) * 320) / rect.width,
+      y: ((e.clientY - rect.top) * 300) / rect.height,
+    };
   }
   function move(e: PointerEvent) {
     const d = drag.current;
-    if (d && d.p === e.pointerId) {
-      const r = field.current!.getBoundingClientRect();
-      d.x = 122 + clamp(((e.clientX - r.left) * 320) / r.width - 122, 76);
-      d.y = 22 + clamp(((e.clientY - r.top) * 300) / r.height - 22, 256);
+    if (!d || d.p !== e.pointerId) return;
+    const { x, y } = point(e);
+    d.x = 122 + clamp(x - 122, 76);
+    d.y = 22 + clamp(y - 22, 256);
+  }
+  function cancelDrag(e: PointerEvent) {
+    if (drag.current?.p === e.pointerId) drag.current = null;
+  }
+  function transport(i: number, key: string) {
+    if (paused || !world.current) return;
+    const d = drag.current;
+    if (key === " " || key === "Enter") {
+      if (!d) {
+        const { x, y } = blocks.current[i].position;
+        drag.current = { id: i, x, y, p: -1, startY: y };
+      } else if (d.p === -1 && d.id === i) {
+        release(d.x, d.y);
+      }
+    } else if (d?.p === -1 && d.id === i) {
+      if (key === "Escape") drag.current = null;
+      else d.y = 22 + clamp(d.y - 22 + (key === "ArrowUp" ? -32 : 32), 256);
     }
+  }
+  function drop(e: PointerEvent) {
+    if (drag.current?.p !== e.pointerId) return;
+    const { x, y } = point(e);
+    release(x, y);
+  }
+  function release(x: number, y: number) {
+    const d = drag.current;
+    if (!d || paused) return;
+    drag.current = null;
+    // Check the actual release, not the position clamped for rendering.
+    if (x < 0 || x > 320 || y < 0 || y >= recycleHeight || d.startY - y < 24) {
+      act(false);
+      return;
+    }
+    M.Composite.remove(world.current!.world, blocks.current[d.id]);
+    setIds((current) => current.filter((id) => id !== d.id));
+    sound.tone(390, 680);
+    act(true);
   }
   const check = (
     <button
       role="checkbox"
       aria-checked="false"
       className="yellow check"
+      disabled={fallen && ids.length > 0}
       onClick={() => {
         if (g.mode === 1 || (fallen && !ids.length)) act(true, true);
         else if (!fallen) {
           act(false);
           g.tricks++;
           fall(true);
-          set([0, 1, 2, 3]);
           sound.tone(540, 100, 0.33);
         } else act(false);
       }}
@@ -409,8 +480,8 @@ export function Terms({ g, paused, act, reduce }: Props) {
     </>
   ) : (
     <>
-      <div className="field" ref={field}>
-        <b>↑ 拉到這裡放開 ↑</b>
+      <div className="field" key={revision} ref={field}>
+        <b>↑ 法務部廢紙回收區 ↑</b>
         {!reduce && (
           <div className="burst" ref={burst}>
             ✦ ⋆ ✦
@@ -422,22 +493,43 @@ export function Terms({ g, paused, act, reduce }: Props) {
             key={i}
             data-id={i}
             className="block"
+            tabIndex={0}
+            role="group"
+            aria-label={terms[i] + "，空白鍵抓取，向上鍵搬運，空白鍵放開"}
+            onBlur={() => {
+              if (drag.current?.p === -1) drag.current = null;
+            }}
+            onKeyDown={(e) => {
+              if ([" ", "Enter", "ArrowUp", "ArrowDown"].includes(e.key)) {
+                e.preventDefault();
+                if (!e.repeat || e.key.startsWith("Arrow")) transport(i, e.key);
+              }
+            }}
+            style={{
+              transform:
+                "translate(" +
+                (termStart(i, revision).x - 122) +
+                "px," +
+                (termStart(i, revision).y - 21.5) +
+                "px)",
+            }}
             onPointerDown={(e) => {
-              if (drag.current) return;
+              if (drag.current || e.button !== 0 || !world.current) return;
               sound.tone(260, 490, 0.12);
               e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { id: i, x: 160, y: 160, p: e.pointerId };
+              drag.current = {
+                id: i,
+                x: 160,
+                y: 160,
+                p: e.pointerId,
+                startY: point(e).y,
+              };
               move(e);
             }}
             onPointerMove={move}
-            onPointerCancel={() => (drag.current = null)}
-            onPointerUp={(e) => {
-              if (drag.current?.p !== e.pointerId) return;
-              move(e);
-              if (drag.current.y < 75) remove(i);
-              else act(false);
-              drag.current = null;
-            }}
+            onPointerCancel={cancelDrag}
+            onLostPointerCapture={cancelDrag}
+            onPointerUp={drop}
           >
             {i + 1} / {terms[i]}
           </div>
@@ -447,16 +539,15 @@ export function Terms({ g, paused, act, reduce }: Props) {
         <div className="clear">
           <button
             onClick={() => {
-              reload(revision + 1);
-              set([0, 1, 2, 3]);
+              drag.current = null;
+              reload((n) => n + 1);
+              setIds(termIds);
               sound.wood();
             }}
           >
             重整障礙
           </button>
-          <button onClick={() => remove(ids.at(-1)!)}>
-            {g.assist ? "全部移除" : "逐條移除"}（{ids.length}）
-          </button>
+          <b role="status">還有 {ids.length} 塊條款</b>
         </div>
       ) : (
         <b>障礙已清空，請勾選同意。</b>

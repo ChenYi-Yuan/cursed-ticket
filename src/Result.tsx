@@ -1,5 +1,13 @@
 import { Tardy, notice } from "./Home";
-import { events, routes, save } from "./game";
+import {
+  historyKey,
+  read,
+  badges,
+  type Badge,
+  events,
+  routes,
+  save,
+} from "./game";
 import { paint } from "./certificate";
 import { useRef, useEffect, useState } from "react";
 import { type Result, type History, sec, rating, joke, modes } from "./game";
@@ -26,15 +34,21 @@ const theory = [
   ["Feedback｜回饋", "香火值和升調音效告訴你，剛才那一下確實有用。"],
 ];
 export function Records({ h }: { h: History }) {
-  const a = h[modes[0]]?.best,
+  const unlocked = read<Badge[]>("badges", []);
+  const a = h[historyKey(0)]?.best,
     b = h[modes[1]]?.best;
   return (
     <>
+      {Array.isArray(unlocked) && unlocked.length > 0 && (
+        <b>歷史收藏　{unlocked.map((k) => badges[k]).join("、")}</b>
+      )}
       {Object.entries(h).map(([name, v]) => (
         <p key={name}>
           <b>
-            {name}　最佳 {v.best !== undefined ? sec(v.best) : "—"} ／ 通關{" "}
-            {v.count} 次
+            {name}
+            {v.last.mode !== 1 && !name.includes(" ／ ") ? "（舊規則）" : ""}
+            　最佳 {v.best !== undefined ? sec(v.best) : "—"} ／ 通關 {v.count}{" "}
+            次
           </b>
           <br />
           上次{v.last.won ? "成功" : "逾時"}・{sec(v.last.elapsed)}・
@@ -102,7 +116,12 @@ export function ResultView({
     ["無效操作", r.invalid],
   ];
   useEffect(() => {
-    paint(canvas.current!, r, rows, h[r.name]?.attempts ?? 1);
+    paint(
+      canvas.current!,
+      r,
+      rows,
+      h[historyKey(r.mode, r.name)]?.attempts ?? 1,
+    );
   }, [r, h]);
   const [feedback, respond] = useState("");
   async function copy() {
@@ -133,6 +152,15 @@ export function ResultView({
           <Tardy mood={r.won ? "celebrate" : "fail"} /> {joke(r)}
         </p>
         <b>{events[r.event][0]}</b>
+        {r.earned.length > 0 && (
+          <div>
+            <b className="certified">誠意認證</b>{" "}
+            {r.earned.map((k) => badges[k]).join("、")}
+          </div>
+        )}
+        {r.earned.includes("exact") && (
+          <p>Perfect Sincerity · 誠意剛剛好，神明都被你感動了。</p>
+        )}
         <p>
           系統崩潰指數 {r.mode === 1 ? 0 : r.chaos}%　{r.seat}
         </p>
@@ -145,7 +173,10 @@ export function ResultView({
           ))}
         </div>
         <p>
-          個人最佳　{h[r.name]?.best !== undefined ? sec(h[r.name].best!) : "—"}
+          個人最佳　
+          {h[historyKey(r.mode, r.name)]?.best !== undefined
+            ? sec(h[historyKey(r.mode, r.name)].best!)
+            : "—"}
         </p>
         <div className="actions">
           <button className="primary" onClick={retry}>
@@ -201,7 +232,7 @@ export function ResultView({
           </p>
           <div className="lab">
             {[0, 1].map((m) => {
-              const v = h[modes[m]],
+              const v = h[historyKey(m)],
                 a = v?.last;
               return (
                 <article key={m}>

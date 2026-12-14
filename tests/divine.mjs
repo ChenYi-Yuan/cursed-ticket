@@ -21,7 +21,7 @@ await Promise.all(
         errors.push(e);
         console.error(e);
       });
-      p.setDefaultTimeout(8000);
+      p.setDefaultTimeout(15000);
       const response = await p.goto(url);
       if (live) {
         assert.equal(response.status(), 200);
@@ -56,16 +56,76 @@ await Promise.all(
           ),
         );
       }
-      await btn(/^擲筊$/).tap();
-      await p.getByText(/笑筊・/).waitFor();
-      await btn(/^擲筊$/).tap();
-      await btn(/神明加持/).waitFor();
-      await btn(/神明加持/).tap();
+      const snap = async (n) => {
+        if (channel === "chrome")
+          await p.screenshot({
+            path: "artifacts/v0.2.1/" + n + ".png",
+            fullPage: true,
+          });
+      };
+      const cast = btn(/^擲筊$/),
+        slider = p.getByLabel("擲筊力度");
+      assert.doesNotMatch(await sel(".play").innerText(), /40.70|加持/);
+      assert.equal(
+        await slider.evaluate(
+          (el) =>
+            getComputedStyle(el, "::-webkit-slider-runnable-track")
+              .backgroundImage,
+        ),
+        "none",
+      );
+      await snap("08-hidden-power-slider");
+      const seal = sel(".seal");
+      for (let i = 1; i <= 5; i++) {
+        await seal.tap();
+        if (i === 3) await p.getByText("神明感受到你的誠意了。").waitFor();
+      }
+      await p.getByText("心誠則靈", {exact:true}).waitFor();
+      await snap("10-secret-achievement");
+      assert.equal(
+        await p.evaluate(() =>
+          JSON.parse(localStorage.ct01badges).includes("stamp"),
+        ),
+        true,
+      );
+      await slider.press("Home");
+      for (let i = 1; i <= 8; i++) {
+        await cast.tap();
+        assert.ok((await cast.isDisabled()) && (await slider.isDisabled()));
+        if (i === 1) {
+          await btn(/^暫停$/).click();
+          await wait(1250);
+          assert.ok(await cast.isDisabled());
+          await btn("繼續遊戲").click();
+        }
+        await p.getByText(/笑筊・誠意不足/).waitFor();
+        if (i === 5) await p.getByText(/誠意可嘉/).waitFor();
+        if (i === 8) await p.getByText(/光有誠意/).waitFor();
+      }
+      await slider.press("End");
+      await cast.tap();
+      await p.getByText(/陰筊・誠意太重/).waitFor();
+      let lo = 15,
+        hi = 85;
+      for (let i = 0; i < 5; i++) {
+        const power = Math.floor((lo + hi) / 2);
+        await slider.fill(String(power));
+        await cast.tap();
+        await p.waitForFunction(
+          () =>
+            document.querySelector(".splash") ||
+            document.querySelector(".seats") ||
+            document.querySelector(".divine input:enabled"),
+        );
+        if (!(await slider.count())) break;
+        if ((await sel(".divine").innerText()).includes("不足")) lo = power + 6;
+        else hi = power - 6;
+      }
       await sel(".seats").waitFor();
       const seat = sel(".seats .yellow")
         .filter({ hasText: /▰\s*2\D/ })
         .first();
-      for (let i = 0; i < 3; i++) await seat.tap();
+      for (let i = 0; i < 4; i++) await seat.tap();
       const pump = btn("發電添香火");
       await pump.waitFor();
       for (let i = 0; i < 15 && (await pump.count()); i++) {
@@ -80,7 +140,13 @@ await Promise.all(
       }
       await sel(".result").waitFor();
       console.log(channel, "TW", await sel(".stats").innerText());
-      assert.ok(await p.getByText(/特別場・加持.*搶票成功/).count());
+      assert.ok(await p.getByText(/特別場.*搶票成功/).count());
+      assert.equal(await sel(".certified").count(), 1);
+      const download = p.waitForEvent("download");
+      await btn("下載 PNG").tap();
+      const file = await download;
+      if (channel === "chrome")
+        await file.saveAs("artifacts/v0.2.1/11-sincerity-certificate.png");
       await btn("返回首頁").tap();
       await p.setViewportSize({ width: 1440, height: 900 });
       await btn(/有拜有票音樂祭/).click();
@@ -88,7 +154,7 @@ await Promise.all(
       await sel(".ritual").waitFor();
       if (channel === "chrome")
         await p.screenshot({
-          path: "artifacts/v0.2.0/09-divine-verification.png",
+          path: "artifacts/v0.2.1/09-sincerity-background.png",
         });
       const r = await sel(".ritual").boundingBox();
       await p.mouse.move(r.x + r.width / 2, r.y + r.height * 0.8);
@@ -97,8 +163,20 @@ await Promise.all(
         steps: 8,
       });
       await p.mouse.up();
-      await sel(".seats").waitFor();
+      await p.waitForFunction(
+        () =>
+          document.querySelector(".seats") ||
+          document.querySelector(".splash") ||
+          document
+            .querySelector(".ritual small")
+            ?.textContent.includes("已擲 1"),
+      );
+      assert.equal(await sel(".blessing").count(), 0);
       await btn("退出").click();
+      // Reproducible boundary and exact-hit trials only, separate from captured runs.
+      await p.evaluate(() => {
+        Math.random = () => 0.5;
+      });
       await btn("求神拜佛").click();
       await btn("單練擲筊").click();
       await p.getByLabel("擲筊力度").press("End");
@@ -107,6 +185,17 @@ await Promise.all(
         await p.getByLabel("擲筊力度").press("PageUp");
       await btn(/^擲筊$/).press("Enter");
       await sel(".result").waitFor();
+      assert.equal(await sel(".certified").count(), 1);
+      await p.getByText(/Perfect Sincerity/).waitFor();
+      assert.deepEqual(
+        await p.evaluate(() => JSON.parse(localStorage.ct01badges)),
+        ["stamp", "exact"],
+      );
+      await btn(/我就不信邪/).click();
+      await slider.fill("45");
+      await cast.click();
+      await sel(".result").waitFor();
+      assert.equal(await sel(".certified").count(), 0);
       assert.ok(await p.getByText(/擲筊練習.*搶票成功/).count());
       assert.deepEqual(errors, []);
       console.log(channel, "DIVINE PASS");

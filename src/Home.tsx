@@ -148,51 +148,35 @@ export function Home({
   const [idx, set] = useState(0),
     [hold, toggle] = useState(reduce);
   useEffect(() => {
-    if (hold) return;
+    if (hold || reduce) return;
     const id = setInterval(
       () => set((i) => (i + 1) % announcements.length),
       6500,
     );
     return () => clearInterval(id);
-  }, [hold]);
+  }, [hold, reduce]);
   return (
     <>
-      <div className="news">
-        <Tardy />
-        <b>拖拖公告</b>
-        <span>{announcements[idx]}</span>
-        <button
-          aria-label={hold ? "繼續公告" : "暫停公告"}
-          onClick={() => toggle(!hold)}
-        >
-          {hold ? "▶" : "Ⅱ"}
-        </button>
-      </div>
       <section className="front">
         <div className="intro">
-          <span className="tag">✦　CURSED UI CHALLENGE</span>
-          <h1>一鍵難求</h1>
-          <div className="english">CURSED TICKET</div>
-          <button className="preview" onClick={() => open("遊戲回饋")}>
-            v0.2.0 · Public Preview　虛構互動遊戲　／　回饋 ↗
+          <div className="identity">
+            <b>一鍵難求</b> 最難用的搶票遊戲
+          </div>
+          <h1>
+            給你 <em>60 秒</em>，<br />
+            搶一張
+            <br />
+            <mark>不存在的票</mark>。
+          </h1>
+          <p>座位會跑、條款會掉，搶票還要拜拜。</p>
+          <button
+            className="primary"
+            aria-label="開始搶票"
+            onClick={() => start(0)}
+          >
+            開始搶票　→
           </button>
-          <h3>有拜有保庇，有按沒保證。</h3>
-          <p>
-            你有 <b>60 秒</b>，搶到一張根本不存在的票。
-          </p>
-          <div className="actions">
-            <button className="primary" onClick={() => start(0)}>
-              開始受苦　➜
-            </button>
-            <button className="special" onClick={() => start(3, 3)}>
-              有拜有票特別場
-            </button>
-          </div>
-          <div className="modes">
-            <b>母湯售票</b>
-            <button onClick={() => start(1)}>正常售票</button>
-            <button onClick={() => start(2)}>∞ 無限輪迴</button>
-          </div>
+          <small>虛構互動遊戲　／　不提供真實購票與付款</small>
         </div>
         <div className="bill">
           <div className="sun" />
@@ -213,13 +197,32 @@ export function Home({
               遊戲認證
             </div>
             <div className="stub">
-              票價　你的耐心　｜　永遠不開賣 <i />
+              座位 A-04　｜　限時 60 秒 <i />
             </div>
           </div>
           <Tardy mood="running" />
           <div className="charm">保庇</div>
         </div>
       </section>
+      <div className="moreModes">
+        <b>其他玩法</b>
+        <button onClick={() => start(1)}>正常售票</button>
+        <button onClick={() => start(2)}>∞ 無限輪迴</button>
+        <button onClick={() => start(3, 3)}>有拜有票特別場</button>
+        <span>有拜有保庇，有按沒保證。</span>
+      </div>
+      <div className="news">
+        <Tardy />
+        <b>拖拖公告</b>
+        <span>{announcements[idx]}</span>
+        <button
+          disabled={reduce}
+          aria-label={hold || reduce ? "繼續公告" : "暫停公告"}
+          onClick={() => toggle(!hold)}
+        >
+          {hold ? "▶" : "Ⅱ"}
+        </button>
+      </div>
       <section id="events">
         <div className="eventTitle">
           <h2>近期受難活動</h2>
@@ -253,7 +256,7 @@ export function Home({
         <span>
           Design Against Usability.
           <br />
-          v0.2.0　Public Preview · 臺灣式混亂
+          v0.2.1　Public Preview · User Experience Refinement
         </span>
       </footer>
     </>
@@ -346,8 +349,8 @@ export function Lobby({
     return (
       <div className="menu">
         <Tardy mood="celebrate" />
-        <b>有拜有票特別場　／　60 秒</b>擲筊、選位、添香火、抓拖拖。將力度調到
-        40–70% 擲出聖筊，兩次未過可選神明加持。這是遊戲規則。
+        <b>有拜有票特別場　／　60 秒</b>
+        擲筊、選位、添香火、抓拖拖。向上拖曳或調整滑桿，依神明回應調整力度。
         <button className="yellow" onClick={() => start(3, 3)}>
           挑戰特別場
         </button>

@@ -1,9 +1,29 @@
 import M from "matter-js";
 import { clamp } from "./game";
-export function faces(power: number) {
-  return power < 40 ? "笑筊" : power > 70 ? "陰筊" : "聖筊";
+export function faces(power: number, target: number) {
+  return power < target - 5 ? "笑筊" : power > target + 5 ? "陰筊" : "聖筊";
 }
-export function table(power: number, x = 160, dir = 0, angle = 0) {
+export function guidance(p: number, t: number, n: number) {
+  const near = Math.abs(p - t) <= 10 ? "神明似乎感受到你的誠意。" : "";
+  const streak =
+    n === 5
+      ? "誠意可嘉，但神明還在考慮。"
+      : n === 8
+        ? "光有誠意是不夠的，神明已讀，尚未回覆。"
+        : near;
+  return (
+    (p < t
+      ? "笑筊・誠意不足，再用心一點。"
+      : "陰筊・誠意太重，神明有點困擾。") + streak
+  );
+}
+export function table(
+  power: number,
+  target: number,
+  x = 160,
+  dir = 0,
+  angle = 0,
+) {
   const engine = M.Engine.create(),
     wall = (x: number, y: number, w: number, h: number) =>
       M.Bodies.rectangle(x, y, w, h, { isStatic: true });
@@ -17,7 +37,7 @@ export function table(power: number, x = 160, dir = 0, angle = 0) {
       {
         chamfer: { radius: 10 },
         friction: 0.68,
-        restitution: 0.42,
+        restitution: 0.25 + power * 0.0016,
         frictionAir: 0.024,
         angle: s * angle,
       },
@@ -51,13 +71,15 @@ export function table(power: number, x = 160, dir = 0, angle = 0) {
       )
         ? quiet + 1
         : 0;
-      if (quiet >= 12) {
+      if ((steps >= 48 && quiet >= 5) || steps >= 70) {
         done = true;
-        return faces(power);
-      }
-      if (steps >= 240) {
-        done = true;
-        return "重擲";
+        cups.forEach((b, i) => {
+          M.Body.setVelocity(b, { x: 0, y: 0 });
+          M.Body.setAngularVelocity(b, 0);
+          M.Body.setAngle(b, i ? 0.12 : -0.12);
+          M.Body.setPosition(b, { x: i ? 210 : 110, y: 177 });
+        });
+        return faces(power, target);
       }
     },
     dispose() {

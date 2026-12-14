@@ -24,7 +24,7 @@ try {
     await btn("暫停").click();
     await btn("繼續遊戲").click();
     await btn("退出").click();
-    await btn("開始受苦").waitFor();
+    await btn("開始搶票").waitFor();
     await p.waitForTimeout(400);
     await c.send("HeapProfiler.collectGarbage");
     heap.push((await c.send("Runtime.getHeapUsage")).usedSize);

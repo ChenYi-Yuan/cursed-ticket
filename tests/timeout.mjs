@@ -21,14 +21,14 @@ await Promise.all(
           .first()
           .waitFor();
       }
-      await p.getByText("開始受苦", { exact: false }).click({ timeout: 5000 });
+      await p.getByText("開始搶票", { exact: false }).click({ timeout: 5000 });
       const t = Date.now();
       await p.getByText("歹勢，下輩子再來。").waitFor({ timeout: 78000 });
       console.log(channel, Date.now() - t);
       assert.ok(Date.now() - t >= 62900);
       if (channel === "chrome")
         await p.screenshot({
-          path: "artifacts/v0.2.0/13-timeout-result.png",
+          path: "artifacts/v0.2.1/13-timeout-result.png",
           fullPage: true,
         });
     } finally {

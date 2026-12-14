@@ -1,3 +1,4 @@
+import { recycleTerms } from "./terms.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
@@ -76,7 +77,7 @@ try {
       await p.getByLabel("背景音樂").check();
       await p.getByLabel(/輔助操作/).check();
       await click("返回");
-      await click("開始受苦");
+      await click("開始搶票");
       await p.locator(".seats").waitFor();
       assert.equal(await p.evaluate(() => window.audit.contexts), 1);
       await click("全域靜音");
@@ -88,7 +89,7 @@ try {
       await p.waitForTimeout(400);
       assert.equal(await p.evaluate(() => window.audit.playing), 0);
       await click("繼續遊戲");
-      for (let i = 0; i < 2; i++)
+      for (let i = 0; i < 4; i++)
         await p
           .locator(".seats .yellow")
           .filter({ hasText: /▰\s*2\D/ })
@@ -97,7 +98,7 @@ try {
       await btn("發電添香火").waitFor();
       for (let i = 0; i < 4; i++) await btn("發電添香火").press("Enter");
       await p.getByRole("checkbox").press("Enter");
-      await click("全部移除");
+      await recycleTerms(p, { reset: true, keyboard: true });
       await p.getByRole("checkbox").press("Enter");
       await btn("送出訂單").press("Enter");
       await p.waitForTimeout(400);

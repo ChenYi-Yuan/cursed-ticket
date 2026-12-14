@@ -60,7 +60,7 @@ export function paint(
   box(56, 56, 968, 1238);
   box(63, 63, 954, 1224, paper);
   box(63, 63, 954, 210, yellow);
-  text("一鍵難求　／　CURSED TICKET　　v0.2.0", 96, 118, 36);
+  text("一鍵難求　／　CURSED TICKET　　v" + r.version, 96, 118, 36);
   text("搶票受難證明書", 90, 211, 86);
   text("Certificate of Ticketing Suffering", 98, 254, 31);
   c.save();
@@ -105,5 +105,11 @@ export function paint(
   c.fillStyle = ink;
   for (let i = 0; i < 36; i++) c.fillRect(65 + i * 27, 1089, 15, 5);
   for (let i = 0; i < 113; i++) box(91 + 8 * i, 1126, 1 + ((i * 5) % 7), 70);
-  text("虛構遊戲戰績　／　耐心值評級不是心理測驗。", 95, 1254, 31);
+  if (r.earned.length) {
+    c.strokeStyle = red;
+    c.lineWidth = 5;
+    c.strokeRect(784, 1209, 198, 60);
+    text("誠意認證", 801, 1254, 41, 164, red);
+  }
+  text("虛構遊戲戰績　／　耐心值評級不是心理測驗。", 95, 1254, 31, 660);
 }

@@ -373,14 +373,26 @@ function App() {
                     ✓{" "}
                     {
                       [
-                        "已選中「" + g.seat + "」",
+                        g.mode === 1
+                          ? "已選中「" + g.seat + "」"
+                          : "事不過三，四次有票！",
                         g.mode === 1 ? "驗證完成" : "香火鼎盛，伺服器有救了。",
                         "已同意虛構條款",
                         "",
-                        "神明已同意，但伺服器仍在考慮。",
+                        "聖筊！神明已讀，准你搶票。",
                       ][g.route[g.level - 1]]
                     }
                   </h2>
+                  {g.route[g.level - 1] === 0 && g.mode !== 1 && (
+                    <b className="wonSeat">▰　{g.seat}</b>
+                  )}
+                  {g.route[g.level - 1] === 4 && (
+                    <p>
+                      一平一凸　
+                      {g.earned.includes("exact") &&
+                        "誠意十足 · 誠意剛剛好，神明都被你感動了。"}
+                    </p>
+                  )}
                   <p>下一關 ／ {titles[g.step]}</p>
                 </>
               )}
@@ -442,15 +454,17 @@ function App() {
                 ),
               )}
               <p>
-                輔助可減少逃跑、發電及清除次數，獨立計分。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
+                輔助可減少逃跑與發電次數，獨立計分。條款仍須手動搬運。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
               </p>
             </>
           )}
           {menu === "遊戲說明" && (
             <>
               <p>
-                60 秒內依序通過四關。過場不扣時，Esc 可暫停。也能用 Tab
-                選取、空白鍵或 Enter 操作。
+                按「開始搶票」，60 秒內依序通過四關。過場不扣時，Esc
+                可暫停。也能用 Tab 選取、空白鍵或 Enter
+                操作按鈕。條款可拖曳，或用空白鍵抓取、↑
+                移動、空白鍵放開。擲筊可向上拖或調整滑桿。
               </p>
               {tips.map((s, i) => (
                 <p key={i}>
@@ -472,14 +486,16 @@ function App() {
           )}
           {menu === "個人受難紀錄" && (
             <>
-              {Object.keys(history).length ? (
+              {Object.keys(history).length ||
+              read<string[]>("badges", [])?.length ? (
                 <>
                   <Records h={history} />
                   <button
                     onClick={() => {
-                      if (confirm("清除所有模式的本機戰績與回饋？")) {
+                      if (confirm("清除所有模式的本機戰績、收藏與回饋？")) {
                         update({});
                         if (!save("scores", {})) warn(true);
+                        save("badges", []);
                         save("feedback", null);
                       }
                     }}

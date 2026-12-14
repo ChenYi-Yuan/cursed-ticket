@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Game,
+  drawPower,
+  historyKey,
   record,
   rating,
   defaults,
@@ -48,10 +50,10 @@ test("四關、過場與重置", () => {
   assert.deepEqual([g.valid, g.invalid, g.tricks, g.clicks], [4, 1, 1, 1]);
   const r = g.result(),
     h = record(record({}, r), { ...r, elapsed: 5000 });
-  assert.equal(h[g.name].best, 4000);
-  assert.equal(h[g.name].count, 2);
+  assert.equal(h[historyKey(g.mode, g.name)].best, 4000);
+  assert.equal(h[historyKey(g.mode, g.name)].count, 2);
   g.start(1, true, 20000);
-  assert.equal(h[g.name], undefined);
+  assert.equal(h[historyKey(g.mode, g.name)], undefined);
   assert.equal(
     g.level + g.valid + g.invalid + g.tricks + g.clicks + g.elapsed,
     0,
@@ -83,7 +85,7 @@ import { certificateText } from "../src/certificate";
 test("固定步進，筊杯停穩後只判定一次，邊界與釋放", () => {
   for (const p of [0, 30, 39, 40, 55, 70, 71, 100])
     for (const dir of [-1, 0, 1]) {
-      const world = table(p, 160 + dir * 150, dir, 0.75 * dir);
+      const world = table(p, 55, 160 + dir * 150, dir, 0.75 * dir);
       let results: string[] = [];
       for (let i = 0; i < 260; i++) {
         const result = world.step();
@@ -99,7 +101,7 @@ test("固定步進，筊杯停穩後只判定一次，邊界與釋放", () => {
         }
         if (result) results.push(result);
       }
-      assert.deepEqual(results, [faces(p)]);
+      assert.deepEqual(results, [faces(p, 55)]);
       world.dispose();
       assert.equal(world.engine.world.bodies.length, 0);
     }
@@ -127,7 +129,7 @@ test("崩潰指數及分界不改變特殊場關卡順序", () => {
   g.action(4100, true, true);
   assert.equal(certificateText(g.result(), 1)[0], "神明指定搶票員");
   const a = g.result();
-  g.blessed = true;
+  g.assist = true;
   assert.notEqual(g.result().rulesetId, a.rulesetId);
   g.start(4, false, 0);
   g.tick(80000);
@@ -144,6 +146,70 @@ test("舊紀錄保留，新完成率不以舊次數推估", () => {
     old = { best: 14000, count: 3, last: r };
   const h = record({ [r.name]: old }, r);
   assert.equal(h[r.name].best, 14000);
-  assert.equal(h[r.name].wins, 0);
-  assert.equal(h[r.name].attempts, 1);
+  assert.equal(h[historyKey(0)].wins, 0);
+  assert.equal(h[historyKey(0)].attempts, 1);
+  assert.equal(h[historyKey(0)].best, undefined);
+  assert.equal(historyKey(1), "正常售票");
+});
+
+import { guidance } from "../src/cups";
+test("隱藏力度整數、提示、含邊界與同局固定", () => {
+  for (let i = 0; i < 71; i++) {
+    const t = drawPower(() => (i + 0.5) / 71);
+    assert.equal(t, i + 15);
+    for (const offset of [-5, 0, 5]) assert.equal(faces(t + offset, t), "聖筊");
+    assert.equal(faces(t - 6, t), "笑筊");
+    assert.equal(faces(t + 6, t), "陰筊");
+    assert.match(guidance(t - 6, t, 1), /不足.*感受到/);
+    assert.match(guidance(t + 6, t, 1), /太重.*感受到/);
+  }
+  const g = new Game();
+  g.start(3, false, 0);
+  g.tick(3000);
+  const target = g.targetPower;
+  g.pause(3200);
+  g.resume(8600);
+  g.action(9000, false);
+  assert.equal(g.targetPower, target);
+});
+test("四次選位，暫停、刁難、重置與正常模式", () => {
+  const g = new Game();
+  for (const m of [0, 2, 3]) {
+    g.start(m, true, 0);
+    g.tick(3000);
+    if (m === 3) {
+      g.action(3100, true, true);
+      g.tick(4000);
+    }
+    assert.equal(g.chooseSeat(), 1);
+    g.pause(4100);
+    assert.equal(g.chooseSeat(), 0);
+    g.resume(5000);
+    assert.deepEqual(
+      [g.chooseSeat(), g.chooseSeat(), g.chooseSeat(), g.tricks],
+      [2, 3, 4, 3],
+    );
+  }
+  g.start(1, true, 0);
+  g.tick(3000);
+  assert.equal(g.chooseSeat(), 1);
+  assert.equal(g.tricks, 0);
+});
+test("誠意僅限當局，無儲存時評級、時間及目標不變", () => {
+  const g = new Game();
+  g.start(3, false, 0);
+  g.tick(3000);
+  const t = g.targetPower;
+  g.action(3500, true, true);
+  const r = g.result();
+  g.unlock("exact");
+  g.unlock("stamp");
+  g.unlock("stamp");
+  assert.deepEqual(g.result().earned, ["exact", "stamp"]);
+  assert.deepEqual(r.earned, []);
+  assert.deepEqual(rating(r), rating(g.result()));
+  assert.equal(g.elapsed, r.elapsed);
+  assert.equal(g.targetPower, t);
+  g.start(4, false, 5000);
+  assert.deepEqual(g.earned, []);
 });

@@ -2,24 +2,42 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import M from "matter-js";
 import { sound } from "./audio";
 import { clamp } from "./game";
-import { table } from "./cups";
+import { guidance, table } from "./cups";
 import type { Props } from "./levels";
 export function Divine({ g, paused, reduce, act }: Props) {
   const [power, set] = useState(30),
     [shot, fire] = useState<ReturnType<typeof table> | null>(null),
-    [msg, say] = useState("往上拉或調力度，瞄準 40–70%。");
+    [msg, say] = useState("調整擲筊力度，擲出聖筊即可通過。");
   const area = useRef<HTMLDivElement>(null),
     origin = useRef<{ x: number; y: number; id: number } | null>(null);
   const [flat, flip] = useState([true, false]);
-  const ready = g.casts >= 2 || g.assist;
-  function launch(p: number, x = 160, dir = 0, angle = 0, guided = false) {
-    if (shot || paused) return;
-    if (guided) g.blessed = true;
+  const busy = useRef(false);
+  const [secret, show] = useState("");
+  useEffect(() => {
+    if (!secret || paused) return;
+    const timer = setTimeout(() => show(""), 2500);
+    return () => clearTimeout(timer);
+  }, [secret, paused]);
+  function stamp() {
+    if (paused || origin.current || busy.current) return;
+    g.stampClicks++;
+    if (g.stampClicks === 3) show("神明感受到你的誠意了。");
+    if (g.stampClicks === 5) {
+      g.unlock("stamp");
+      show("神明看見了你的誠意，但伺服器依然沒有回應。");
+      sound.tone(587, 580, 0.7);
+      sound.tone(886, 880, 0.58, 0.05);
+    }
+  }
+  function launch(p: number, x = 160, dir = 0, angle = 0) {
+    if (busy.current || paused || origin.current || g.phase !== "PLAYING")
+      return;
+    busy.current = true;
     set(p);
     g.casts++;
     sound.wood();
     say("驗證中，請等筊杯停穩…");
-    const world = table(p, x, dir, angle);
+    const world = table(p, g.targetPower, x, dir, angle);
     let last = -100;
     M.Events.on(world.engine, "collisionStart", () => {
       if (g.elapsed - last > 110) {
@@ -29,6 +47,7 @@ export function Divine({ g, paused, reduce, act }: Props) {
     });
     fire(world);
   }
+  const settled = useRef(0);
   useEffect(() => () => shot?.dispose(), [shot]);
   useEffect(() => {
     origin.current = null;
@@ -37,6 +56,17 @@ export function Divine({ g, paused, reduce, act }: Props) {
       last = performance.now(),
       acc = 0;
     function run(t: number) {
+      if (settled.current > 0) {
+        settled.current -= Math.min(80, t - last);
+        last = t;
+        if (settled.current > 0) {
+          id = requestAnimationFrame(run);
+          return;
+        }
+        fire(null);
+        act(true, true);
+        return;
+      }
       acc += Math.min(100, t - last);
       last = t;
       let result: string | undefined;
@@ -59,18 +89,16 @@ export function Divine({ g, paused, reduce, act }: Props) {
         id = requestAnimationFrame(run);
         return;
       }
-      fire(null);
       flip([result !== "陰筊", result === "笑筊"]);
       if (result === "聖筊") {
-        act(true, true);
+        if (power === g.targetPower) g.unlock("exact");
+        say("聖筊！神明已讀，准你搶票。");
+        settled.current = 250;
+        id = requestAnimationFrame(run);
       } else {
-        say(
-          result === "重擲"
-            ? "尚未停穩，請重擲。"
-            : result === "笑筊"
-              ? "笑筊・兩平面，請加點力。"
-              : "陰筊・兩凸面，請輕一點。",
-        );
+        fire(null);
+        busy.current = false;
+        say(guidance(power, g.targetPower, g.casts));
         act(false);
       }
     }
@@ -95,12 +123,21 @@ export function Divine({ g, paused, reduce, act }: Props) {
         className="ritual"
         ref={area}
         onPointerDown={(e) => {
-          if (shot || origin.current) return;
+          if (
+            busy.current ||
+            paused ||
+            origin.current ||
+            e.button !== 0 ||
+            (e.target as Element).closest(".seal")
+          )
+            return;
           e.currentTarget.setPointerCapture(e.pointerId);
           origin.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
         }}
         onPointerMove={drag}
-        onPointerCancel={() => (origin.current = null)}
+        onPointerCancel={(e) => {
+          if (origin.current?.id === e.pointerId) origin.current = null;
+        }}
         onPointerUp={(e) => {
           const d = drag(e);
           if (!d) return;
@@ -108,7 +145,22 @@ export function Divine({ g, paused, reduce, act }: Props) {
           if (d.p > 2) launch(d.p, d.x, d.dir, d.dir * 0.75);
         }}
       >
-        <small>虛構驗證桌　／　已擲 {g.casts} 次　0 / 1</small>
+        <small>虛構驗證桌　／　已擲 {g.casts} 次</small>
+        <button className="seal" aria-label="誠意" onClick={stamp}>
+          誠<br />意
+        </button>
+        {secret && (
+          <div role="status" className="blessing">
+            {g.stampClicks >= 5 && (
+              <>
+                <b>心誠則靈</b> Sincerity Unlocks Miracles
+                <br />
+                {!reduce && <i>✦　✧　✦</i>}
+              </>
+            )}
+            {secret}
+          </div>
+        )}
         {flat.map((f, i) => (
           <svg
             key={i}
@@ -153,13 +205,8 @@ export function Divine({ g, paused, reduce, act }: Props) {
         >
           擲筊
         </button>
-        {ready && (
-          <button disabled={!!shot} onClick={() => launch(55, 160, 0, 0, true)}>
-            神明加持・輔助模式
-          </button>
-        )}
       </div>
-      {ready && <small>加持固定以 55% 出手，另計紀錄。</small>}
+      <small>心誠則靈，心急則無票。</small>
     </div>
   );
 }

@@ -134,13 +134,13 @@ try {
   await wait(600);
   await btn("返回首頁").click();
   await cap(5, "經典母湯售票", "60 秒、四關。搶一張不存在的票！", true);
-  await btn("開始受苦").click();
+  await btn("開始搶票").click();
   await loc(".seats").waitFor();
   await cap(7, "01  /  歹勢，這位有人坐", "看準 2 號。<br>欸，怎麼跑了？");
   const seat = loc(".seats .yellow")
     .filter({ hasText: /▰\s*2\D/ })
     .first();
-  for (let i = 0; i < 3 && (await seat.count()); i++) {
+  for (let i = 0; i < 4 && (await seat.count()); i++) {
     await wait(780);
     await seat.click();
   }

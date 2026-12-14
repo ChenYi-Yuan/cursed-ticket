@@ -55,11 +55,11 @@ export const routes = [
   [4],
 ];
 export const rules = [
-  "classic-1",
+  "classic-2",
   "normal-1",
-  "practice-1",
-  "taiwan-1",
-  "divine-practice-1",
+  "practice-2",
+  "taiwan-2",
+  "divine-practice-2",
 ];
 export const chaos = (ms: number, progress: number, tricks: number) =>
   Math.round(clamp(ms / 1500 + progress * 36 + tricks * 5, 100));
@@ -72,6 +72,14 @@ export const events = [
   ["系統維護音樂祭", "開演日期將另行通知。", "延期至下輩子。"],
   ["有拜有票音樂祭", "三分靠手速，七分靠神明。", "神明審核中。"],
 ];
+export function drawPower(random = Math.random) {
+  return 15 + Math.floor(random() * 71);
+}
+export const badges = { stamp: "心誠則靈", exact: "誠意十足" };
+export type Badge = keyof typeof badges;
+export function historyKey(mode: number, name = modes[mode]) {
+  return mode === 1 ? name : name + " ／ " + rules[mode];
+}
 export class Game {
   phase:
     | "HOME"
@@ -86,7 +94,23 @@ export class Game {
   event = 0;
   seat = "";
   casts = 0;
-  blessed = false;
+  seatAttemptCount = 0;
+  targetPower = 0;
+  stampClicks = 0;
+  earned: Badge[] = [];
+  unlock(b: Badge) {
+    if (this.earned.includes(b)) return;
+    this.earned.push(b);
+    const old = read<Badge[]>("badges", []);
+    if (Array.isArray(old) && !old.includes(b)) save("badges", [...old, b]);
+  }
+  chooseSeat() {
+    if (this.step !== 0 || this.phase !== "PLAYING" || this.paused || this.seat)
+      return 0;
+    this.seatAttemptCount++;
+    if (this.mode !== 1 && this.seatAttemptCount <= 3) this.tricks++;
+    return this.seatAttemptCount;
+  }
   travel = { mouse: 0, touch: 0 };
   prev = new Map<number, [number, number]>();
   track(id: number, kind: string, x: number, y: number) {
@@ -127,11 +151,7 @@ export class Game {
   tricks = 0;
   clicks = 0;
   get name() {
-    return (
-      modes[this.mode] +
-      (this.blessed ? "・加持" : "") +
-      (this.assist ? "・輔助" : "")
-    );
+    return modes[this.mode] + (this.assist ? "・輔助" : "");
   }
   get level() {
     return this.times.length;
@@ -147,6 +167,7 @@ export class Game {
       mode,
       assist: assist && mode !== 1,
       last: t,
+      targetPower: routes[mode][0] === 4 ? drawPower() : 0,
       phase: "COUNTDOWN",
     });
   }
@@ -196,15 +217,12 @@ export class Game {
   result() {
     return {
       name: this.name,
-      version: "0.2.0",
-      rulesetId:
-        rules[this.mode] +
-        (this.assist ? "-assist" : "") +
-        (this.blessed ? "-guided" : ""),
+      version: "0.2.1",
+      rulesetId: rules[this.mode] + (this.assist ? "-assist" : ""),
       event: this.event,
       seat: this.seat,
       casts: this.casts,
-      blessed: this.blessed,
+      earned: [...this.earned],
       travel: { ...this.travel },
       chaos: this.chaos,
       mode: this.mode,
@@ -248,10 +266,11 @@ export type History = Record<
   }
 >;
 export function record(h: History, r: Result): History {
-  const old = h[r.name];
+  const key = historyKey(r.mode, r.name),
+    old = h[key];
   return {
     ...h,
-    [r.name]: {
+    [key]: {
       last: r,
       attempts: (old?.attempts ?? 0) + 1,
       wins: (old?.wins ?? 0) + Number(r.won),

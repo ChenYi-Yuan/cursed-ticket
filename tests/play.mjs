@@ -1,3 +1,4 @@
+import { recycleTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -22,7 +23,7 @@ async function verify(channel) {
     const sel = (s) => p.locator(s),
       btn = (name) => p.getByRole("button", { name }),
       wait = (n) => p.waitForTimeout(n);
-    const dir = "artifacts/v0.2.0/";
+    const dir = "artifacts/v0.2.1/";
     const snap = async (n) => {
       if (channel === "chrome")
         await p.screenshot({ path: dir + n + ".png", fullPage: true });
@@ -37,7 +38,7 @@ async function verify(channel) {
         .waitFor();
     }
     assert.equal(await p.title(), "一鍵難求：拖延售票有限公司｜Cursed Ticket");
-    await btn("開始受苦").waitFor();
+    await btn("開始搶票").waitFor();
     for (const [w, h] of [
       [1920, 1080],
       [1280, 720],
@@ -60,8 +61,18 @@ async function verify(channel) {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      if (w === 1440) await snap("01-home-desktop");
-      if (w === 390) await snap("02-home-mobile");
+      assert.match(
+        await sel("h1").innerText(),
+        /給你 60 秒，\s*搶一張\s*不存在的票。/,
+      );
+      for (const target of [sel(".identity"), sel("h1"), btn("開始搶票")]) {
+        const r = await target.boundingBox();
+        assert.ok(
+          r.y >= 0 && r.y + r.height <= h && r.x >= 0 && r.x + r.width <= w,
+        );
+      }
+      if (w === 1440) await snap("02-home-after-desktop");
+      if (w === 390) await snap("03-home-after-mobile");
     }
     if (channel === "chrome") {
       await sel("#events").screenshot({
@@ -81,7 +92,7 @@ async function verify(channel) {
     await btn("返回").click();
     await btn("全域靜音").click();
     await btn("取消靜音").click();
-    for (const mode of ["開始受苦", "正常售票", "無限輪迴"]) {
+    for (const mode of ["開始搶票", "正常售票", "無限輪迴"]) {
       const practice = mode === "無限輪迴",
         normal = mode === "正常售票";
       const doIt = async (l) =>
@@ -104,15 +115,24 @@ async function verify(channel) {
       }
       await snap(
         normal
-          ? "17-normal-mode"
+          ? "12-normal-mode-regression"
           : practice
             ? "16-mobile-gameplay"
             : "05-runaway-seats",
       );
-      const seat = sel(".seats .yellow")
-        .filter({ hasText: / 2\s|^▰\s*2\D/ })
-        .first();
-      for (let i = 0; i < (normal ? 1 : 3) && (await seat.count()); i++) {
+      if (!normal && !practice) {
+        await sel(".seats .yellow").first().hover();
+        await sel(".seats [aria-disabled=true]").first().click({ force: true });
+        const pos = await sel(".seats .yellow").first().boundingBox();
+        await p.mouse.move(pos.x + 5, pos.y + 8);
+        await p.mouse.down();
+        await p.mouse.move(pos.x + 28, pos.y + 8);
+        await p.mouse.up();
+      }
+      for (let i = 0; i < (normal ? 1 : 4); i++) {
+        const seat = sel(".seats .yellow")
+          .filter({ hasText: new RegExp("▰\\s*" + [2, 5, 7, 10][i] + "\\D") })
+          .first();
         const r = await seat.boundingBox(),
           b = await sel(".board").boundingBox();
         assert.ok(
@@ -122,6 +142,29 @@ async function verify(channel) {
             r.y + r.height <= b.y + b.height,
         );
         await doIt(seat);
+        if (!normal && i < 3) {
+          assert.equal(
+            await sel(".stage").innerText(),
+            [
+              "歹勢，這位有人坐。",
+              "這張票跟你無緣啦！",
+              "母湯啦！我真的累矣。",
+            ][i],
+          );
+          if (!practice && i === 1) {
+            await btn(/^暫停$/).click();
+            await btn("繼續遊戲").click();
+          }
+        }
+        if (!normal && !practice && i !== 1)
+          await snap(
+            [
+              "04-seat-first-attempt",
+              "",
+              "05-seat-third-attempt",
+              "06-seat-fourth-success",
+            ][i],
+          );
         await wait(120);
       }
       if (normal) await doIt(btn("我不是機器人"));
@@ -148,7 +191,7 @@ async function verify(channel) {
         await sel(".field").waitFor();
         await wait(700);
         if (!practice) {
-          await snap("07-terms-obstacle");
+          await snap("07-terms-without-shortcut");
           const fps = await p.evaluate(
             () =>
               new Promise((resolve) => {
@@ -169,19 +212,9 @@ async function verify(channel) {
               }),
           );
           console.log(channel, browser.version(), "FPS,ms,blocks", fps);
-          const block = await sel(".block").first().boundingBox(),
-            field = await sel(".field").boundingBox();
-          await p.mouse.move(block.x + 120, block.y + 21);
-          await p.mouse.down();
-          await p.mouse.move(field.x + 156, field.y + 24, { steps: 18 });
-          await p.mouse.up();
-          await wait(150);
-          assert.equal(await sel(".block").count(), 3);
         }
-        for (let i = 0; i < 4 && (await sel(".block").count()); i++) {
-          await doIt(btn("逐條移除"));
-          await wait(100);
-        }
+        await recycleTerms(p, { touch: practice, reset: true });
+        if (practice) await wait(400);
         await doIt(check);
       }
       const submit = btn("送出訂單");
@@ -207,6 +240,7 @@ async function verify(channel) {
       console.log(channel, mode, await sel(".stats").innerText());
       if (!normal && !practice) {
         await snap("12-success-result");
+        assert.equal(await sel(".certified").count(), 0);
         const download = p.waitForEvent("download");
         await btn("下載 PNG").click();
         const file = await download;
@@ -237,11 +271,11 @@ async function verify(channel) {
     await btn("個人受難紀錄").click();
     assert.equal(await sel("dialog p").count(), 4);
     await btn("返回").click();
-    await btn("開始受苦").tap();
+    await btn("開始搶票").tap();
     await btn("暫停").click();
     await btn("重新開始").click();
     await btn("退出").click();
-    await btn("開始受苦").waitFor();
+    await btn("開始搶票").waitFor();
     assert.deepEqual(errors, []);
     console.log(channel, "PASS");
   } finally {
