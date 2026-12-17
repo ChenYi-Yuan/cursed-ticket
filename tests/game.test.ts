@@ -462,3 +462,23 @@ test("最後十秒不觸發、無限模式可觸發，掉幀只扣超出的有�
     assert.equal(g.elapsed, 50025);
   }
 });
+
+import { milestone } from "../src/game";
+import { tracks, beatLength } from "../src/score";
+test("五關樂句與緊張節奏", () => {
+  assert.equal(new Set(tracks.map((t) => t.notes.join())).size, 5);
+  tracks.forEach((t, i) => {
+    assert.equal(t.notes.length, 16);
+    assert.equal(t.bass.length, 4);
+    assert.ok(beatLength(i, 10, 100) < beatLength(i, 11, 100));
+    assert.ok(beatLength(i, 11, 100) < beatLength(i, Infinity, 0));
+  });
+});
+test("首次、刷新、平手、一般與退件", () => {
+  const r = { ...new Game().result(), won: true, elapsed: 20500 };
+  assert.equal(milestone(r), "first");
+  assert.equal(milestone(r, 20501), "best");
+  assert.equal(milestone(r, 20500), "clear");
+  assert.equal(milestone(r, 20000), "clear");
+  assert.equal(milestone({ ...r, won: false }), "timeout");
+});

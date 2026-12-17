@@ -1,8 +1,12 @@
 # 一位難求：拖延售票有限公司
 
-**Cursed Ticket · Cursed UI Challenge · v0.5.0 Network Delay｜Public Preview**
+**Cursed Ticket · Cursed UI Challenge · v0.6.0 Sound & Encore｜本機試玩版**
 
-新增「網路是走路來的」隨機事件。前三關送出成功後，可能遇到三秒模擬卡頓。這段時間不扣秒，進度保留。事件期間可以暫停、靜音或退出。[桌面畫面](artifacts/v0.5.0/network-desktop.png) · [手機畫面](artifacts/v0.5.0/network-mobile.png)
+在「音量與設定」開啟「背景音樂」，展開「拖拖點唱機」即可試聽五關配樂。再按同一首或收起點唱機即停止。音樂預設關閉，互動音效和拖拖電子音可分別調整。拖拖使用合成音，沒有真人配音。
+
+[28.6 秒試聽](artifacts/v0.6.0/Sound-Preview.wav) · [出券畫面](artifacts/v0.6.0/12-success-ranking.png) · [工程驗收](docs/V0_6_0_ACCEPTANCE_REPORT.md)
+
+保留「網路是走路來的」隨機事件。前三關送出成功後，可能遇到三秒模擬卡頓。這段時間不扣秒，進度保留。事件期間可以暫停、靜音或退出。[桌面畫面](artifacts/v0.5.0/network-desktop.png) · [手機畫面](artifacts/v0.5.0/network-mobile.png)
 
 有拜有保庇，有按沒保證。
 
@@ -24,7 +28,7 @@
 
 ## 立即遊玩
 
-[桌面首頁](artifacts/v0.4.0/04-home-desktop.png) · [手機首頁](artifacts/v0.4.0/05-home-mobile.png) · [本機修改與驗收](docs/V0_4_0_MODIFICATION_LOG.md)
+[桌面首頁](artifacts/v0.6.0/04-home-desktop.png) · [手機首頁](artifacts/v0.6.0/05-home-mobile.png) · [本機修改與驗收](docs/V0_6_0_ACCEPTANCE_REPORT.md)
 
 新版首頁以「給你 60 秒，搶一個根本不存在的位子。」說明任務，按「開始挑戰」後在同一面板選情境和模式，再按開始。本機開啟 dist-offline/Cursed-Ticket.html。提案影片為歷史版本。開機演出可按 Esc 跳過，關卡間可按「跳過演出」。
 
@@ -52,7 +56,7 @@ npm run build:release
 npm run test:e2e
 ```
 
-build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v0.5.0/，逾時案例會真的等 63 秒。
+build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v0.6.0/，逾時案例會真的等 63 秒。
 
 React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 模擬筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。公開預覽由同一份原始碼提供網站與離線下載。
 

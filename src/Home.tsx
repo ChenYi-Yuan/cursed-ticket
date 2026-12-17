@@ -333,7 +333,7 @@ export function Home({
             if (v === 3) find("version");
           }}
         >
-          v0.5.0 · Network Delay · Public Preview
+          v0.6.0 · Sound & Encore · Public Preview
         </button>
       </footer>
     </>

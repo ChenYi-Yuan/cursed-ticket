@@ -49,6 +49,7 @@ export const sec = (ms: number) => (ms / 1000).toFixed(2) + " 秒";
 export const defaults = {
   mute: false,
   music: false,
+  character: true,
   sfx: true,
   volume: 35,
   reduce: false,
@@ -363,7 +364,7 @@ export class Game {
     return {
       name: this.name,
       at: new Date().toISOString(),
-      version: "0.5.0",
+      version: "0.6.0",
       stalledAt: this.stalledAt,
       rulesetId: "five-2" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],
@@ -424,6 +425,11 @@ export type History = Record<
     firstFailure?: Result;
   }
 >;
+export function milestone(r: Result, previous?: number) {
+  if (!r.won) return "timeout";
+  if (previous === undefined) return "first";
+  return r.elapsed < previous ? "best" : "clear";
+}
 export function record(h: History, r: Result): History {
   const key = historyKey(r.mode, r.name, r.scenarioId),
     old = h[key];

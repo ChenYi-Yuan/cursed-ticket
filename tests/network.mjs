@@ -41,7 +41,7 @@ try {
     await p.clock.runFor(600);
     await p.screenshot({
       path:
-        "artifacts/v0.5.0/network-" + (mobile ? "mobile" : "desktop") + ".png",
+        "artifacts/v0.6.0/network-" + (mobile ? "mobile" : "desktop") + ".png",
     });
     await press(button("全域靜音"));
     await press(button("取消靜音"));

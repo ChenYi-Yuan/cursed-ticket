@@ -2,6 +2,7 @@ import { scenarios, type ScenarioId } from "./scenarios";
 import { Broadcast, notice } from "./Home";
 import {
   historyKey,
+  milestone,
   read,
   registry,
   sincere,
@@ -115,11 +116,13 @@ export function Records({
   );
 }
 export function ResultView({
+  previous,
   r,
   h,
   retry,
   home,
 }: {
+  previous?: number;
   r: Result;
   h: History;
   retry: () => void;
@@ -128,6 +131,7 @@ export function ResultView({
   const canvas = useRef<HTMLCanvasElement>(null),
     [status, set] = useState("");
   const scene = scenarios[r.scenarioId];
+  const mark = milestone(r, previous);
   const [grade, title] = rating(r),
     text =
       "《一位難求》" +
@@ -173,7 +177,7 @@ export function ResultView({
     }
   }
   return (
-    <main className="result panel" data-grade={grade}>
+    <main className="result panel" data-grade={grade} data-mark={mark}>
       <div>
         <span className="tag">
           一位難求 ・ {r.name} ／{" "}
@@ -233,7 +237,17 @@ export function ResultView({
             </div>
           ))}
         </div>
-        <p>
+        <p className="personal">
+          {mark === "first" ? (
+            <b>★ 首次通關</b>
+          ) : mark === "best" && previous !== undefined ? (
+            <b>
+              ★ 刷新個人最佳　快了{" "}
+              {previous - r.elapsed < 10
+                ? "不到 0.01 秒"
+                : sec(previous - r.elapsed)}
+            </b>
+          ) : null}
           個人最佳　
           {h[historyKey(r.mode, r.name, r.scenarioId)]?.best !== undefined
             ? sec(h[historyKey(r.mode, r.name, r.scenarioId)].best!)
@@ -247,12 +261,32 @@ export function ResultView({
         </div>
       </div>
       <div>
-        <canvas
-          ref={canvas}
-          width="1080"
-          height="1350"
-          aria-label={scene.certificate}
-        />
+        <div className="printer">
+          <div className="slot">
+            <i />
+            {r.won ? "核發完成" : "逾時退件"}　/　{r.won ? "ISSUED" : "VOID"}
+          </div>
+          {r.won && r.mode === 0 && (
+            <div className="ribbons" aria-hidden="true">
+              {Array.from({ length: 18 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    left: ((i * 47) % 96) + "%",
+                    animationDelay: 180 + (i % 5) * 60 + "ms",
+                    animationDuration: 650 + ((i * 71) % 410) + "ms",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          <canvas
+            ref={canvas}
+            width="1080"
+            height="1350"
+            aria-label={scene.certificate}
+          />
+        </div>
         <div className="actions">
           <button
             className="yellow"

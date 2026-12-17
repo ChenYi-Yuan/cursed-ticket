@@ -21,7 +21,10 @@ import {
   type Badge,
   modes,
 } from "./game";
+import { historyKey, milestone } from "./game";
 import { voice } from "./audio";
+import { SoundLab } from "./SoundLab";
+import "./encore.css";
 import "./chaos.css";
 import { useRef, useState, useEffect, useReducer, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -83,6 +86,7 @@ function App() {
     const h = read<History>("scores", {});
     return h && typeof h === "object" && !Array.isArray(h) ? h : {};
   });
+  const prior = useRef<number | undefined>(undefined);
   const [toast, notify] = useState("");
   const [tab, selectTab] = useState(false);
   function find(key: Badge) {
@@ -172,6 +176,7 @@ function App() {
     sound.tear();
     g.start(i, opts.assist, performance.now(), id);
     g.event = event;
+    sound.chatter("start");
     open("");
     draw();
     window.scrollTo(0, 0);
@@ -233,12 +238,9 @@ function App() {
   }
   function finish() {
     if (g.published) return;
-    sound.stop();
-    sound.finish(g.won);
-    if (g.won) {
-      voice("win");
-      sound.bell();
-    } else sound.fault();
+    prior.current = history[historyKey(g.mode, g.name, g.scenarioId)]?.best;
+    sound.finish(g.won, milestone(g.result(), prior.current) === "best");
+    if (g.won) voice("win");
     persist();
     open("");
     draw();
@@ -257,15 +259,14 @@ function App() {
     if (g.done) finish();
     else if (g.reconnecting) {
       sound.stop();
-      sound.fault();
+      sound.buffer();
       draw();
     } else if (pass) {
-      sound.stamp();
-      sound.tone(440, 660);
-      sound.tone(880, 880, 0.16, 0.09);
+      sound.clearLevel(g.level - 1);
       draw();
     } else if (!ok || g.step === 0) {
       if (!ok) sound.tone(140, 95);
+      if (comment) sound.chatter("error");
       const text =
         comment ??
         [
@@ -347,6 +348,7 @@ function App() {
         const tier = g.practice ? 0 : pressure(g.elapsed);
         if (tier !== alert) {
           setAlert(tier);
+          if (tier === 3) sound.chatter("rush");
           sound.tone(360 + tier * 80, 240, 0.15);
         }
         if (left <= 5 && prev !== Math.ceil(left)) {
@@ -365,7 +367,8 @@ function App() {
             meter.current.style.setProperty("--n", value + "%");
           }
         }
-        if (g.phase !== "RECONNECTING") sound.beat(left, g.chaos);
+        if (g.phase === "PLAYING" && !g.sealed)
+          sound.beat(left, g.chaos, g.step);
       }
       id = requestAnimationFrame(frame);
     }
@@ -482,6 +485,7 @@ function App() {
         <Home start={selectScenario} open={nav} find={find} />
       ) : g.done ? (
         <ResultView
+          previous={prior.current}
           r={g.result()}
           h={history}
           home={exit}
@@ -707,33 +711,45 @@ function App() {
                   }}
                 />
               </label>
-              {(["mute", "sfx", "music", "reduce", "assist"] as const).map(
-                (k, i) => (
-                  <label key={k}>
-                    {
-                      [
-                        "全域靜音",
-                        "互動音效",
-                        "背景音樂",
-                        "減少動態效果",
-                        "輔助操作（下一局生效）",
-                      ][i]
-                    }
-                    <input
-                      type="checkbox"
-                      checked={opts[k]}
-                      onChange={() => {
-                        sound.unlock();
-                        settings({ [k]: !opts[k] });
-                        sound.tone(550);
-                      }}
-                    />
-                  </label>
-                ),
-              )}
+              {(
+                [
+                  "mute",
+                  "sfx",
+                  "music",
+                  "character",
+                  "reduce",
+                  "assist",
+                ] as const
+              ).map((k, i) => (
+                <label key={k}>
+                  {
+                    [
+                      "全域靜音",
+                      "互動音效",
+                      "背景音樂",
+                      "拖拖電子音",
+                      "減少動態效果",
+                      "輔助操作（下一局生效）",
+                    ][i]
+                  }
+                  <input
+                    type="checkbox"
+                    checked={opts[k]}
+                    onChange={() => {
+                      sound.unlock();
+                      settings({ [k]: !opts[k] });
+                      if (k === "character") sound.chatter("seat");
+                      else if (k === "music" && !opts.music)
+                        sound.playBeat(0, 0, 60, 0);
+                      else sound.tone(550);
+                    }}
+                  />
+                </label>
+              ))}
               <p>
                 輔助可減少按鈕逃跑與驗證按壓次數，獨立計分。條款仍須閱讀確認。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
               </p>
+              <SoundLab opts={opts} />
               <button className="quality" onClick={() => find("engineer")}>
                 系統品質　／　虛構・不穩定
               </button>

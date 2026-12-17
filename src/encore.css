@@ -1,0 +1,156 @@
+.soundLab button {
+  width: 100%;
+  margin-top: 7px;
+  text-align: left;
+}
+.soundLab button[aria-pressed="true"] {
+  background: #f5de43;
+}
+.soundLab button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.result .grade {
+  display: inline-block;
+  transform: rotate(-5deg);
+  border: 4px double currentColor;
+  padding: 5px 10px;
+  margin: 9px 5px;
+  animation-delay: 0.31s;
+  font-size: 22px;
+}
+.result .personal b {
+  display: table;
+  background: #f5de43;
+  padding: 2px 8px;
+  border: 2px solid;
+  margin: 0 0 7px;
+  animation: tap 0.24s 0.56s backwards;
+}
+.printer {
+  position: relative;
+  width: min(100%, 355px);
+  margin: auto;
+  isolation: isolate;
+  overflow: hidden;
+}
+.printer .slot {
+  font: 900 14px monospace;
+  text-align: center;
+  color: #fff5d7;
+  background: #171717;
+  border-radius: 9px 9px 0 0;
+  padding: 8px 0 10px;
+  border-bottom: 4px solid #39362f;
+  position: relative;
+  z-index: 1;
+}
+.slot i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #65dc92;
+  margin-right: 9px;
+  border-radius: 50%;
+}
+.result[data-grade="ㄦ"] .slot i {
+  background: #ff5349;
+}
+.result .printer canvas {
+  animation: printTicket 0.68s cubic-bezier(0.26, 0.8, 0.32, 1) both;
+}
+@keyframes printTicket {
+  0% {
+    translate: 0 -95%;
+  }
+  42% {
+    translate: 0 -34%;
+  }
+  52% {
+    translate: 0 -32%;
+  }
+  86% {
+    translate: 0 -5%;
+  }
+}
+.result[data-grade="ㄦ"] .printer canvas {
+  animation: rejectSlip 0.42s ease-out;
+}
+@keyframes rejectSlip {
+  from {
+    translate: 0 -25%;
+    rotate: -3deg;
+  }
+  65% {
+    rotate: 1deg;
+  }
+}
+.result[data-grade="ㄦ"] .broadcast svg {
+  animation: slump 0.6s forwards;
+}
+@keyframes slump {
+  to {
+    rotate: -24deg;
+    translate: 0 3px;
+  }
+}
+.result:not([data-grade="ㄦ"]) .broadcast svg {
+  animation: cheer 0.42s 0.14s 2;
+}
+@keyframes cheer {
+  50% {
+    translate: 0 -6px;
+    rotate: 8deg;
+  }
+}
+.ribbons {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.ribbons i {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 12px;
+  background: #e34734;
+  animation: shower ease-in both;
+}
+.ribbons i:nth-child(3n) {
+  background: #19a55b;
+}
+.ribbons i:nth-child(3n + 1) {
+  background: #d9a441;
+}
+@keyframes shower {
+  from {
+    transform: translate(0, 0) rotate(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(12px, 390px) rotate(520deg);
+    opacity: 0;
+  }
+}
+.reduced .ribbons {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbons {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  .result .grade {
+    font-size: 18px;
+  }
+  .result > div {
+    min-width: 0;
+  }
+  .result .actions button {
+    padding: 8px 4px;
+  }
+}

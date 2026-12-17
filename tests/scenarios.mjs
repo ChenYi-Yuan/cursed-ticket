@@ -4,7 +4,7 @@ import { readTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const dir = "artifacts/v0.5.0/";
+const dir = "artifacts/v0.6.0/";
 const online = process.argv.includes("--online");
 const unlimited = process.argv.includes("--unlimited");
 const browser = await chromium.launch({
@@ -34,6 +34,7 @@ try {
       if (!online && /^http/.test(r.url())) errors.push(r.url());
     });
     await p.addInitScript(() => {
+      localStorage.setItem("ct01options", JSON.stringify({ music: true }));
       const original = CanvasRenderingContext2D.prototype.fillText;
       window.printed = [];
       CanvasRenderingContext2D.prototype.fillText = function (...args) {
@@ -53,7 +54,7 @@ try {
       online
         ? undefined
         : p.screenshot({ path: dir + n + ".png", fullPage: true });
-    assert.match(await p.locator("footer").innerText(), /v0\.5\.0/);
+    assert.match(await p.locator("footer").innerText(), /v0\.6\.0/);
     await use(btn("開始挑戰"));
     await use(p.locator(".picker button").nth(i));
     if (unlimited) await use(btn(/無限模式/));
@@ -316,9 +317,12 @@ try {
       window.printed,
     ]);
     const r = rec.last;
+    assert.equal(await p.locator(".result").getAttribute("data-mark"), "first");
+    assert.match(await p.locator(".personal").innerText(), /首次通關/);
+    assert.match(await p.locator(".printer .slot").innerText(), /ISSUED/);
     assert.equal(r.codeFailures, 1);
-    assert.equal(r.version, "0.5.0");
-    assert.ok(texts.some((t) => String(t).includes("v0.5.0")));
+    assert.equal(r.version, "0.6.0");
+    assert.ok(texts.some((t) => String(t).includes("v0.6.0")));
     assert.match(await p.locator(".result .broadcast").innerText(), /成功/);
     assert.equal(r.completedLevels, 5);
     assert.equal(r.seat, code);
