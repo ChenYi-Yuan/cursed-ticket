@@ -105,5 +105,5 @@ export async function readTerms(
     if (shot) await shot("checked");
   }
   await use(submit);
-  await page.getByText(success, { exact: false }).waitFor({ timeout: 3500 });
+  await page.getByText(success, { exact: false }).waitFor({ timeout: 6500 });
 }

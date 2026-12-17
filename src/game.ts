@@ -144,10 +144,21 @@ export function historyKey(
 export function drawClause(count: number, random = Math.random) {
   return 2 + Math.floor(random() * (count - 5));
 }
+export const networkDelay = 3000;
+export function drawNetworkStep(roll = Math.random()) {
+  const step = Math.floor(roll * 5);
+  return step < 3 ? step : -1;
+}
 export class Game {
+  get reconnecting() {
+    return this.phase === "RECONNECTING";
+  }
+  networkStep = -1;
+  stalledAt: number | null = null;
   ackIndex = -1;
   phase:
     | "HOME"
+    | "RECONNECTING"
     | "COUNTDOWN"
     | "PLAYING"
     | "LEVEL_COMPLETE"
@@ -241,10 +252,12 @@ export class Game {
     assist: boolean,
     t: number,
     scenarioId: ScenarioId = "concert",
+    networkStep = drawNetworkStep(),
   ) {
     Object.assign(this, new Game(), {
       mode,
       scenarioId,
+      networkStep,
       assist,
       last: t,
       ackIndex: drawClause(scenarios[scenarioId].terms.length),
@@ -275,6 +288,12 @@ export class Game {
     if (this.paused || this.done || this.phase === "HOME") return;
     let dt = Math.max(0, t - this.last);
     this.last = t;
+    if (this.phase === "RECONNECTING") {
+      this.wait -= dt;
+      if (this.wait > 0) return;
+      dt = -this.wait;
+      this.completeLevel();
+    }
     if (this.phase !== "PLAYING") {
       this.wait -= dt;
       if (this.wait > 0) return;
@@ -316,20 +335,36 @@ export class Game {
     if (pass) {
       if (this.step === 4 && !this.sealed) return;
       this.prev.clear();
-      this.times.push(this.elapsed - this.since);
-      this.since = this.elapsed;
-      this.phase =
-        this.level === this.route.length ? "SUCCESS" : "LEVEL_COMPLETE";
-      this.wait = this.level === 4 ? motion.server : motion.receipt;
-      if (this.won && !this.practice && this.elapsed >= 59000)
-        this.unlock("limit");
+      if (
+        this.step === this.networkStep &&
+        this.step < 3 &&
+        this.stalledAt === null &&
+        (this.practice || this.elapsed < 50000)
+      ) {
+        this.stalledAt = this.step;
+        this.tricks++;
+        this.phase = "RECONNECTING";
+        this.wait = networkDelay;
+        return;
+      }
+      this.completeLevel();
     }
+  }
+  private completeLevel() {
+    this.times.push(this.elapsed - this.since);
+    this.since = this.elapsed;
+    this.phase =
+      this.level === this.route.length ? "SUCCESS" : "LEVEL_COMPLETE";
+    this.wait = this.level === 4 ? motion.server : motion.receipt;
+    if (this.won && !this.practice && this.elapsed >= 59000)
+      this.unlock("limit");
   }
   result() {
     return {
       name: this.name,
       at: new Date().toISOString(),
-      version: "0.4.0",
+      version: "0.5.0",
+      stalledAt: this.stalledAt,
       rulesetId: "five-2" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],
       levelDuration: this.won

@@ -40,6 +40,7 @@ import { ResultView, Records } from "./Result";
 import "./selection.css";
 import "./five.css";
 import "./motion.css";
+import "./network.css";
 import "./broadcast.css";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
@@ -110,7 +111,8 @@ function App() {
     count = useRef<HTMLDivElement>(null);
   const home = g.phase === "HOME",
     active = !home && !g.done;
-  const playing = g.phase === "PLAYING";
+  const stalled = g.phase === "RECONNECTING";
+  const playing = g.phase === "PLAYING" || stalled;
   const Level = [Seats, Pump, Terms, Runner, Divine][g.step];
   const meter = useRef<HTMLDivElement>(null);
   function nav(n: string) {
@@ -253,7 +255,11 @@ function App() {
     if (g.paused || g.phase !== "PLAYING") return;
     g.action(performance.now(), ok, pass);
     if (g.done) finish();
-    else if (pass) {
+    else if (g.reconnecting) {
+      sound.stop();
+      sound.fault();
+      draw();
+    } else if (pass) {
       sound.stamp();
       sound.tone(440, 660);
       sound.tone(880, 880, 0.16, 0.09);
@@ -306,6 +312,11 @@ function App() {
         draw();
       }
       if (before !== g.phase) {
+        if (before === "RECONNECTING") {
+          sound.stamp();
+          sound.tone(494, 740, 0.16);
+          sound.tone(988, 988, 0.12, 0.12);
+        }
         if (before === "LEVEL_COMPLETE" && g.step === 1)
           sound.tone(310, 920, 0.2);
         draw();
@@ -354,7 +365,7 @@ function App() {
             meter.current.style.setProperty("--n", value + "%");
           }
         }
-        sound.beat(left, g.chaos);
+        if (g.phase !== "RECONNECTING") sound.beat(left, g.chaos);
       }
       id = requestAnimationFrame(frame);
     }
@@ -477,114 +488,146 @@ function App() {
           retry={() => start(g.mode)}
         />
       ) : (
-        <main
-          className="play"
-          data-scene={g.scenarioId}
-          data-tier={alert}
-          data-reading={playing && g.step === 2 ? "yes" : undefined}
-          data-pick={playing && g.step === 0 ? g.scenarioId : undefined}
-          style={{ "--tint": scene.color } as React.CSSProperties}
-        >
-          {playing ? (
-            <>
-              <div className="dept">
-                {g.scenarioId === "concert" ? events[g.event][0] : scene.place}
-                　／　
-                {scene.departments[g.step]}
-              </div>
-              <h2>{titles[g.step]}</h2>
-              <b>{instructions[g.step]}</b>
-              <section
-                className="board panel"
-                onPointerDownCapture={(e) => {
-                  g.clicks++;
-                  g.track(e.pointerId, e.pointerType, e.clientX, e.clientY);
-                }}
-                onPointerMoveCapture={(e) =>
-                  g.track(e.pointerId, e.pointerType, e.clientX, e.clientY)
-                }
-                onPointerUpCapture={(e) => {
-                  if (e.pointerType === "touch") g.prev.delete(e.pointerId);
-                }}
-                onPointerCancel={(e) => g.prev.delete(e.pointerId)}
-                onPointerLeave={(e) => g.prev.delete(e.pointerId)}
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) act(false);
-                }}
-              >
-                <Level
-                  key={g.level}
-                  g={g}
-                  paused={g.paused}
-                  reduce={opts.reduce}
-                  act={act}
-                />
-              </section>
-              <Broadcast
-                mood={
-                  urgent ? "panic" : live ? "tired" : alert ? "running" : "idle"
-                }
-              >
-                {blurb}
-              </Broadcast>
-              <div className="chaos" ref={meter} />
-              <div className="progress">
-                {g.route.map((_, i) => (
-                  <b key={i} className={i <= g.level ? "yellow" : ""}>
-                    {i < g.level ? "✓ " : ""}0{i + 1} {powers[i]}
-                  </b>
-                ))}
-              </div>
-            </>
-          ) : (
-            <section className="splash">
-              <span className="tag">
-                {scene.title} ・ {g.name}
-              </span>
-              {g.phase === "COUNTDOWN" ? (
-                <>
-                  <div ref={count}>{Math.ceil(g.wait / 1000)}</div>
-                  <h2>準備受苦！</h2>
-                  <p>{scene.notice}</p>
-                  {!g.practice && (
-                    <b>
-                      SESSION TIMEOUT ・ 逾時將釋出保留名額，並由系統強制登出。
+        <>
+          <main
+            inert={stalled}
+            aria-busy={stalled}
+            className="play"
+            data-scene={g.scenarioId}
+            data-tier={alert}
+            data-reading={playing && g.step === 2 ? "yes" : undefined}
+            data-pick={playing && g.step === 0 ? g.scenarioId : undefined}
+            style={{ "--tint": scene.color } as React.CSSProperties}
+          >
+            {playing ? (
+              <>
+                <div className="dept">
+                  {g.scenarioId === "concert"
+                    ? events[g.event][0]
+                    : scene.place}
+                  　／　
+                  {scene.departments[g.step]}
+                </div>
+                <h2>{titles[g.step]}</h2>
+                <b>{instructions[g.step]}</b>
+                <section
+                  className="board panel"
+                  onPointerDownCapture={(e) => {
+                    g.clicks++;
+                    g.track(e.pointerId, e.pointerType, e.clientX, e.clientY);
+                  }}
+                  onPointerMoveCapture={(e) =>
+                    g.track(e.pointerId, e.pointerType, e.clientX, e.clientY)
+                  }
+                  onPointerUpCapture={(e) => {
+                    if (e.pointerType === "touch") g.prev.delete(e.pointerId);
+                  }}
+                  onPointerCancel={(e) => g.prev.delete(e.pointerId)}
+                  onPointerLeave={(e) => g.prev.delete(e.pointerId)}
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) act(false);
+                  }}
+                >
+                  <Level
+                    key={g.level}
+                    g={g}
+                    paused={g.paused || stalled}
+                    reduce={opts.reduce}
+                    act={act}
+                  />
+                </section>
+                <Broadcast
+                  mood={
+                    urgent
+                      ? "panic"
+                      : live
+                        ? "tired"
+                        : alert
+                          ? "running"
+                          : "idle"
+                  }
+                >
+                  {blurb}
+                </Broadcast>
+                <div className="chaos" ref={meter} />
+                <div className="progress">
+                  {g.route.map((_, i) => (
+                    <b key={i} className={i <= g.level ? "yellow" : ""}>
+                      {i < g.level ? "✓ " : ""}0{i + 1} {powers[i]}
                     </b>
-                  )}
-                </>
-              ) : (
-                <>
-                  {g.level === 4 ? (
-                    <Handoff g={g} skip={skip} />
-                  ) : (
-                    <>
-                      <Seal g={g} />
-                      <h2>
-                        ✓{" "}
-                        {
-                          [
-                            scene.won,
-                            "恭喜您暫時被認定為人類。",
-                            scene.readSuccess,
-                          ][g.level - 1]
-                        }
-                      </h2>
-                      {g.level === 1 && (
-                        <b className="wonSeat">
-                          已鎖定 {g.seat} {scene.target}！
-                        </b>
-                      )}
-                      <Broadcast mood="celebrate">
-                        過關！下一關 ／ {powers[g.step]}
-                      </Broadcast>
-                      <button onClick={skip}>跳過演出</button>
-                    </>
-                  )}
-                </>
-              )}
-            </section>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <section className="splash">
+                <span className="tag">
+                  {scene.title} ・ {g.name}
+                </span>
+                {g.phase === "COUNTDOWN" ? (
+                  <>
+                    <div ref={count}>{Math.ceil(g.wait / 1000)}</div>
+                    <h2>準備受苦！</h2>
+                    <p>{scene.notice}</p>
+                    {!g.practice && (
+                      <b>
+                        SESSION TIMEOUT ・
+                        逾時將釋出保留名額，並由系統強制登出。
+                      </b>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {g.level === 4 ? (
+                      <Handoff g={g} skip={skip} />
+                    ) : (
+                      <>
+                        <Seal g={g} />
+                        <h2>
+                          ✓{" "}
+                          {
+                            [
+                              scene.won,
+                              "恭喜您暫時被認定為人類。",
+                              scene.readSuccess,
+                            ][g.level - 1]
+                          }
+                        </h2>
+                        {g.level === 1 && (
+                          <b className="wonSeat">
+                            已鎖定 {g.seat} {scene.target}！
+                          </b>
+                        )}
+                        <Broadcast mood="celebrate">
+                          {g.stalledAt === g.level - 1
+                            ? "恭喜！網際網路發明成功。"
+                            : "過關！下一關 ／ " + powers[g.step]}
+                        </Broadcast>
+                        <button onClick={skip}>跳過演出</button>
+                      </>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+          </main>
+          {stalled && (
+            <div className="networkFog" role="status" aria-live="polite">
+              <div className="networkCard">
+                <div className="networkStrip">
+                  <span>拖拖播報室</span>
+                  <span>NETWORK　/　03 s</span>
+                </div>
+                <div className="networkDial" aria-hidden="true">
+                  <i />
+                  <b>!</b>
+                </div>
+                <h2>網路是走路來的。</h2>
+                <p>{scene.delayLine}</p>
+                <small>模擬連線中・挑戰計時已暫停</small>
+              </div>
+            </div>
           )}
-        </main>
+        </>
       )}
       {!menu && message}
       {menu && (
@@ -699,8 +742,8 @@ function App() {
           {menu === "遊戲說明" && (
             <>
               <p>
-                搶票模式限時 60
-                秒。過場與暫停不扣時，逾時釋出名額並強制登出。無限模式五關相同，另計時間。Esc
+                搶票模式限時 60 秒。偶爾會模擬網路卡頓 3
+                秒，進度照常保留。卡頓、過場與暫停不扣時，逾時釋出名額並強制登出。無限模式五關相同，另計時間。Esc
                 暫停，Tab 切換，空白鍵勾選，方向鍵捲動。
               </p>
               {powers.map((n, i) => (

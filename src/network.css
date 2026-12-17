@@ -1,0 +1,97 @@
+.networkFog {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  background: rgb(23 23 23 / 72%);
+  touch-action: none;
+  padding: 65px 10px 10px;
+}
+.networkCard {
+  width: min(92vw, 395px);
+  text-align: center;
+  background: #fffae9;
+  color: #171717;
+  border: 4px solid #171717;
+  box-shadow: 7px 7px #171717;
+  padding-bottom: 23px;
+}
+.networkStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #171717;
+  color: #f5de43;
+  font: 900 14px monospace;
+  padding: 9px 13px 12px;
+}
+.networkDial {
+  position: relative;
+  width: 72px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin: 22px auto 15px;
+}
+.networkDial i {
+  position: absolute;
+  inset: 0;
+  border: 7px solid #171717;
+  border-top-color: #ff5349;
+  border-right-color: #f5de43;
+  border-radius: 50%;
+  animation: dial 1s linear 3;
+}
+.networkDial b {
+  font: 1000 32px Arial;
+}
+.networkCard h2 {
+  font-size: clamp(22px, 6vw, 29px);
+  margin: 0;
+}
+.networkCard p {
+  font-weight: bold;
+  margin: 6px auto 19px;
+}
+.networkCard small {
+  background: #f5de43;
+  border: 2px solid;
+  padding: 5px 10px;
+  font-weight: 800;
+}
+@keyframes dial {
+  to {
+    rotate: 360deg;
+  }
+}
+.app[data-paused="true"] .networkDial i,
+.play[inert] *,
+.play[inert] *:before,
+.play[inert] *:after {
+  animation-play-state: paused !important;
+}
+@media (max-height: 440px) {
+  .networkDial {
+    width: 42px;
+    margin: 7px auto;
+  }
+  .networkDial i {
+    border-width: 4px;
+  }
+  .networkDial b {
+    font-size: 21px;
+  }
+  .networkCard h2 {
+    font-size: 20px;
+  }
+  .networkCard p {
+    margin: 3px auto 10px;
+  }
+  .networkCard {
+    padding-bottom: 12px;
+  }
+  .networkStrip {
+    padding: 5px 10px;
+  }
+}

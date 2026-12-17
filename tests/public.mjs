@@ -48,7 +48,7 @@ try {
   assert.ok((await p.locator("svg.tardy").count()) > 0);
   assert.match(
     await p.locator("footer").innerText(),
-    /v0\.4\.0.*Public Preview/,
+    /v0\.5\.0.*Public Preview/,
   );
   await p.locator(".boot").waitFor({ state: "hidden" });
   assert.equal(
@@ -91,20 +91,20 @@ try {
   await target.click();
   const file = await pending;
   assert.equal(file.url(), url + "downloads/Cursed-Ticket.html");
-  await file.saveAs("test-results/Cursed-Ticket-v0.4.0.html");
+  await file.saveAs("test-results/Cursed-Ticket-v0.5.0.html");
   const data = readFileSync(await file.path());
   console.log(
     "download",
     data.length,
     createHash("sha256").update(data).digest("hex"),
   );
-  assert.ok(data.toString().includes("0.4.0"));
+  assert.ok(data.toString().includes("0.5.0"));
   const saved = await browser.newPage({ offline: true });
   await saved.goto(
-    new URL("../test-results/Cursed-Ticket-v0.4.0.html", import.meta.url).href,
+    new URL("../test-results/Cursed-Ticket-v0.5.0.html", import.meta.url).href,
   );
   await saved.locator("footer").waitFor();
-  assert.match(await saved.locator("footer").innerText(), /v0\.4\.0/);
+  assert.match(await saved.locator("footer").innerText(), /v0\.5\.0/);
   await saved.close();
   await btn("音量與設定").click();
   await p.getByLabel("背景音樂").check();

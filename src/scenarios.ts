@@ -18,6 +18,7 @@ export const scenarios = {
       "售票伺服器壅塞中。",
     ],
     verify: "防黃牛真人驗證",
+    delayLine: "您的門票正在塞車。",
     termsTitle: "購票服務條款",
     reviews: [
       "搶票界祖師爺。",
@@ -107,6 +108,7 @@ export const scenarios = {
       "教務系統回應異常。",
     ],
     verify: "學生真人驗證",
+    delayLine: "教務處的網路正在延畢。",
     termsTitle: "加退選注意事項",
     reviews: [
       "選課界榜首。",
@@ -196,6 +198,7 @@ export const scenarios = {
       "訂位伺服器連線壅塞。",
     ],
     verify: "旅客真人驗證",
+    delayLine: "您的網路比區間車還慢。",
     termsTitle: "旅客乘車須知",
     reviews: [
       "返鄉界傳奇。",

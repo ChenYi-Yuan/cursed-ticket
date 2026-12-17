@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Game,
+  drawNetworkStep,
   drawPower,
   drawClause,
   historyKey,
@@ -40,7 +41,7 @@ test("倒數、暫停、掉幀與逾時", () => {
 });
 test("五關、過場與重置", () => {
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.action(3500, false, false, true);
   g.tricks++;
   for (let i = 0; i < 4; i++) {
@@ -130,7 +131,7 @@ test("壅塞四階與強制登出界線不改變關卡", () => {
   assert.equal(chaos(99999, 1, 20), 100);
   assert.equal(chaos(-5, 0, -4), 0);
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.tick(3000);
   assert.deepEqual(g.route, [0, 1, 2, 3, 4]);
   g.track(1, "mouse", 4, 5);
@@ -153,7 +154,7 @@ test("壅塞四階與強制登出界線不改變關卡", () => {
 });
 test("舊紀錄保留，新完成率不以舊次數推估", () => {
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.tick(66000);
   const r = g.result(),
     old = { best: 14000, count: 3, last: r };
@@ -177,7 +178,7 @@ test("隱藏力度整數、提示、含邊界與同局固定", () => {
     assert.match(guidance(t + 6, t, 1), /太重.*感受到/);
   }
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.tick(3000);
   const target = g.targetPower;
   g.pause(3200);
@@ -207,7 +208,7 @@ test("四次選位，暫停、刁難、重置與無限模式", () => {
 });
 test("誠意僅限當局，無儲存時評級、時間及目標不變", () => {
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.tick(3000);
   const t = g.targetPower;
   g.action(3500, true, true);
@@ -227,12 +228,12 @@ test("誠意僅限當局，無儲存時評級、時間及目標不變", () => {
 import { scenarioIds, targets, scenarios } from "../src/scenarios";
 test("不同編號不合計，交錯追蹤，重開清空", () => {
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.tick(3000);
   for (const id of ["A01", "A02", "A03", "A04"])
     assert.equal(g.chooseSeat(id), 1);
   assert.equal(g.seat, "");
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.tick(3000);
   assert.equal(g.chooseSeat("D04"), 0);
   assert.deepEqual(
@@ -343,7 +344,7 @@ test("六組獨立鍵，最後一秒出手鎖定時間，成功逾時互斥", ()
       keys.add(historyKey(m, undefined, scene));
       for (const when of [59999, 60000, 90000]) {
         const g = new Game();
-        g.start(m, false, 0, scene);
+        g.start(m, false, 0, scene, -1);
         for (const t of [3000, 3850, 4700, 5550]) g.action(t, true, true);
         assert.equal(g.level, 4);
         assert.equal(g.done, false);
@@ -363,7 +364,7 @@ test("六組獨立鍵，最後一秒出手鎖定時間，成功逾時互斥", ()
 });
 test("主動退出不計入失敗、舊收藏不補造日期、極限成就不蓋誠意章", () => {
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.exited = true;
   assert.equal(rating(g.result())[0], "—");
   const h = record({}, g.result());
@@ -395,7 +396,7 @@ test("五碼必有英數、排除混淆字、只接受正確英數且可換碼",
 
 test("過場可跳過、暫停不偷跑且連點不影響操作時間", () => {
   const g = new Game();
-  g.start(0, false, 0);
+  g.start(0, false, 0, "concert", -1);
   g.skipReceipt(1500);
   assert.equal(g.phase, "COUNTDOWN");
   for (let i = 0; i < 4; i++) {
@@ -412,4 +413,52 @@ test("過場可跳過、暫停不偷跑且連點不影響操作時間", () => {
   }
   assert.equal(g.step, 4);
   assert.ok(!g.done);
+});
+
+test("網路事件只抽一次，三個安全時點各佔兩成，其餘不觸發", () => {
+  assert.deepEqual(
+    [0, 0.19, 0.2, 0.39, 0.4, 0.59, 0.6, 0.99].map(drawNetworkStep),
+    [0, 0, 1, 1, 2, 2, -1, -1],
+  );
+  for (const at of [0, 1, 2, -1]) {
+    const g = new Game();
+    g.start(0, false, 0, "rail", at);
+    let t = 3000;
+    for (let level = 0; level < 3; level++) {
+      t += 1000;
+      g.action(t, true, true);
+      if (level === at) {
+        assert.equal(g.phase, "RECONNECTING");
+        g.action(t + 100, true, true);
+        g.skipReceipt(t + 200);
+        g.pause(t + 300);
+        g.tick(t + 5000);
+        assert.equal(g.wait, 2700);
+        g.resume(t + 5300);
+        t += 8000;
+        g.tick(t - 1);
+        assert.equal(g.phase, "RECONNECTING");
+        g.tick(t);
+      }
+      assert.equal(g.phase, "LEVEL_COMPLETE");
+      g.skipReceipt(t);
+    }
+    assert.deepEqual(g.times, [1000, 1000, 1000]);
+    assert.equal(g.tricks, Number(at !== -1));
+    assert.equal(g.valid, 3);
+    assert.equal(g.elapsed, 3000);
+    g.start(0, false, t, "course", -1);
+    assert.equal(g.stalledAt, null);
+    assert.equal(g.tricks, 0);
+  }
+});
+test("最後十秒不觸發、無限模式可觸發，掉幀只扣超出的有效時間", () => {
+  for (const m of [0, 1]) {
+    const g = new Game();
+    g.start(m, false, 0, "concert", 0);
+    g.action(53000, true, true);
+    assert.equal(g.reconnecting, !!m);
+    g.tick(53000 + (m ? 3000 : 0) + 850 + 25);
+    assert.equal(g.elapsed, 50025);
+  }
 });

@@ -4,7 +4,7 @@ import { readTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const dir = "artifacts/v0.4.0/";
+const dir = "artifacts/v0.5.0/";
 const online = process.argv.includes("--online");
 const unlimited = process.argv.includes("--unlimited");
 const browser = await chromium.launch({
@@ -53,7 +53,7 @@ try {
       online
         ? undefined
         : p.screenshot({ path: dir + n + ".png", fullPage: true });
-    assert.match(await p.locator("footer").innerText(), /v0\.4\.0/);
+    assert.match(await p.locator("footer").innerText(), /v0\.5\.0/);
     await use(btn("開始挑戰"));
     await use(p.locator(".picker button").nth(i));
     if (unlimited) await use(btn(/無限模式/));
@@ -317,14 +317,17 @@ try {
     ]);
     const r = rec.last;
     assert.equal(r.codeFailures, 1);
-    assert.equal(r.version, "0.4.0");
-    assert.ok(texts.some((t) => String(t).includes("v0.4.0")));
+    assert.equal(r.version, "0.5.0");
+    assert.ok(texts.some((t) => String(t).includes("v0.5.0")));
     assert.match(await p.locator(".result .broadcast").innerText(), /成功/);
     assert.equal(r.completedLevels, 5);
     assert.equal(r.seat, code);
     assert.equal(r.scenarioId, id);
     assert.equal(r.modeId, unlimited ? "unlimited" : "timed");
-    assert.equal(r.tricks, i === 2 && !unlimited ? 9 : 8);
+    assert.equal(
+      r.tricks,
+      (i === 2 && !unlimited ? 9 : 8) + Number(r.stalledAt !== null),
+    );
     assert.equal(rec.attempts, 1);
     assert.equal(r.levelDuration.length, 5);
     assert.ok(unlimited ? r.elapsed > 60000 : r.elapsed < 60000);

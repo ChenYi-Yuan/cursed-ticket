@@ -7,7 +7,7 @@ try {
   p.setDefaultTimeout(7500);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e));
-  const path = "artifacts/v0.4.0/",
+  const path = "artifacts/v0.5.0/",
     shot = (n) => p.screenshot({ path: path + n + ".png", fullPage: true }),
     btn = (name) => p.getByRole("button", { name, exact: true }),
     click = (n) => btn(n).click(),

@@ -333,7 +333,7 @@ export function Home({
             if (v === 3) find("version");
           }}
         >
-          v0.4.0 · Visual & Motion Polish · Public Preview
+          v0.5.0 · Network Delay · Public Preview
         </button>
       </footer>
     </>
