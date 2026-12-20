@@ -289,44 +289,6 @@ export function Home({
         <span>互動展演・虛構情境，無實際交易</span>
         <button onClick={() => open("虛構聲明")}>完整聲明</button>
         <button onClick={() => open("遊戲回饋")}>意見回饋</button>
-        <a
-          href={
-            location.protocol === "file:"
-              ? location.href
-              : "./downloads/Cursed-Ticket.html"
-          }
-          download="Cursed-Ticket.html"
-          onClick={(e) => {
-            if (location.protocol !== "file:") return;
-            e.preventDefault();
-            // Export the bundled assets only. Exclude mounted UI, game state and local records.
-            const tags = [
-              "meta",
-              "title",
-              "link[rel=icon]",
-              "style",
-              "script[type=module]:not([src])",
-            ];
-            const head = Array.from(
-              document.head.querySelectorAll(tags.join(",")),
-            )
-              .map((n) => n.outerHTML)
-              .join("\n");
-            const html =
-              '<!doctype html><html lang="zh-Hant-TW"><head>' +
-              head +
-              '</head><body style="margin:0"><div id="root"></div></body></html>';
-            const a = document.createElement("a");
-            a.download = "Cursed-Ticket.html";
-            a.href = URL.createObjectURL(
-              new Blob([html], { type: "text/html;charset=utf-8" }),
-            );
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-          }}
-        >
-          下載離線版 ↓
-        </a>
         <button
           className="version"
           onClick={() => {

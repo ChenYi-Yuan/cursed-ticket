@@ -393,10 +393,6 @@ footer {
 footer span:first-child {
   max-width: 52%;
 }
-footer a {
-  color: var(--temple);
-  font-size: 15px;
-}
 .reply {
   padding: 10px;
   background: var(--old);

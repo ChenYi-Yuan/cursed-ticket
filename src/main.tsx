@@ -45,6 +45,7 @@ import "./five.css";
 import "./motion.css";
 import "./network.css";
 import "./broadcast.css";
+import "./devices.css";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
 

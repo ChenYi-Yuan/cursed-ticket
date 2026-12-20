@@ -1,7 +1,5 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 const url = "https://chenyi-yuan.github.io/cursed-ticket/";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -86,26 +84,9 @@ try {
   const issue = await p.locator("dialog a").getAttribute("href");
   assert.equal(issue, "https://github.com/ChenYi-Yuan/cursed-ticket/issues");
   await btn("返回").click();
-  const target = p.getByRole("link", { name: /下載離線版/ });
-  const pending = p.waitForEvent("download");
-  await target.click();
-  const file = await pending;
-  assert.equal(file.url(), url + "downloads/Cursed-Ticket.html");
-  await file.saveAs("test-results/Cursed-Ticket-v1.0.0.html");
-  const data = readFileSync(await file.path());
-  console.log(
-    "download",
-    data.length,
-    createHash("sha256").update(data).digest("hex"),
-  );
-  assert.ok(data.toString().includes("1.0.0"));
-  const saved = await browser.newPage({ offline: true });
-  await saved.goto(
-    new URL("../test-results/Cursed-Ticket-v1.0.0.html", import.meta.url).href,
-  );
-  await saved.locator("footer").waitFor();
-  assert.match(await saved.locator("footer").innerText(), /v1\.0\.0/);
-  await saved.close();
+  assert.equal(await p.locator("a[download]").count(), 0);
+  const removed = await p.request.get(url + "downloads/Cursed-Ticket.html");
+  assert.equal(removed.status(), 404);
   await btn("音量與設定").click();
   await p.getByLabel("背景音樂").check();
   await btn("返回").click();

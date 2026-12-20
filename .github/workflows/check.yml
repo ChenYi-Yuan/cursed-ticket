@@ -14,4 +14,4 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:release
-      - run: cmp dist-offline/Cursed-Ticket.html dist/downloads/Cursed-Ticket.html
+      - run: test -s dist-offline/Cursed-Ticket.html && test ! -e dist/downloads/Cursed-Ticket.html

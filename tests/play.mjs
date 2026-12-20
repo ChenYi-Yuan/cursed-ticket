@@ -1,4 +1,3 @@
-import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
@@ -93,16 +92,7 @@ try {
     /cursed-ticket\/issues/,
   );
   await back();
-  const download = p.waitForEvent("download");
-  await p.locator("footer a").click();
-  const copy = await download;
-  assert.equal(copy.suggestedFilename(), "Cursed-Ticket.html");
-  await copy.saveAs("test-results/Cursed-Ticket.html");
-  const check = await browser.newPage({ offline: true });
-  await check.goto(pathToFileURL("test-results/Cursed-Ticket.html").href);
-  await check.getByRole("button", { name: "開始挑戰" }).click();
-  assert.equal(await check.locator(".picker button").count(), 3);
-  await check.close();
+  assert.equal(await p.locator("a[download]").count(), 0);
   const keys = await p.evaluate(() =>
     Object.keys(JSON.parse(localStorage.ct01collection)),
   );
@@ -142,7 +132,7 @@ try {
   await click("秘密檔案");
   assert.match(await p.locator("dialog").innerText(), /11 \/ 13/);
   assert.deepEqual(errors, []);
-  console.log("home, exploration, archive, legacy, feedback and download PASS");
+  console.log("home, exploration, archive, legacy, feedback and no game download PASS");
 } finally {
   await browser.close();
 }

@@ -1,0 +1,500 @@
+/* Reserve separate columns for the timer and touch controls, including long unlimited runs. */
+@media (max-width: 850px) {
+  .hud {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    padding-inline: max(2.5vw, 8px);
+    gap: 6px;
+  }
+  .hud .clock {
+    position: static;
+    transform: none;
+    white-space: nowrap;
+  }
+  .hud .clock strong {
+    font-size: clamp(18px, 5.6vw, 32px);
+  }
+  .hud nav {
+    justify-self: end;
+    gap: 5px;
+  }
+  .hud nav button,
+  header:not(.hud) button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+  }
+  .hud small {
+    max-width: none;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .result > div {
+    min-width: 0;
+  }
+  .result .actions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .result .actions button {
+    flex: 1 1 125px;
+  }
+  dialog {
+    width: min(94vw, 510px);
+    padding: 18px;
+    max-height: 92dvh;
+    overscroll-behavior: contain;
+  }
+  .switches button {
+    font-size: 15px;
+  }
+  .identity {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .codeEntry .primary {
+    padding-inline: 8px;
+  }
+  .divine input[type="range"] {
+    height: 40px;
+  }
+}
+@media (max-width: 400px) {
+  .hud {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 9px;
+  }
+  .hud small {
+    font-size: 11px;
+  }
+  .hud .clock span {
+    font-size: 10px;
+  }
+  .front .intro .identity {
+    font-size: 12px;
+  }
+  .front .intro .identity b {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .front .intro p {
+    font-size: clamp(16px, 4.7vw, 18px);
+    letter-spacing: 0.05em;
+  }
+  .picker button {
+    padding: 8px;
+  }
+  .switches {
+    gap: 6px;
+  }
+  .switches button {
+    font-size: 14px;
+  }
+  .codeCheck {
+    width: 96%;
+  }
+  .codeEntry {
+    gap: 5px;
+  }
+  .codeEntry input {
+    flex: 1;
+    letter-spacing: 0;
+    font-size: 19px;
+  }
+  .result {
+    padding: 13px;
+  }
+}
+@media (max-width: 355px) {
+  header:not(.hud) {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .hud nav button {
+    min-width: 40px;
+  }
+  .hud .clock strong {
+    font-size: 17px;
+  }
+  .hud .clock span {
+    display: none;
+  }
+  .switches button {
+    font-size: 13px;
+    padding-inline: 0;
+  }
+}
+@media (min-width: 650px) and (max-width: 1024px) and (orientation: portrait) {
+  .front {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    padding-block: 24px;
+    text-align: center;
+  }
+  .front .intro {
+    display: block;
+  }
+  .front .intro .identity {
+    justify-content: center;
+  }
+  .front .intro h1 {
+    font-size: clamp(48px, 6.7vw, 68px);
+    margin: 14px auto;
+  }
+  .front .intro p {
+    margin: 0 auto 16px;
+  }
+  .front .bill {
+    width: min(65vw, 43dvh, 550px);
+  }
+  .front .intro .primary {
+    min-height: 58px;
+    font-size: 24px;
+  }
+  .seats button {
+    min-height: 68px;
+  }
+  .picker button,
+  .switches button {
+    min-height: 55px;
+  }
+}
+@media (pointer: coarse) {
+  .divine input[type="range"] {
+    touch-action: pan-y;
+  }
+  .divine .actions button {
+    min-width: 112px;
+  }
+  .registrar button {
+    min-height: 44px;
+  }
+  .reader,
+  .scrollTargets {
+    scroll-padding-block: 10px;
+  }
+}
+@media (max-height: 735px) {
+  .play:not([data-pick="rail"], [data-reading]) {
+    padding-block: 6px;
+  }
+  .play:not([data-pick="rail"], [data-reading]) .board {
+    min-height: 0;
+    gap: 7px;
+    margin: 8px 0 12px;
+    padding-block: 10px;
+  }
+  .play .dept {
+    display: none;
+  }
+  .play h2 {
+    font-size: 22px;
+    margin: 4px auto;
+  }
+  .play .progress {
+    margin-top: 5px;
+  }
+  .play .chaos {
+    margin-top: 5px;
+  }
+  .divine {
+    gap: 5px;
+  }
+  .divine .ritual {
+    width: min(100%, 44dvh);
+    margin: auto;
+  }
+  .arena {
+    height: clamp(180px, 40dvh, 290px);
+  }
+  .seats {
+    gap: 6px;
+  }
+  .seats button {
+    min-height: clamp(44px, 8dvh, 56px);
+  }
+  dialog:has(.picker) {
+    padding: 14px;
+    max-height: 94dvh;
+  }
+  dialog:has(.picker) :is(h2, p, .switches, .back) {
+    margin-block: 8px;
+  }
+  dialog:has(.picker) h2 {
+    font-size: 21px;
+  }
+}
+@media (max-height: 635px) {
+  .play:not([data-reading], [data-pick="rail"]) .progress {
+    display: none;
+  }
+  .play .selection {
+    gap: 6px;
+  }
+  .stage {
+    padding: 4px;
+  }
+  .play .chaos {
+    font-size: 12px;
+    padding: 2px;
+  }
+  .hud {
+    height: 54px;
+  }
+  .play .board:has(.codeCheck) {
+    gap: 4px;
+  }
+  .codeCheck {
+    gap: 7px;
+  }
+  .codeArt {
+    width: min(100%, 230px);
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  header:not(.hud) {
+    height: 54px;
+  }
+  .front {
+    display: grid;
+    grid-template-columns: 52% 48%;
+    padding-block: 10px;
+    gap: 0;
+    text-align: center;
+  }
+  .front .intro .identity {
+    justify-content: center;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .front .intro .identity b {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .front .intro h1 {
+    font-size: min(5.5vw, 10dvh);
+    margin: 8px auto;
+    line-height: 1.07;
+  }
+  .front .intro p {
+    font-size: 15px;
+    margin: 5px auto;
+    letter-spacing: 0;
+  }
+  .front .intro .primary {
+    min-height: 44px;
+    font-size: 18px;
+    padding: 6px 24px;
+  }
+  .intro > small {
+    margin-top: 7px;
+  }
+  .front .bill {
+    width: min(95%, 54dvh * 1.42);
+    justify-self: center;
+  }
+  dialog:has(.picker) {
+    width: min(94vw, 680px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 8px 18px;
+  }
+  dialog:has(.picker) h2 {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  dialog:has(.picker) .picker {
+    grid-row: 2/5;
+    align-self: stretch;
+    align-content: center;
+    gap: 7px;
+  }
+  dialog:has(.picker) :is(.switches, p, .back) {
+    margin: 0;
+  }
+  dialog:has(.picker) p {
+    line-height: 1.2;
+    font-size: 14px;
+  }
+  dialog:has(.picker) button {
+    padding: 5px;
+    font-size: 14px;
+    min-height: 44px;
+  }
+  dialog:has(.picker) .back {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .play:not([data-pick="rail"], [data-reading]) :is(h2, .chaos) {
+    display: none;
+  }
+  .play:not([data-pick="rail"], [data-reading]) > b {
+    font-size: 14px;
+  }
+  .play:not([data-pick="rail"], [data-reading]) .board {
+    margin: 4px 0 8px;
+    padding-block: 5px;
+  }
+  .play .arena {
+    height: clamp(154px, 100dvh - 160px, 305px);
+  }
+  .play .divine {
+    width: min(97%, 650px);
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: 4px 14px;
+  }
+  .play .divine .ritual {
+    grid-row: 1/6;
+    width: min(100%, 50dvh * 1.6);
+  }
+  .play .divine > :not(.ritual) {
+    grid-column: 2;
+  }
+  .play .divine label {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .play .divine .actions {
+    flex-wrap: nowrap;
+  }
+  .play .divine .actions button {
+    min-width: 80px;
+  }
+  .play .codeCheck {
+    width: min(98%, 630px);
+    grid-template-columns: 0.95fr 1fr;
+    gap: 7px 14px;
+    align-items: center;
+  }
+  .codeCheck .codeArt {
+    grid-column: 1;
+    grid-row: 1/3;
+  }
+  .codeCheck :is(.codeEntry, small) {
+    grid-column: 1/-1;
+  }
+  .codeCheck .codeEntry input {
+    width: 35%;
+  }
+  .codeCheck .codeEntry {
+    max-width: 500px;
+  }
+  .codeCheck > b {
+    font-size: 14px;
+  }
+  .board:has(.pump) {
+    display: grid;
+    grid-template-columns: 48% 48%;
+    justify-items: center;
+  }
+  .board .pump {
+    grid-row: 1/4;
+    width: min(100%, 300px);
+  }
+  .board:has(.pump) > :not(.pump) {
+    grid-column: 2;
+    max-width: 100%;
+  }
+  .board:has(.pump) > b {
+    font-size: 14px;
+  }
+  .board:has(.pump) button {
+    padding: 5px 14px;
+    min-height: 44px;
+  }
+  .play[data-pick="concert"] .selection {
+    gap: 4px;
+  }
+  .play[data-pick="concert"] .stage {
+    font-size: 13px;
+    padding: 2px;
+  }
+  .play .seats {
+    gap: 4px 9px;
+  }
+  .play .seats button {
+    font-size: 13px;
+    min-height: clamp(34px, calc((100dvh - 182px) / 4), 58px);
+    padding: 0;
+  }
+  .play .seats b {
+    display: inline;
+    margin-right: 4px;
+  }
+  .play .registrar .scrollTargets {
+    max-height: calc(100dvh - 213px);
+  }
+  .play .registrar :is(.portal, .bulletin) {
+    padding: 4px 7px;
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  .front .intro > small {
+    display: none;
+  }
+  .front .intro .identity {
+    font-size: 11px;
+  }
+  .play:not([data-pick="rail"], [data-reading]) > b {
+    display: none;
+  }
+  .play .codeCheck {
+    gap: 4px 10px;
+  }
+  .play .divine > small {
+    display: none;
+  }
+}
+
+/* Keep the challenge and submit button together above a portrait keyboard. */
+@media (max-height: 540px) and (max-width: 540px) {
+  .play:has(.codeCheck) > :is(h2, b, .chaos) {
+    display: none;
+  }
+  .play .board:has(.codeCheck) {
+    margin: 6px 0 10px;
+    padding: 7px;
+  }
+  .codeCheck {
+    gap: 6px;
+  }
+  .codeArt {
+    width: min(85%, 214px);
+  }
+  .codeEntry input {
+    scroll-margin-block: 80px;
+  }
+}
+@media (min-width: 560px) and (max-width: 850px) {
+  .hud small {
+    font-size: 14px;
+  }
+}
+@media (min-width: 650px) and (max-width: 1100px) and (pointer: coarse) {
+  .codeCheck {
+    width: min(94%, 430px);
+  }
+  .codeTools button,
+  .codeEntry button.primary,
+  .divine .actions button {
+    min-height: 50px;
+  }
+  .divine input[type="range"] {
+    height: 44px;
+  }
+  .divine .actions button {
+    min-width: 135px;
+  }
+}
+@media (min-width: 650px) and (orientation: portrait) and (pointer: coarse) {
+  .codeArt {
+    width: 340px;
+  }
+  .codeCheck {
+    gap: 20px;
+  }
+}

@@ -34,9 +34,9 @@
 
 新版首頁以「給你 60 秒，搶一個根本不存在的位子。」說明任務，按「開始挑戰」後在同一面板選情境和模式，再按開始。本機開啟 dist-offline/Cursed-Ticket.html。提案影片為歷史版本。開機演出可按 Esc 跳過，關卡間可按「跳過演出」。
 
-**[線上體驗展演版](https://chenyi-yuan.github.io/cursed-ticket/)** · [單檔下載](https://chenyi-yuan.github.io/cursed-ticket/downloads/Cursed-Ticket.html) · [歷史版本 v0.2.0](https://github.com/ChenYi-Yuan/cursed-ticket/releases/tag/v0.2.0)
+**[線上體驗展演版](https://chenyi-yuan.github.io/cursed-ticket/)** · [歷史版本 v0.2.0](https://github.com/ChenYi-Yuan/cursed-ticket/releases/tag/v0.2.0)
 
-點選「單檔下載」或網站頁尾的下載連結，將 HTML 存至裝置後用瀏覽器開啟。原始碼儲存庫不追蹤建置產物，從原始碼開始時請先依下方方式建置。
+用手機、平板或電腦開啟網站即可開始。展演版保留 PNG 紀念證書，離線遊戲只供本機建置。
 
 - **搶票模式** 在 60 秒內依序完成眼力、手力、耐心、反應及誠意。依有效時間分為 ㄅ、ㄆ、ㄇ、ㄈ，逾時強制登出為 ㄦ。主動退出不計失敗。
 - **無限模式** 同樣五關，不限時間。通關顯示 ∞，另存成績。
@@ -58,9 +58,15 @@ npm run build:release
 npm run test:e2e
 ```
 
-build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v1.0.0/，逾時案例會真的等 63 秒。
+build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html，不放進公開網站。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v1.0.0/，逾時案例會真的等 63 秒。
 
-React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 模擬筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。展演版由同一份原始碼提供網站與離線下載。
+React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 模擬筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。Pages 僅發布 dist/。
+
+## 行動裝置
+
+遊戲會依視窗尺寸切換排版，轉向時不需重新開局。平板直向採用上下排列，手機橫放時選單與擲筊控制左右並排。請用自己的裝置確認螢幕鍵盤與瀏覽器工具列的實際高度。
+
+[平板直向](artifacts/v1.0.0/device-home-768.png) · [橫向選位](artifacts/v1.0.0/device-seat-568.png) · [橫向擲筊](artifacts/v1.0.0/device-cups-844.png)
 
 ## 設計與限制
 
