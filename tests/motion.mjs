@@ -13,7 +13,7 @@ try {
     if (m.type() === "error") errors.push(m.text());
   });
   const snap = (name) =>
-    p.screenshot({ path: "artifacts/v0.6.0/" + name + ".png" });
+    p.screenshot({ path: "artifacts/v1.0.0/" + name + ".png" });
   p.setDefaultTimeout(5000);
   await p.clock.install({ time: new Date(2026, 0, 1) });
   await p.clock.pauseAt(new Date(2026, 0, 1, 0, 0, 2));

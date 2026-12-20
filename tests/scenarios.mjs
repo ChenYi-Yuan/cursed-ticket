@@ -4,7 +4,7 @@ import { readTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const dir = "artifacts/v0.6.0/";
+const dir = "artifacts/v1.0.0/";
 const online = process.argv.includes("--online");
 const unlimited = process.argv.includes("--unlimited");
 const browser = await chromium.launch({
@@ -54,7 +54,7 @@ try {
       online
         ? undefined
         : p.screenshot({ path: dir + n + ".png", fullPage: true });
-    assert.match(await p.locator("footer").innerText(), /v0\.6\.0/);
+    assert.match(await p.locator("footer").innerText(), /v1\.0\.0/);
     await use(btn("開始挑戰"));
     await use(p.locator(".picker button").nth(i));
     if (unlimited) await use(btn(/無限模式/));
@@ -321,8 +321,8 @@ try {
     assert.match(await p.locator(".personal").innerText(), /首次通關/);
     assert.match(await p.locator(".printer .slot").innerText(), /ISSUED/);
     assert.equal(r.codeFailures, 1);
-    assert.equal(r.version, "0.6.0");
-    assert.ok(texts.some((t) => String(t).includes("v0.6.0")));
+    assert.equal(r.version, "1.0.0");
+    assert.ok(texts.some((t) => String(t).includes("v1.0.0")));
     assert.match(await p.locator(".result .broadcast").innerText(), /成功/);
     assert.equal(r.completedLevels, 5);
     assert.equal(r.seat, code);

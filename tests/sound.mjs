@@ -2,7 +2,7 @@ import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import { writeFileSync, mkdirSync } from "node:fs";
-const dir = "artifacts/v0.6.0/";
+const dir = "artifacts/v1.0.0/";
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome" });
 let server;

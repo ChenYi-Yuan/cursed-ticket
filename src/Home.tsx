@@ -1,3 +1,4 @@
+import { version as gameVersion } from "../package.json";
 import { useState } from "react";
 import { events, read, save, type Badge } from "./game";
 export const notice =
@@ -333,7 +334,7 @@ export function Home({
             if (v === 3) find("version");
           }}
         >
-          v0.6.0 · Sound & Encore · Public Preview
+          v{gameVersion} · Cursed Ticket
         </button>
       </footer>
     </>

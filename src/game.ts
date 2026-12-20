@@ -1,3 +1,4 @@
+import { version as gameVersion } from "../package.json";
 import { motion } from "./motion";
 import { scenarios, targets, type ScenarioId } from "./scenarios";
 export const modes = ["搶票模式", "無限模式"];
@@ -364,7 +365,7 @@ export class Game {
     return {
       name: this.name,
       at: new Date().toISOString(),
-      version: "0.6.0",
+      version: gameVersion,
       stalledAt: this.stalledAt,
       rulesetId: "five-2" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],
