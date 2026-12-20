@@ -32,11 +32,11 @@ export function Boot() {
   return show ? (
     <aside className="boot" aria-label="拖延售票開機程序">
       <div className="terminal">
-        <b>TARDY SYSTEM</b>正在啟動不可靠系統……
+        <b>TARDY SYSTEM</b>歡迎光臨拖延售票……
       </div>
       <div className="clockIn">
         <Tardy mood="running" />
-        拖拖已上班。
+        拖拖就位，換你上場！
       </div>
       <div className="brandSlip">
         <small>CURSED TICKET</small>
@@ -75,20 +75,20 @@ export function Handoff({ g, skip }: { g: Game; skip: () => void }) {
         {beat === 0 ? (
           <>
             <Seal g={g} />
-            <h2>正在傳送您的申請……</h2>
+            <h2>申請送出，請別離席……</h2>
             <div className="transfer">99%</div>
           </>
         ) : beat === 1 ? (
           <>
             <strong>ERROR 503</strong>
             <b>SERVER OVERLOAD</b>
-            <p>伺服器拒絕思考。</p>
+            <p>伺服器說它需要冷靜。</p>
           </>
         ) : (
           <>
-            <b>啟動備援驗證方案。</b>
+            <b>只好請神明接手。</b>
             <h2>神明連線中……</h2>
-            <small>LEVEL 05　請證明您的誠意。</small>
+            <small>第五關　輪到你表現誠意了。</small>
           </>
         )}
       </section>

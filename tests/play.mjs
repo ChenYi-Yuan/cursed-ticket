@@ -54,7 +54,7 @@ try {
   await p.locator(".tear").waitFor({ state: "hidden" });
   await shot("scenario-mode-selection");
   await back();
-  await click("個人受難紀錄");
+  await click("本機受難紀錄");
   assert.equal(await p.getByText(/首次逾時/).count(), 0);
   await back();
   for (let i = 0; i < 4; i++) await btn("拖拖").tap();
@@ -86,6 +86,8 @@ try {
   await back();
   for (let i = 0; i < 5; i++) await p.locator(".version").click();
   await click("意見回饋");
+  assert.doesNotMatch(await p.locator("dialog").innerText(), /公開測試|預覽版/);
+  assert.match(await p.locator("footer").innerText(), /展演版/);
   assert.match(
     await p.locator("dialog a").getAttribute("href"),
     /cursed-ticket\/issues/,
@@ -119,7 +121,7 @@ try {
     ].sort(),
   );
   await p.reload();
-  await click("個人受難紀錄");
+  await click("本機受難紀錄");
   await click("秘密檔案");
   await p.waitForTimeout(300);
   assert.match(await p.locator("dialog").innerText(), /9 \/ 13/);
@@ -135,7 +137,7 @@ try {
     });
   });
   await p.reload();
-  await click("個人受難紀錄");
+  await click("本機受難紀錄");
   assert.match(await p.locator("dialog").innerText(), /SSS/);
   await click("秘密檔案");
   assert.match(await p.locator("dialog").innerText(), /11 \/ 13/);

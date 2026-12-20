@@ -1,8 +1,8 @@
 # 一位難求：拖延售票有限公司
 
-**Cursed Ticket · Cursed UI Challenge · v1.0.0｜本機版**
+**Cursed Ticket · Cursed UI Challenge · v1.0.0｜互動展演版**
 
-本機 v1.0.0 延續五關、三情境和雙模式。新遊戲與證書使用套件版本，舊紀錄保留原版本。下方公開網站及其下載連結仍屬先前的預覽版。
+展演版提供演唱會、大學選課、高鐵返鄉三個情境。每人選一場闖五關，拍下受難證明書後，按「返回首頁・換人玩」交棒。最佳紀錄與收藏由同一瀏覽器的玩家共用。觀展感想留在本機，不會自動上傳。
 
 在「音量與設定」開啟「背景音樂」，展開「拖拖點唱機」即可試聽五關配樂。再按同一首或收起點唱機即停止。音樂預設關閉，互動音效和拖拖電子音可分別調整。拖拖使用合成音，沒有真人配音。
 
@@ -34,7 +34,7 @@
 
 新版首頁以「給你 60 秒，搶一個根本不存在的位子。」說明任務，按「開始挑戰」後在同一面板選情境和模式，再按開始。本機開啟 dist-offline/Cursed-Ticket.html。提案影片為歷史版本。開機演出可按 Esc 跳過，關卡間可按「跳過演出」。
 
-**[線上試玩 Public Preview](https://chenyi-yuan.github.io/cursed-ticket/)** · [單檔下載](https://chenyi-yuan.github.io/cursed-ticket/downloads/Cursed-Ticket.html) · [歷史版本 v0.2.0](https://github.com/ChenYi-Yuan/cursed-ticket/releases/tag/v0.2.0)
+**[線上體驗展演版](https://chenyi-yuan.github.io/cursed-ticket/)** · [單檔下載](https://chenyi-yuan.github.io/cursed-ticket/downloads/Cursed-Ticket.html) · [歷史版本 v0.2.0](https://github.com/ChenYi-Yuan/cursed-ticket/releases/tag/v0.2.0)
 
 點選「單檔下載」或網站頁尾的下載連結，將 HTML 存至裝置後用瀏覽器開啟。原始碼儲存庫不追蹤建置產物，從原始碼開始時請先依下方方式建置。
 
@@ -42,7 +42,7 @@
 - **無限模式** 同樣五關，不限時間。通關顯示 ∞，另存成績。
 - 手力先蓄力，再輸入五碼英數，按 Enter 或「確認驗證碼」。可切換文字版或換一組。拖拖播報室會跟著情境與剩餘時間更新。
 - Esc 暫停，Tab 移動焦點，空白鍵勾選或按住驗證，方向鍵捲動條文與操作滑桿。按鈕可點、可觸控。音效、音樂、減少動態與輔助可調。
-- 成功或逾時都可下載情境專屬的 1080 × 1350 受難證明書。到「關於拖延」探索公司，在「個人受難紀錄」查看秘密檔案。資料只留在裝置上。
+- 成功或逾時都可下載情境專屬的 1080 × 1350 受難證明書。到「關於拖延」探索公司，在「本機受難紀錄」查看秘密檔案。資料只留在裝置上。
 
 ## 本機開發
 
@@ -60,7 +60,7 @@ npm run test:e2e
 
 build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html 並複製到 dist/downloads/。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v1.0.0/，逾時案例會真的等 63 秒。
 
-React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 模擬筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。公開預覽由同一份原始碼提供網站與離線下載。
+React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 模擬筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。展演版由同一份原始碼提供網站與離線下載。
 
 ## 設計與限制
 

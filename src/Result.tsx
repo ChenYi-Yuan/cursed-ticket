@@ -60,7 +60,7 @@ export function Records({
             if (e.currentTarget.open) find?.("regret");
           }}
         >
-          <summary>首次逾時紀錄・五力版</summary>
+          <summary>首次逾時紀錄・本機</summary>
           {scenarios[first.scenarioId].title}　
           {new Date(first.at).toLocaleString("zh-TW")}　{first.times.length}
           /5　ㄦ
@@ -91,7 +91,7 @@ export function Records({
               {old
                 ? "舊規則・" + key
                 : scenarios[a.scenarioId]?.title + " ／ " + a.name}
-              　{a.modeId === "unlimited" ? "練習最佳" : "最佳"} {best}{" "}
+              　{a.modeId === "unlimited" ? "無限最佳" : "最佳"} {best}{" "}
               {a.modeId === "timed" && v.best !== undefined
                 ? rating({
                     ...a,
@@ -134,7 +134,7 @@ export function ResultView({
   const mark = milestone(r, previous);
   const [grade, title] = rating(r),
     text =
-      "《一位難求》" +
+      "我在《一位難求》互動展演挑戰了" +
       scene.title +
       "・" +
       r.name +
@@ -150,7 +150,7 @@ export function ResultView({
       (r.won ? scene.share : scene.fail) +
       " 完成 " +
       r.times.length +
-      "/5 關。換你挑戰！";
+      "/5 關。下一位，換你上場！";
   const rows = [
     [r.won ? "通關時間" : "挑戰時間", sec(r.elapsed)],
     ["完成關卡", r.times.length + " / " + route.length],
@@ -171,7 +171,7 @@ export function ResultView({
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      set("已複製挑戰文案");
+      set("已複製戰績");
     } catch {
       set(text);
     }
@@ -239,16 +239,16 @@ export function ResultView({
         </div>
         <p className="personal">
           {mark === "first" ? (
-            <b>★ 首次通關</b>
+            <b>★ 本機首次通關</b>
           ) : mark === "best" && previous !== undefined ? (
             <b>
-              ★ 刷新個人最佳　快了{" "}
+              ★ 刷新本機最佳　快了{" "}
               {previous - r.elapsed < 10
                 ? "不到 0.01 秒"
                 : sec(previous - r.elapsed)}
             </b>
           ) : null}
-          個人最佳　
+          本機最佳　
           {h[historyKey(r.mode, r.name, r.scenarioId)]?.best !== undefined
             ? sec(h[historyKey(r.mode, r.name, r.scenarioId)].best!)
             : "—"}
@@ -257,7 +257,7 @@ export function ResultView({
           <button className="primary" onClick={retry}>
             {scene.retry}
           </button>
-          <button onClick={home}>返回首頁</button>
+          <button onClick={home}>返回首頁・換人玩</button>
         </div>
       </div>
       <div>
@@ -297,19 +297,19 @@ export function ResultView({
               a.click();
             }}
           >
-            下載 PNG
+            下載 PNG 證書
           </button>
-          <button onClick={copy}>複製挑戰文案</button>
+          <button onClick={copy}>複製戰績</button>
         </div>
         <small role="status">{status}</small>
       </div>
       <div className="wide">
         <p>
-          拖延售票，祝您搶位失敗。　
+          拍下你的受難證明書，再按「返回首頁」換下一位！　
           <small>虛構遊戲戰績。耐心值評級不是心理測驗。</small>
         </p>
         <details>
-          <summary>各關用時與個人比較</summary>
+          <summary>各關用時與本機紀錄</summary>
           {r.levelDuration.map((t, i) => (
             <b key={i}>
               第 {i + 1} 關 {sec(t)}　
@@ -318,12 +318,12 @@ export function ResultView({
           <Records h={h} />
         </details>
         <details>
-          <summary>為什麼這個網站這麼難用？</summary>
-          <h2>拖延售票・人類實驗室</h2>
+          <summary>作品導覽｜為什麼這麼難按？</summary>
+          <h2>當熟悉的介面開始搗蛋</h2>
           <b>Human Laboratory</b>
           <p>
-            我們刻意讓 UI
-            變得難用，透過遊戲觀察操作摩擦。最後的驗證把不確定感帶進搶位流程，方向提示讓玩家能推理下一步。
+            平常按一下就能完成的事，這裡得追著按鈕跑。
+            剛才哪一刻讓你覺得煩，哪一刻又讓你想再試一次？
           </p>
           <div className="lab">
             {[0, 1].map((m) => {
@@ -340,7 +340,7 @@ export function ResultView({
                       完成率{" "}
                       {v.attempts
                         ? Math.round((100 * (v.wins ?? 0)) / v.attempts) + "%"
-                        : "舊版無資料"}
+                        : "尚無資料"}
                       　操作 {a.valid + a.invalid} 次（無效 {a.invalid}）　刁難{" "}
                       {a.tricks} 次<br />
                       {a.travel
@@ -349,7 +349,7 @@ export function ResultView({
                           " px ／ 觸控 " +
                           Math.round(a.travel.touch) +
                           " px"
-                        : "舊版無距離資料"}
+                        : "未記錄距離"}
                     </div>
                   )}
                 </article>
@@ -357,9 +357,8 @@ export function ResultView({
             })}
           </div>
           <p>
-            僅比較兩種非輔助模式的最近結算。完成率從本版起算。面板內指標移動以
-            CSS
-            像素估計，並非手部距離。移動目標不是標準費茲定律實驗。個人紀錄無法代表嚴謹研究結果。
+            這台裝置可能有多人輪流玩。這裡比較兩種模式最近一次未開輔助的結果。畫面上的移動距離用
+            CSS 像素估算，與手部實際移動距離不同。這些紀錄僅供回顧。
           </p>
           <div className="theory">
             {theory.map(([key, t]) => (
@@ -370,10 +369,10 @@ export function ResultView({
               </article>
             ))}
           </div>
-          <p>HCI 原則的遊戲化展示。耐心評級僅供娛樂，無心理測驗意義。</p>
+          <p>這件作品把人機互動設計變成遊戲。評級只為博君一笑。</p>
         </details>
         <details>
-          <summary>自願回饋・只在這台裝置保存</summary>
+          <summary>觀展感想・自由填寫，僅存於本機</summary>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -386,7 +385,7 @@ export function ResultView({
                   mode: r.rulesetId,
                   answers,
                 })
-                  ? "已保存本機最新回饋"
+                  ? "謝謝你！感想已存在這台裝置。"
                   : "瀏覽器未允許保存",
               );
             }}
@@ -410,7 +409,7 @@ export function ResultView({
                 </select>
               </label>
             ))}
-            <button>保存回饋</button> <span role="status">{feedback}</span>
+            <button>儲存感想</button> <span role="status">{feedback}</span>
           </form>
         </details>
         <small>{notice}</small>

@@ -2,7 +2,7 @@ import { version as gameVersion } from "../package.json";
 import { useState } from "react";
 import { events, read, save, type Badge } from "./game";
 export const notice =
-  "本作品為獨立製作的虛構互動遊戲，旨在探討人機互動、反向介面設計及操作摩擦。與任何真實售票平台、學校選課系統或交通訂位服務均無關聯。不提供實際交易或付款。";
+  "《一位難求》是一件互動作品。搶票、選課、訂位，哪一步最讓你著急？這裡的公司、學校和車次皆為虛構，與真實平台無關。體驗免登入，不收費，也不會真的下單。";
 export function Logo() {
   return (
     <div className="logo">
@@ -138,10 +138,10 @@ const announcements = [
   "為提供更差的服務品質，我們持續努力。",
   "本公司已將問題回報給問題本身。",
   "伺服器正在進行沒有預計完成時間的維護。",
-  "本系統已通過零位使用者驗收。",
+  "本日名額有限，排隊的耐心請自備。",
 ];
 
-export const links = ["遊戲說明", "個人受難紀錄", "關於拖延"];
+export const links = ["遊戲說明", "本機受難紀錄", "關於拖延"];
 type Find = (key: Badge) => void;
 export function Broadcast({
   mood = "idle",
@@ -172,10 +172,10 @@ export function Broadcast({
       ) : (
         <ol>
           {[
-            "眼力・爭取名額",
-            "手力・真人驗證",
-            "耐心・確認條款",
-            "反應・確認申請",
+            "眼力・看準名額",
+            "手力・證明是人",
+            "耐心・細讀條款",
+            "反應・送出申請",
             "誠意・戰勝伺服器",
           ].map((label, i) => (
             <li key={label}>
@@ -205,7 +205,7 @@ export function Home({
       <section className="front">
         <div className="intro">
           <div className="identity">
-            <b>CURSED TICKET</b> 臺灣人的搶位日常
+            <b>CURSED TICKET</b> 互動展演・臺灣人的搶位日常
           </div>
           <h1>
             給你 <em>60 秒</em>，<br />
@@ -213,7 +213,7 @@ export function Home({
             <br />
             <mark>不存在的位子</mark>。
           </h1>
-          <p>搶票・搶課・搶位</p>
+          <p>搶票、搶課、返鄉，三選一</p>
           <button
             className="primary"
             aria-label="開始挑戰"
@@ -228,7 +228,7 @@ export function Home({
           <span className="flash">✦</span>
           <span className="flash other">✦</span>
           <div className="pass">
-            <div className="band">TARDY TICKET　 ★　虛構活動　/　LIVE</div>
+            <div className="band">TARDY TICKET　 ★　展演限定　/　LIVE</div>
             <div className="tour">
               404
               <br />
@@ -286,7 +286,7 @@ export function Home({
 
       <Broadcast />
       <footer>
-        <span>虛構互動遊戲・不提供實際交易</span>
+        <span>互動展演・虛構情境，無實際交易</span>
         <button onClick={() => open("虛構聲明")}>完整聲明</button>
         <button onClick={() => open("遊戲回饋")}>意見回饋</button>
         <a
@@ -334,7 +334,7 @@ export function Home({
             if (v === 3) find("version");
           }}
         >
-          v{gameVersion} · Cursed Ticket
+          v{gameVersion} · Cursed Ticket · 展演版
         </button>
       </footer>
     </>
@@ -372,10 +372,12 @@ export function Lobby({
     return (
       <>
         <b>本公司歡迎您的抱怨，但不保證會改善。</b>
-        <p>這是一款公開測試中的互動遊戲，歡迎提供實際遊玩心得與問題回報。</p>
         <p>
-          結算後可選填本機回饋，資料只保留在你的裝置。若想讓開發者看到，請自行到
-          GitHub Issues 留言。公開留言需登入 GitHub，請勿提供個人資料。
+          哪一關讓你忍不住笑了？哪一刻最想放棄？歡迎把你的感受說給現場的夥伴聽。
+        </p>
+        <p>
+          結束後可選填感想，只存在這台裝置。想公開留言，請用自己的裝置登入
+          GitHub，請勿留下個人資料。
         </p>
         <a
           href="https://github.com/ChenYi-Yuan/cursed-ticket/issues"
@@ -400,7 +402,7 @@ export function Lobby({
   if (menu === "已讀客服")
     return (
       <div className="menu chat">
-        <small>拖延售票・虛構客服　／　本機對話</small>
+        <small>拖延售票・虛構客服　／　對話不會送出</small>
         <p>您好，很高興為您製造問題。請問今天遇到了什麼困難？</p>
         {q > 0 && (
           <>
@@ -446,7 +448,7 @@ export function Lobby({
         </details>
         <p>不是你手速太慢，是系統有病。</p>
         <small>
-          ChenYi-Yuan 獨立製作　／　
+          互動設計與製作・ChenYi-Yuan　／　
           <button
             className="ink"
             onClick={() => {
@@ -458,7 +460,7 @@ export function Lobby({
           </button>{" "}
           出品
         </small>
-        {view === 1 && <p>誠意・開發者的祕密署名。感謝你看到這裡！</p>}
+        {view === 1 && <p>你找到創作者藏在這裡的署名了。謝謝你停下來看！</p>}
         <p>
           <small>{notice}</small>
         </p>

@@ -337,6 +337,7 @@ try {
     assert.ok(unlimited ? r.elapsed > 60000 : r.elapsed < 60000);
     assert.ok(texts.includes(["搶票", "選課", "返鄉"][i] + "受難證明書"));
     assert.ok(texts.includes("5 / 5"));
+    assert.ok(texts.some((t) => String(t).includes("展演紀念")));
     assert.equal(
       texts.includes("誠意認證"),
       r.earned.includes("stamp") || r.earned.includes("exact"),
@@ -348,7 +349,7 @@ try {
     if (i === 0)
       await shot(unlimited ? "14-unlimited-result" : "12-success-ranking");
     const download = p.waitForEvent("download");
-    await btn("下載 PNG").click();
+    await btn("下載 PNG 證書").click();
     const file = await download;
     const bytes = readFileSync(await file.path());
     assert.equal(bytes.readUInt32BE(16), 1080);

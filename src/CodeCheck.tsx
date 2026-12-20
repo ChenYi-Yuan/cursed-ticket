@@ -80,7 +80,7 @@ export function CodeCheck({ g, act, paused }: Props) {
         }
       }}
     >
-      <b>02 / 02　輸入五碼英數，不分大小寫</b>
+      <b>02 / 02　照著輸入五碼英數，大小寫都行</b>
       <div className="codeArt" aria-live="polite">
         {plain ? (
           <strong>{code.split("").join(" ")}</strong>
@@ -121,7 +121,7 @@ export function CodeCheck({ g, act, paused }: Props) {
           確認驗證碼
         </button>
       </div>
-      <small role="alert">{error ? "驗證失敗，請輸入新碼。" : ""}</small>
+      <small role="alert">{error ? "差一點！請改輸入上方的新碼。" : ""}</small>
     </form>
   );
 }

@@ -86,7 +86,7 @@ function Charge({
     <>
       <b>
         {v < 1
-          ? "01 / 02　按住按鈕或空白鍵，也可連按。"
+          ? "01 / 02　按住或連點蓄力，也能按住空白鍵。"
           : v < 50
             ? "感應中……機器人也會手痠嗎？"
             : "偵測到耐心流失，疑似真人！"}
@@ -189,7 +189,7 @@ export function Terms({ g, act }: Props) {
     <>
       <div className="readerHead">
         <b>{scene.termsTitle}</b>
-        <span>虛構遊戲條款 ・ 共 {scene.terms.length} 條</span>
+        <span>展演虛構條款 ・ 共 {scene.terms.length} 條</span>
       </div>
       <div
         className="reader"
@@ -241,7 +241,7 @@ export function Terms({ g, act }: Props) {
       </div>
       {
         <div className="readingStatus" role="status">
-          {error && "文件驗證失敗。"}
+          {error && "還有地方沒確認喔。"}
           {error}
         </div>
       }

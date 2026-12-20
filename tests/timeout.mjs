@@ -68,12 +68,12 @@ try {
           fullPage: true,
         });
       const file = p.waitForEvent("download");
-      await btn("下載 PNG").click();
+      await btn("下載 PNG 證書").click();
       assert.ok((await file).suggestedFilename().endsWith(".png"));
       await p.locator(".result .primary").click();
       assert.equal(await p.locator(".play").getAttribute("data-scene"), id);
       await btn("退出").click();
-      await btn("個人受難紀錄").click();
+      await btn("本機受難紀錄").click();
       await p.getByText(/首次逾時紀錄/).click();
       await p.waitForFunction(
         () => JSON.parse(localStorage.ct01collection).regret,

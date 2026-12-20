@@ -7,7 +7,7 @@ import type { Props } from "./levels";
 export function Divine({ g, paused, reduce, act }: Props) {
   const [power, set] = useState(30),
     [shot, fire] = useState<ReturnType<typeof table> | null>(null),
-    [msg, say] = useState("調整擲筊力度，擲出聖筊即可通過。");
+    [msg, say] = useState("拖動滑桿選力度，按「擲筊」求聖筊。");
   const area = useRef<HTMLDivElement>(null),
     origin = useRef<{ x: number; y: number; id: number } | null>(null);
   const [flat, flip] = useState([true, false]);
@@ -37,7 +37,7 @@ export function Divine({ g, paused, reduce, act }: Props) {
     set(p);
 
     sound.wood();
-    say("驗證中，請等筊杯停穩…");
+    say("筊杯還在跳，等它停穩……");
     const world = table(p, g.targetPower, x, dir, angle);
     let last = -Infinity;
     M.Events.on(world.engine, "collisionStart", () => {

@@ -128,7 +128,7 @@ function App() {
     sound.tear();
     choose("concert");
     setPending(0);
-    open("選擇挑戰");
+    open("這一場，你想搶什麼？");
   }
   const scene = g.scene;
   const titles = [
@@ -136,14 +136,14 @@ function App() {
     scene.verify,
     scene.levels[2],
     scene.levels[3],
-    "LEVEL 05　請證明您的誠意。",
+    "最後一關，拿出誠意！",
   ];
   const instructions = [
     scene.first,
-    "請證明您不是機器人。此為虛構遊戲驗證。",
-    "請閱讀並同意" + scene.termsTitle + "。",
-    "請" + scene.submit + "。",
-    "神明的心意，請自行揣摩。",
+    "先蓄力，再輸入畫面上的五碼英數。",
+    "捲動閱讀「" + scene.termsTitle + "」，完成確認。",
+    "點到「" + scene.submit + "」，送出申請。",
+    "看神明的回應，調整下一擲的力度。",
   ];
   const [dispatch, report] = useState<{
     text: string;
@@ -462,7 +462,7 @@ function App() {
             </small>
           </div>
           <div className="clock">
-            <span>{g.practice ? "有效遊玩時間" : "名額保留期限"}</span>
+            <span>{g.practice ? "已玩時間" : "名額保留期限"}</span>
             <strong ref={timer}>
               {g.practice
                 ? "∞ " + (g.elapsed / 1000).toFixed(1) + "s"
@@ -570,13 +570,10 @@ function App() {
                 {g.phase === "COUNTDOWN" ? (
                   <>
                     <div ref={count}>{Math.ceil(g.wait / 1000)}</div>
-                    <h2>準備受苦！</h2>
+                    <h2>輪到你了！</h2>
                     <p>{scene.notice}</p>
                     {!g.practice && (
-                      <b>
-                        SESSION TIMEOUT ・
-                        逾時將釋出保留名額，並由系統強制登出。
-                      </b>
+                      <b>限時 60 秒 ・ 時間一到，名額就讓給下一位。</b>
                     )}
                   </>
                 ) : (
@@ -638,7 +635,7 @@ function App() {
         <Modal key={menu} close={close}>
           {message}
           <h2>{menu}</h2>
-          {menu === "選擇挑戰" && (
+          {menu === "這一場，你想搶什麼？" && (
             <>
               {!opts.reduce && <Tear />}
               <div className="picker">
@@ -674,8 +671,8 @@ function App() {
               </div>
               <p>
                 {pending
-                  ? "不限時間，同樣五關。獨立保存，不列入限時評級。"
-                  : "名額保留期限 60 秒。逾時將釋出保留名額，並由系統強制登出。"}
+                  ? "想慢慢玩？五關不限時，成績分開記。"
+                  : "選一個情境，在 60 秒內闖過五關。"}
               </p>
               <button
                 className="primary launch"
@@ -747,7 +744,7 @@ function App() {
                 </label>
               ))}
               <p>
-                輔助可減少按鈕逃跑與驗證按壓次數，獨立計分。條款仍須閱讀確認。減少動態會停用靠近逃跑及裝飾動畫，仍保留必要物理移動。
+                開啟輔助，驗證少按幾次，按鈕也少跑幾回，成績另計。減少動態可關閉裝飾動畫和靠近時的逃跑效果。
               </p>
               <SoundLab opts={opts} />
               <button className="quality" onClick={() => find("engineer")}>
@@ -758,8 +755,9 @@ function App() {
           {menu === "遊戲說明" && (
             <>
               <p>
-                搶票模式限時 60 秒。偶爾會模擬網路卡頓 3
-                秒，進度照常保留。卡頓、過場與暫停不扣時，逾時釋出名額並強制登出。無限模式五關相同，另計時間。Esc
+                一人一局，先選演唱會、選課或返鄉。限時挑戰有 60
+                秒，想慢慢玩就選無限模式。遇到網路卡頓，等 3
+                秒就會恢復。卡頓、過場和暫停都不扣時。可點按、觸控，或用 Esc
                 暫停，Tab 切換，空白鍵勾選，方向鍵捲動。
               </p>
               {powers.map((n, i) => (
@@ -772,12 +770,12 @@ function App() {
                 </p>
               ))}
               <p>
-                自訂注音評級依有效時間計算。ㄅ ≤20 秒、ㄆ ≤30 秒、ㄇ ≤45 秒、ㄈ
+                看你花了幾秒，領取注音評級。ㄅ ≤20 秒、ㄆ ≤30 秒、ㄇ ≤45 秒、ㄈ
                 未滿 60 秒、ㄦ 逾時。無限模式通關為 ∞。
               </p>
               <p>{notice}</p>
               <label>
-                本人確認居然真的讀完了。
+                我居然真的讀完了，換我上場！
                 <input
                   type="checkbox"
                   onChange={(e) => {
@@ -787,7 +785,7 @@ function App() {
               </label>
             </>
           )}
-          {menu === "個人受難紀錄" && (
+          {menu === "本機受難紀錄" && (
             <>
               <div className="switches">
                 <button aria-pressed={!tab} onClick={() => selectTab(false)}>
@@ -815,7 +813,7 @@ function App() {
                                 ? new Date(collected[k]!).toLocaleDateString(
                                     "zh-TW",
                                   )
-                                : "舊版未記錄日期"}
+                                : "未記錄日期"}
                             </small>
                           </>
                         ) : (
@@ -833,7 +831,11 @@ function App() {
                   <Records h={history} find={find} />
                   <button
                     onClick={() => {
-                      if (confirm("清除所有模式的本機戰績、收藏與回饋？")) {
+                      if (
+                        confirm(
+                          "確定清除這台裝置上所有人的戰績、收藏與回饋？清除後無法復原。",
+                        )
+                      ) {
                         update({});
                         if (!save("scores", {})) warn(true);
                         clearPosters();

@@ -8,7 +8,7 @@ export function certificateText(r: Result, attempts: number) {
       ? scene.success +
         (r.remainingTime === null
           ? "五力挑戰完成。"
-          : "名額保留期限尚餘 " + (r.remainingTime / 1000).toFixed(2) + " 秒。")
+          : "闖完五關，還剩 " + (r.remainingTime / 1000).toFixed(2) + " 秒。")
       : "工作階段終止・已強制登出。" + scene.fail,
     joke(r),
   ];
@@ -68,7 +68,7 @@ export function paint(
   box(-15, 19, 36, 7);
   text("ERROR", 27, 41, 18, 50, red);
   c.restore();
-  text("拖延售票有限公司　／　" + r.name, 95, 341, 39);
+  text("拖延售票有限公司　／　展演紀念・" + r.name, 95, 341, 39);
   text(
     scene.title +
       " ／ " +
@@ -112,5 +112,5 @@ export function paint(
     c.strokeRect(784, 1209, 198, 60);
     text("誠意認證", 801, 1254, 41, 164, red);
   }
-  text("虛構遊戲戰績　／　耐心值評級不是心理測驗。", 95, 1254, 31, 660);
+  text("互動展演紀念　／　遊戲戰績，無法兌換票券。", 95, 1254, 31, 660);
 }

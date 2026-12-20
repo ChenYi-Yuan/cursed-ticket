@@ -34,8 +34,8 @@ export function SoundLab({ opts }: { opts: Settings }) {
         {opts.mute
           ? "請先取消靜音。"
           : !opts.music
-            ? "開啟背景音樂即可試聽。"
-            : "再按一次停止。遊戲中會隨關卡自動換曲。"}
+            ? "打開「背景音樂」，選一關聽聽看。"
+            : "點歌試聽，再按一次就停止。"}
       </p>
       {tracks.map((song, i) => (
         <button
