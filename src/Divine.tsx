@@ -116,7 +116,13 @@ export function Divine({
         fire(null);
         busy.current = false;
         say(guidance(power, g.targetPower, g.casts));
-        act(false);
+        act(
+          false,
+          false,
+          power < g.targetPower
+            ? "力道太輕，往右加力！"
+            : "力道太重，往左減力！",
+        );
       }
     }
     id = requestAnimationFrame(run);
@@ -203,7 +209,18 @@ export function Divine({
           </svg>
         ))}
       </div>
-      <b role="status">{msg}</b>
+      <b
+        role="status"
+        data-outcome={
+          msg.startsWith("聖筊")
+            ? "good"
+            : /^(陰筊|笑筊)/.test(msg)
+              ? "bad"
+              : undefined
+        }
+      >
+        {msg}
+      </b>
       <label>
         力度 {power}%
         <input

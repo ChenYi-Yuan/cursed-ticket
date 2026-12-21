@@ -1,0 +1,248 @@
+.play {
+  --yes: #065b32;
+  --no: #a11915;
+}
+.play > .instruction,
+.taskLine {
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 900;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.play > .instruction {
+  display: inline-block;
+  background: linear-gradient(transparent 70%, #f5de4399 70%);
+  margin-block: 2px;
+}
+.play:has(.codeCheck, .pump) > .dept {
+  display: none;
+}
+.play:has(.codeCheck, .pump) > h2 {
+  margin-bottom: 10px;
+}
+.taskLine {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.taskLine span {
+  white-space: nowrap;
+  background: #171717;
+  color: #f5de43;
+  font: 900 0.76em/1.25 monospace;
+  letter-spacing: 0.02em;
+  padding: 5px 9px;
+  transform: rotate(-2deg);
+}
+.play .meter[data-active="true"] div {
+  background-color: #65dc92;
+}
+.play .codeCheck small {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  font-size: 17px;
+  line-height: 1.3;
+  min-height: 38px;
+  padding: 5px 7px;
+  font-weight: 900;
+  border-radius: 4px;
+  text-wrap: balance;
+}
+.codeCheck small[data-state="typing"] {
+  background: #fff1b6;
+  color: #40360c;
+}
+.play .codeCheck small[data-state="good"],
+.play .passed,
+.readingStatus .ready,
+.divine [data-outcome="good"] {
+  color: var(--yes);
+  background: #d0f6d9;
+}
+.play .codeCheck small[data-state="bad"],
+.divine [data-outcome="bad"],
+.readingStatus:has(span:not(.ready)) {
+  color: var(--no);
+  background: #ffe1dc;
+}
+.codeEntry[data-invalid="true"] input {
+  border-color: var(--no);
+  outline-color: var(--no);
+}
+.play .passed {
+  display: table;
+  margin: 12px auto;
+  padding: 6px 14px;
+}
+.play .readingStatus {
+  padding-block: 4px;
+  text-wrap: pretty;
+}
+.divine [data-outcome] {
+  padding: 2px 4px;
+  line-height: 1.35;
+}
+.play .broadcast[data-tone="good"] [role="status"] {
+  color: #84f7aa;
+}
+.play .broadcast:is([data-tone="bad"], [data-tone="urgent"]) [role="status"] {
+  color: #ff9288;
+}
+.play .broadcast[data-tone="chase"] [role="status"] {
+  color: #ffe475;
+}
+.play .broadcast[data-tone] [role="status"] {
+  font-weight: 900;
+}
+.play .broadcast strong {
+  font: 900 1.1em/1 Arial;
+}
+@media (min-width: 851px) and (min-height: 680px) {
+  .play > .broadcast {
+    font-size: 19px;
+    min-height: 54px;
+  }
+  .play .codeCheck {
+    width: min(92%, 460px);
+    gap: 12px;
+  }
+  .play .codeArt,
+  .play .codeEntry,
+  .play .codeCheck small {
+    width: 360px;
+  }
+  .play .codeEntry input {
+    flex: 1;
+    height: 50px;
+    font-size: 25px;
+  }
+  .play .codeEntry button {
+    font-size: 18px;
+  }
+  .play .readingStatus,
+  .play .stage,
+  .play .divine > b,
+  .play .board:has(.arena) > b {
+    font-size: 18px;
+  }
+  .play .board:has(.codeCheck) {
+    padding-block: 15px;
+  }
+}
+@media (max-width: 850px) {
+  .play > .instruction,
+  .taskLine {
+    font-size: clamp(16px, 4.6vw, 20px);
+  }
+  .taskLine {
+    gap: 7px;
+  }
+  .taskLine span {
+    padding: 4px 6px;
+  }
+  .play .codeCheck small {
+    font-size: clamp(14px, 3.9vw, 17px);
+    padding-inline: 3px;
+  }
+  .play .broadcast [role="status"] {
+    line-height: 1.25;
+  }
+}
+@media (max-height: 635px) {
+  .play .codeCheck small {
+    min-height: 25px;
+    font-size: 14px;
+    padding: 3px;
+  }
+  .play .taskLine {
+    font-size: 16px;
+  }
+  .play .taskLine span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .play .codeCheck .taskLine {
+    font-size: 15px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .play .codeCheck small {
+    width: min(100%, 420px);
+  }
+  .play .broadcast [role="status"] {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .play .taskLine {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .play .taskLine span {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .play .codeCheck small {
+    font-size: 14px;
+  }
+}
+
+.result .persona {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-block: 2px dashed #171717;
+  padding: 10px 0;
+  margin-top: 16px;
+  text-align: left;
+}
+.result .persona canvas {
+  width: clamp(82px, 10vw, 130px);
+  margin: 0;
+  flex: none;
+  max-width: 32%;
+  height: auto;
+}
+.result .persona .grade {
+  display: inline-block;
+  transform: rotate(-2deg);
+  font-size: clamp(18px, 2vw, 24px);
+  margin: 0;
+  padding: 3px 8px;
+  color: #9c2017;
+}
+.result .persona p {
+  margin: 6px 0 0;
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+@media (max-width: 420px) {
+  .result .persona {
+    gap: 6px;
+  }
+  .result .persona .grade {
+    font-size: 17px;
+    padding-inline: 3px;
+  }
+  .result .persona p {
+    font-size: 14px;
+  }
+}
+
+.play .codeCheck small,
+.play .taskLine,
+.play .meter {
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (max-height: 635px) {
+  .play > .instruction {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+}

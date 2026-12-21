@@ -9,7 +9,13 @@ export type Props = {
   g: Game;
   paused: boolean;
   reduce: boolean;
-  act: (ok: boolean, pass?: boolean, comment?: string) => void;
+  clearFeedback?: () => void;
+  act: (
+    ok: boolean,
+    pass?: boolean,
+    comment?: string,
+    kind?: "chase" | "neutral",
+  ) => void;
 };
 export function Pump(props: Props) {
   const [charged, setCharged] = useState(false);
@@ -42,7 +48,13 @@ function Charge({
     set(value.current);
     sound.tone(135, 52, 0.13);
     sound.tone(220 + value.current * 5, 500 + value.current * 5, 0.12, 0.04);
-    act(true);
+    act(
+      true,
+      false,
+      value.current >= 100
+        ? "手力合格！機器人先去旁邊休息。"
+        : "蓄力中，撐到 100%！",
+    );
     if (value.current >= 100) complete();
   }
   useEffect(() => {
@@ -84,12 +96,8 @@ function Charge({
   }, [paused, reduce]);
   return (
     <>
-      <b>
-        {v < 1
-          ? "01 / 02　按住或連點蓄力，也能按住空白鍵。"
-          : v < 50
-            ? "感應中……機器人也會手痠嗎？"
-            : "偵測到耐心流失，疑似真人！"}
+      <b className="taskLine">
+        <span>01 / 02</span>按住或連點，蓄力到 100%
       </b>
       <div className="pump">
         <canvas ref={canvas} width="300" height="116" />
@@ -131,7 +139,7 @@ function Charge({
           </svg>
         </div>
       </div>
-      <div className="meter" data-hot={v > 70}>
+      <div className="meter" data-hot={v > 70} data-active={v > 0}>
         <div style={{ width: v + "%" }} />
         <b>
           {g.scene.energy}　{Math.floor(v)}%
@@ -180,7 +188,11 @@ export function Terms({ g, act }: Props) {
           ? "您尚有必要確認事項未完成，請重新檢查條款內容。"
           : "請勾選下方的同意聲明，再繼續。",
       );
-      act(false);
+      act(
+        false,
+        false,
+        !ack ? "漏了一項，回條文找找看。" : "還沒勾選最下方的同意聲明。",
+      );
       return;
     }
     act(true, true);
@@ -210,7 +222,12 @@ export function Terms({ g, act }: Props) {
                     onChange={(e) => {
                       setAck(e.target.checked);
                       setError("");
-                      act(true);
+                      act(
+                        true,
+                        false,
+                        e.target.checked ? "已勾選。" : "已取消勾選。",
+                        e.target.checked ? undefined : "neutral",
+                      );
                     }}
                   />
                   {scene.acknowledgment}
@@ -228,7 +245,12 @@ export function Terms({ g, act }: Props) {
             onChange={(e) => {
               setFinal(e.target.checked);
               setError("");
-              act(true);
+              act(
+                true,
+                false,
+                e.target.checked ? "已勾選。" : "已取消勾選。",
+                e.target.checked ? undefined : "neutral",
+              );
             }}
           />
           我已閱讀並同意所有條款。
@@ -241,8 +263,11 @@ export function Terms({ g, act }: Props) {
       </div>
       {
         <div className="readingStatus" role="status">
-          {error && "還有地方沒確認喔。"}
-          {error}
+          {error ? (
+            <span>✕ {error}</span>
+          ) : ack && final ? (
+            <span className="ready">✓ 確認完成，請按「同意並繼續」。</span>
+          ) : null}
         </div>
       }
     </>
@@ -326,7 +351,15 @@ export function Runner({ g, paused, act, reduce }: Props) {
           className={"primary " + (max ? "feet" : "")}
           onClick={() => {
             const p = pos.current;
-            if (dodge(p.x >= 0 ? -1 : 1, runs % 2 ? 1 : -1)) act(false);
+            if (dodge(p.x >= 0 ? -1 : 1, runs % 2 ? 1 : -1))
+              act(
+                false,
+                false,
+                runs + 1 >= max
+                  ? "按鈕累了，快按下去！"
+                  : "按鈕溜了，追上去再按！",
+                "chase",
+              );
             else act(true, true);
           }}
         >

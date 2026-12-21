@@ -194,6 +194,10 @@ try {
       if (k === 2 && !touch) await target.press("Enter");
       else await use(target);
       if (k < 3) {
+        assert.equal(
+          await p.locator(".broadcast").getAttribute("data-tone"),
+          "good",
+        );
         assert.ok(await target.isVisible());
         assert.match(await target.getAttribute("aria-label"), new RegExp(code));
       }
@@ -321,6 +325,8 @@ try {
     assert.match(await p.locator(".personal").innerText(), /首次通關/);
     assert.match(await p.locator(".printer .slot").innerText(), /ISSUED/);
     assert.equal(r.codeFailures, 1);
+    const title = (await p.locator(".grade").innerText()).slice(1).trim();
+    assert.ok(texts.includes(title));
     assert.equal(r.version, "1.0.0");
     assert.ok(texts.some((t) => String(t).includes("v1.0.0")));
     assert.match(await p.locator(".result .broadcast").innerText(), /成功/);

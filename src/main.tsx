@@ -46,6 +46,7 @@ import "./motion.css";
 import "./network.css";
 import "./broadcast.css";
 import "./devices.css";
+import "./feedback.css";
 import { Achievement } from "./Achievement";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
@@ -160,13 +161,14 @@ function App() {
   ];
   const instructions = [
     scene.first,
-    "先蓄力，再輸入畫面上的五碼英數。",
+    "",
     "捲動閱讀「" + scene.termsTitle + "」，完成確認。",
     "點到「" + scene.submit + "」，送出申請。",
     "看神明的回應，調整下一擲的力度。",
   ];
   const [dispatch, report] = useState<{
     text: string;
+    tone: "good" | "bad" | "chase" | "neutral";
     until: number;
     step: number;
   } | null>(null);
@@ -273,7 +275,12 @@ function App() {
     if (g.step === 1) sound.tone(310, 920, 0.2);
     draw();
   }
-  function act(ok: boolean, pass = false, comment?: string) {
+  function act(
+    ok: boolean,
+    pass = false,
+    comment?: string,
+    kind?: "chase" | "neutral",
+  ) {
     if (g.paused || g.phase !== "PLAYING") return;
     g.action(performance.now(), ok, pass);
     if (g.done) finish();
@@ -284,23 +291,20 @@ function App() {
     } else if (pass) {
       sound.clearLevel(g.level - 1);
       draw();
-    } else if (!ok || g.step === 0) {
+    } else {
+      const tone = kind ?? (ok ? "good" : "bad");
       if (!ok) sound.tone(140, 95);
-      if (comment) sound.chatter("error");
+      if (tone === "bad" && comment) sound.chatter("error");
       const text =
         comment ??
         [
-          scene.hint,
-          "驗證中，請再試一次。",
-          "申請退件，請再確認條文。",
+          "請點可選名額。",
+          "請操作驗證區。",
+          "請確認條款再送出。",
           scene.runnerTip,
-          scene.prayer,
+          "請調整力度再擲筊。",
         ][g.step];
-      report((prev) =>
-        prev && prev.step === g.step && prev.until > g.elapsed
-          ? prev
-          : { text, until: g.elapsed + 2000, step: g.step },
-      );
+      report({ text, tone, until: g.elapsed + 2100, step: g.step });
     }
   }
   useEffect(() => {
@@ -533,7 +537,9 @@ function App() {
                   {scene.departments[g.step]}
                 </div>
                 <h2>{titles[g.step]}</h2>
-                <b>{instructions[g.step]}</b>
+                {instructions[g.step] && (
+                  <b className="instruction">{instructions[g.step]}</b>
+                )}
                 <section
                   className="board panel"
                   onPointerDownCapture={(e) => {
@@ -558,18 +564,22 @@ function App() {
                     paused={g.paused || stalled}
                     reduce={opts.reduce}
                     onDiscovery={onDiscovery}
+                    clearFeedback={() => report(null)}
                     act={act}
                   />
                 </section>
                 <Broadcast
+                  tone={urgent ? "urgent" : live?.tone}
                   mood={
                     urgent
                       ? "panic"
-                      : live
-                        ? "tired"
-                        : alert
-                          ? "running"
-                          : "idle"
+                      : live?.tone === "good"
+                        ? "celebrate"
+                        : live
+                          ? "tired"
+                          : alert
+                            ? "running"
+                            : "idle"
                   }
                 >
                   {blurb}
@@ -604,7 +614,7 @@ function App() {
                     ) : (
                       <>
                         <Seal g={g} />
-                        <h2>
+                        <h2 className="passed">
                           ✓{" "}
                           {
                             [

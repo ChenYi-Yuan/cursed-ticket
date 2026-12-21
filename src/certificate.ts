@@ -1,3 +1,4 @@
+import { portrait, type Rank } from "./roles";
 import { scenarios } from "./scenarios";
 import { type Result, rating, joke, sincere, events } from "./game";
 export function certificateText(r: Result, attempts: number) {
@@ -54,19 +55,10 @@ export function paint(
   text(scene.certificate, 90, 211, 86);
   text("Cursed Ticket · Certificate of Suffering", 98, 254, 31);
   c.save();
-  c.translate(888, 170);
-  c.rotate(-0.18);
-  box(-90, -56, 180, 112);
-  box(-82, -48, 164, 96, yellow);
-  for (const i of [-1, 1]) {
-    box(i * 35 - 19, -19, 38, 9);
-    box(i * 35 - 7, -14, 14, 14);
-    box(i * 48, 55, 10, 24);
-    box(i * 48, 72, 24, 10);
-    box(i * 96 - 13, -2, 26, 9);
-  }
-  box(-15, 19, 36, 7);
-  text("ERROR", 27, 41, 18, 50, red);
+  c.translate(782, 96);
+  c.rotate(-0.08);
+  c.scale(1.05, 1.05);
+  portrait(c, grade as Rank);
   c.restore();
   text("拖延售票有限公司　／　展演紀念・" + r.name, 95, 341, 39);
   text(

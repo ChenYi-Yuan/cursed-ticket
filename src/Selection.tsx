@@ -58,7 +58,7 @@ export function Seats({ g, act, reduce }: Props) {
   }, [slots]);
   function choose(i: number, id: string) {
     if (!slots[i].available) {
-      act(false);
+      act(false, false, g.scene.denied[0]);
       say(g.scene.denied[0]);
       return;
     }
@@ -78,7 +78,7 @@ export function Seats({ g, act, reduce }: Props) {
     say(g.scene.denied[n]);
     voice("seat");
     sound.tone(750, 160, 0.18);
-    act(true);
+    act(true, false, "認對了！繼續追 " + id + "。");
   }
   const button: ViewProps["button"] = (i, body, label, style) => {
     const { id, available: free } = slots[i],

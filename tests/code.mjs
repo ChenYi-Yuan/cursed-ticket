@@ -16,6 +16,7 @@ export async function verifyCode(p, touch = false, shot = async () => {}) {
       .locator(".codeEntry")
       .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
   );
+  assert.match(await p.locator("#codeHint").innerText(), /蓄力完成/);
   const initial = await read();
   assert.match(initial, /^(?=.*[A-Z])(?=.*[2-9])[A-HJ-NP-Z2-9]{5}$/);
   assert.equal(await p.locator(".reader,.pump").count(), 0);
@@ -24,6 +25,8 @@ export async function verifyCode(p, touch = false, shot = async () => {}) {
   if (touch) await use("確認驗證碼");
   else await input.press("Enter");
   assert.equal(await input.inputValue(), "");
+  assert.equal(await p.locator(".broadcast").getAttribute("data-tone"), "bad");
+  assert.match(await p.locator("#codeHint").innerText(), /驗證碼錯誤/);
   const retry = await read();
   assert.notEqual(retry, initial);
   assert.match(await p.locator(".broadcast").innerText(), /印表機/);
@@ -42,6 +45,10 @@ export async function verifyCode(p, touch = false, shot = async () => {}) {
     value,
   );
   await input.fill(value.toLowerCase());
+  assert.equal(
+    await p.locator("#codeHint").getAttribute("data-state"),
+    "typing",
+  );
   if (touch) await use("確認驗證碼");
   else await input.press("Enter");
   await p.getByText(/恭喜您暫時被認定為人類/).waitFor();

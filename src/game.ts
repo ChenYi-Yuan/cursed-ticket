@@ -1,4 +1,5 @@
 import { version as gameVersion } from "../package.json";
+import { roles } from "./roles";
 import { motion } from "./motion";
 import { scenarios, targets, type ScenarioId } from "./scenarios";
 export const modes = ["搶票模式", "無限模式"];
@@ -20,10 +21,10 @@ export function modeName(mode: number, _scene: ScenarioId) {
   return modes[mode];
 }
 export const grades = [
-  [20000, "ㄅ", "搶位界傳奇"],
-  [30000, "ㄆ", "系統馴獸師"],
-  [45000, "ㄇ", "耐心超人"],
-  [60000, "ㄈ", "極限生還者"],
+  [20000, "ㄅ", roles["ㄅ"][0]],
+  [30000, "ㄆ", roles["ㄆ"][0]],
+  [45000, "ㄇ", roles["ㄇ"][0]],
+  [60000, "ㄈ", roles["ㄈ"][0]],
 ] as const;
 export function pressure(ms: number) {
   return ms >= 60000
@@ -403,8 +404,8 @@ export type Result = ReturnType<Game["result"]>;
 export function rating(r: Result) {
   if (r.result === "exit") return ["—", "主動退出"];
   if (!r.won || r.completedLevels !== 5 || (!r.mode && r.elapsed >= 60000))
-    return ["ㄦ", "拖延售票受害者"];
-  if (r.mode === 1) return ["∞", "耐心無限"];
+    return ["ㄦ", roles["ㄦ"][0]];
+  if (r.mode === 1) return ["∞", roles["∞"][0]];
   const [, symbol, title] = grades.find(([max]) => r.elapsed <= max)!;
   return [symbol, title];
 }

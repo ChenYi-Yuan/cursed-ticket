@@ -145,14 +145,17 @@ export const links = ["遊戲說明", "本機受難紀錄", "關於拖延"];
 type Find = (key: Badge) => void;
 export function Broadcast({
   mood = "idle",
+  tone,
   children,
 }: {
   mood?: Mood;
+  tone?: "good" | "bad" | "chase" | "neutral" | "urgent";
   children?: React.ReactNode;
 }) {
   return (
     <aside
       className={"broadcast" + (children ? "" : " overview")}
+      data-tone={tone}
       aria-label="拖拖播報室"
     >
       <span className="station">
@@ -166,6 +169,19 @@ export function Broadcast({
       {children ? (
         <span role="status" aria-atomic="true">
           <span key={typeof children === "string" ? children : mood}>
+            {tone && (
+              <strong>
+                {
+                  {
+                    good: "✓ ",
+                    bad: "✕ ",
+                    chase: "↻ ",
+                    neutral: "",
+                    urgent: "！",
+                  }[tone]
+                }
+              </strong>
+            )}
             {children}
           </span>
         </span>

@@ -11,6 +11,7 @@ import {
   route,
   save,
 } from "./game";
+import { portrait, roles, type Rank } from "./roles";
 import { paint } from "./certificate";
 import { useRef, useEffect, useState } from "react";
 import { type Result, type History, sec, rating, joke, modeName } from "./game";
@@ -167,6 +168,13 @@ export function ResultView({
       h[historyKey(r.mode, r.name, r.scenarioId)]?.attempts ?? 1,
     );
   }, [r, h]);
+  const icon = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = icon.current!.getContext("2d")!;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, 200, 160);
+    portrait(c, grade as Rank);
+  }, [grade]);
   const [feedback, respond] = useState("");
   async function copy() {
     try {
@@ -202,9 +210,15 @@ export function ResultView({
               : "五關完成"}
           </div>
         )}
-        <strong className="grade">
-          {grade}　{title}
-        </strong>
+        <div className="persona">
+          <canvas ref={icon} width={400} height={320} aria-hidden="true" />
+          <div>
+            <strong className="grade">
+              {grade}　{title}
+            </strong>
+            <p>{roles[grade as Rank][1]}</p>
+          </div>
+        </div>
         <Broadcast mood={r.won ? "celebrate" : "fail"}>
           {r.won ? "成功！" : "逾時強制登出。"}
           {joke(r)}

@@ -504,3 +504,22 @@ test("精準命中與極限通關依序通知，已收藏仍計入當局", () =>
     Object.assign(collected, saved);
   }
 });
+test("臺味角色沿用注音分界，無限、逾時各自獨立", () => {
+  const r = { ...new Game().result(), won: true, completedLevels: 5, mode: 0 };
+  assert.deepEqual(
+    [20000, 20001, 30000, 30001, 45000, 45001, 59999, 60000].map(
+      (elapsed) => rating({ ...r, elapsed })[1],
+    ),
+    [
+      "飆速外送王",
+      "排隊扛霸子",
+      "排隊扛霸子",
+      "廟口神算",
+      "廟口神算",
+      "飛奔打卡仔",
+      "飛奔打卡仔",
+      "二號候補仔",
+    ],
+  );
+  assert.equal(rating({ ...r, mode: 1, elapsed: 84000 })[1], "泡茶里長伯");
+});

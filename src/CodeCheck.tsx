@@ -45,12 +45,14 @@ function CodeArt({ code }: { code: string }) {
     </svg>
   );
 }
-export function CodeCheck({ g, act, paused }: Props) {
+export function CodeCheck({ g, act, paused, clearFeedback }: Props) {
   const [code, change] = useState(() => newCode());
   const [plain, toggle] = useState(false);
   const [error, report] = useState("");
+  const [count, setCount] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   function renew(message = "") {
+    if (!message) clearFeedback?.();
     change(newCode(code));
     if (message) {
       const el = input.current!;
@@ -59,6 +61,7 @@ export function CodeCheck({ g, act, paused }: Props) {
       el.classList.add("rejected");
     }
     report(message);
+    setCount(0);
     input.current!.value = "";
     input.current!.focus();
   }
@@ -80,7 +83,9 @@ export function CodeCheck({ g, act, paused }: Props) {
         }
       }}
     >
-      <b>02 / 02　照著輸入五碼英數，大小寫都行</b>
+      <b className="taskLine">
+        <span>02 / 02</span>輸入圖中的 5 碼英數
+      </b>
       <div className="codeArt" aria-live="polite">
         {plain ? (
           <strong>{code.split("").join(" ")}</strong>
@@ -100,10 +105,16 @@ export function CodeCheck({ g, act, paused }: Props) {
           {plain ? "圖像版" : "文字版"}
         </button>
       </div>
-      <div className="codeEntry">
+      <div className="codeEntry" data-invalid={!!error}>
         <input
           ref={input}
           aria-label="輸入驗證碼"
+          aria-describedby="codeHint"
+          onChange={(e) => {
+            setCount(e.target.value.length);
+            if (error || !count) clearFeedback?.();
+            report("");
+          }}
           autoFocus
           inputMode="text"
           autoComplete="off"
@@ -121,7 +132,19 @@ export function CodeCheck({ g, act, paused }: Props) {
           確認驗證碼
         </button>
       </div>
-      <small role="alert">{error ? "差一點！請改輸入上方的新碼。" : ""}</small>
+      <small
+        id="codeHint"
+        role="status"
+        data-state={error ? "bad" : count ? "typing" : "good"}
+      >
+        {error
+          ? "✕ 驗證碼錯誤，請輸入上方新碼。"
+          : count
+            ? count === 5
+              ? "已輸入 5 碼，請按「確認驗證碼」。"
+              : count + " / 5　英文字母不分大小寫"
+            : "✓ 蓄力完成！英文字母不分大小寫。"}
+      </small>
     </form>
   );
 }
