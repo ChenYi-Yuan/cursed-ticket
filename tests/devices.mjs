@@ -108,6 +108,13 @@ try {
     await p.locator(".arena button").tap();
     await p.waitForTimeout(430);
   }
+  await check("slip", ".cancelSlip button");
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.screenshot({ path: "artifacts/v1.0.0/09-cancel-slip.png" });
+  await tap("確定取消");
+  await check("retry", ".cancelSlip button");
+  await p.screenshot({ path: "artifacts/v1.0.0/09-cancel-retry-mobile.png" });
+  await tap("取消取消");
   await check("cups", ".ritual,.divine input,.divine .actions button");
   await verifyDivine(p, { touch: true });
   await p.locator(".result").waitFor();

@@ -117,6 +117,7 @@ try {
       await btn("確認購票").press("Enter");
       await p.waitForTimeout(550);
       await btn("確認購票").press("Enter");
+      await btn("取消取消").press("Enter");
       const ritual = p.locator(".ritual");
       await ritual.waitFor();
       const box = await ritual.boundingBox();

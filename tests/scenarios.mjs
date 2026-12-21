@@ -279,6 +279,16 @@ try {
       if (await runner.count()) await wait(430);
     }
 
+    await p.locator(".cancelSlip").waitFor();
+    assert.match(await p.locator(".cancelSlip h3").innerText(), /取消/);
+    if (i === 0) await capture("09-cancel-slip");
+    if (i !== 2) {
+      await use(btn("確定取消"));
+      await p.locator('.cancelSlip [data-retry="true"]').waitFor();
+      assert.equal(await p.locator(".handoff").count(), 0);
+      if (i === 1) await capture("09-cancel-retry-mobile");
+    }
+    await use(btn("取消取消"));
     if (!unlimited && i === 0 && !online) {
       {
         await p.waitForSelector('.handoff[data-beat="0"]', { polling: "raf" });
@@ -336,7 +346,7 @@ try {
     assert.equal(r.modeId, unlimited ? "unlimited" : "timed");
     assert.equal(
       r.tricks,
-      (i === 2 && !unlimited ? 9 : 8) + Number(r.stalledAt !== null),
+      (i === 2 && !unlimited ? 10 : 9) + Number(r.stalledAt !== null),
     );
     assert.equal(rec.attempts, 1);
     assert.equal(r.levelDuration.length, 5);

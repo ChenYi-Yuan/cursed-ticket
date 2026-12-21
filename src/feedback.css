@@ -246,3 +246,70 @@
     line-height: 1.2;
   }
 }
+
+.cancelSlip {
+  width: min(95%, 490px);
+  border: 3px solid #171717;
+  background: #fffcf4;
+  box-shadow: 5px 5px #171717;
+  margin: 16px auto;
+  text-align: center;
+}
+.cancelSlip header {
+  min-height: 0;
+  height: auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 12px;
+  background: #171717;
+  color: #f5de43;
+  font: bold 14px/1.4 monospace;
+}
+.cancelSlip h3 {
+  font-size: clamp(18px, 4vw, 26px);
+  margin: 20px auto 6px;
+  max-width: 94%;
+  outline: none;
+}
+.cancelSlip p {
+  margin: 0;
+  padding: 5px 9px;
+  font-weight: bold;
+  font-size: 16px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.cancelSlip p[data-retry="true"] {
+  color: var(--no);
+  background: #ffe1dc;
+}
+.cancelSlip > div {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 4px 20px;
+  margin-top: 12px;
+  border-top: 2px dashed #171717;
+}
+.cancelSlip button {
+  font-size: clamp(16px, 3vw, 19px);
+  min-height: 44px;
+  padding: 7px clamp(8px, 3vw, 22px);
+}
+.cancelSlip button:last-child {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-height: 540px) {
+  .play:has(.cancelSlip) > h2, .play:has(.cancelSlip) > .instruction, .cancelSlip header {
+    display: none;
+  }
+  .cancelSlip, .cancelSlip h3, .cancelSlip > div {
+    margin: 2px auto;
+  }
+  .cancelSlip > div { padding: 4px 0 6px; }
+  .cancelSlip p { font-size: 14px; }
+}

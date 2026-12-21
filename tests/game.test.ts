@@ -163,7 +163,7 @@ test("舊紀錄保留，新完成率不以舊次數推估", () => {
   assert.equal(h[historyKey(0)].wins, 0);
   assert.equal(h[historyKey(0)].attempts, 1);
   assert.equal(h[historyKey(0)].best, undefined);
-  assert.equal(historyKey(1), "concert/unlimited/five-2");
+  assert.equal(historyKey(1), "concert/unlimited/five-3");
 });
 
 import { guidance } from "../src/cups";

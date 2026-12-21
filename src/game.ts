@@ -140,7 +140,7 @@ export function historyKey(
   return [
     scene,
     modeIds[mode],
-    "five-2" + (name?.endsWith("・輔助") ? "-assist" : ""),
+    "five-3" + (name?.endsWith("・輔助") ? "-assist" : ""),
   ].join("/");
 }
 // Zero-based clause index, from the third through the fourth from last.
@@ -369,7 +369,7 @@ export class Game {
       at: new Date().toISOString(),
       version: gameVersion,
       stalledAt: this.stalledAt,
-      rulesetId: "five-2" + (this.assist ? "-assist" : ""),
+      rulesetId: "five-3" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],
       levelDuration: this.won
         ? [...this.times]

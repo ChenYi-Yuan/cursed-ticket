@@ -163,7 +163,7 @@ function App() {
     scene.first,
     "",
     "捲動閱讀「" + scene.termsTitle + "」，完成確認。",
-    "點到「" + scene.submit + "」，送出申請。",
+    "抓住「" + scene.submit + "」，保住名額。",
     "看神明的回應，調整下一擲的力度。",
   ];
   const [dispatch, report] = useState<{

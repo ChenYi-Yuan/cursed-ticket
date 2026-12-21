@@ -276,7 +276,13 @@ export function Terms({ g, act }: Props) {
 export function Runner({ g, paused, act, reduce }: Props) {
   const area = useRef<HTMLDivElement>(null),
     btn = useRef<HTMLButtonElement>(null),
-    [runs, set] = useState(0);
+    [runs, set] = useState(0),
+    [slip, showSlip] = useState<"chase" | "ask" | "retry">("chase");
+  const reviewing = slip !== "chase";
+  const question = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (reviewing) question.current?.focus({ preventScroll: true });
+  }, [reviewing]);
   const max = g.assist ? 2 : difficulty.escapes;
   const pos = useRef({ x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, start: -1000 });
   function dodge(x: number, y: number) {
@@ -301,10 +307,11 @@ export function Runner({ g, paused, act, reduce }: Props) {
     return true;
   }
   useEffect(() => {
-    if (paused || !max) return;
+    if (paused || reviewing || !max) return;
     let frame = 0,
       t = performance.now();
     function loop(now: number) {
+      if (!area.current || !btn.current) return;
       const p = pos.current,
         dt = Math.min(0.04, (now - t) / 1000);
       t = now;
@@ -329,7 +336,30 @@ export function Runner({ g, paused, act, reduce }: Props) {
     }
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [paused, reduce]);
+  }, [paused, reduce, reviewing]);
+  if (reviewing) {
+    const action = g.scene.submit.slice(2);
+    return (
+      <section className="cancelSlip" aria-labelledby="cancelQuestion">
+        <header>拖延售票・撤件專櫃 <span>單號 04-404</span></header>
+        <h3 id="cancelQuestion" ref={question} tabIndex={-1}>
+          確定要取消{action}申請嗎？
+        </h3>
+        <p aria-live="polite" data-retry={slip === "retry"}>
+          {slip === "retry"
+            ? "✕ 差點放棄名額！選「取消取消」才會送出。"
+            : "本公司貼心提供一鍵放棄服務。"}
+        </p>
+        <div>
+          <button className="primary" onClick={() => {
+            showSlip("retry");
+            act(false, false, g.scene.cancelJoke);
+          }}>確定取消</button>
+          <button onClick={() => act(true, true)}>取消取消</button>
+        </div>
+      </section>
+    );
+  }
   return (
     <>
       {max > 0 && (
@@ -360,7 +390,11 @@ export function Runner({ g, paused, act, reduce }: Props) {
                   : "按鈕溜了，追上去再按！",
                 "chase",
               );
-            else act(true, true);
+            else {
+              showSlip("ask");
+              g.tricks++;
+              act(true, false, "抓到了！小心看清楚再蓋章。");
+            }
           }}
         >
           {max > 0 && <Tardy mood={runs === max ? "tired" : "running"} />}
