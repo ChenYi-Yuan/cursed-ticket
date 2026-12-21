@@ -1,12 +1,56 @@
 // Original ticket portraits. The receipt and results share the same 200 × 160 drawing.
 export const roles = {
-  ㄅ: ["飆速外送王", "餐還沒接，定位已經到你家。"],
-  ㄆ: ["排隊扛霸子", "椅子一放，整條街都知道我來了。"],
-  ㄇ: ["廟口神算", "掐指一算，剛好輪到我。"],
-  ㄈ: ["飛奔打卡仔", "人還在巷口，手已經打完卡。"],
-  ㄦ: ["二號候補仔", "前面只剩一位，偏偏他有來。"],
-  "∞": ["泡茶里長伯", "免緊張，茶泡第二輪才好喝。"],
+  ㄅ: [
+    "機房綠乖乖本尊・人形外掛",
+    "手速快到系統懷疑你是 Python 腳本，連台積電工程師都要拜你！",
+    "舞台正中央第 0 排（自備麥克風）",
+  ],
+  ㄆ: [
+    "超商 ibon 霸主・網咖光纖戰神",
+    "你在 7-11 機台前蹲過點吧？這種反人類介面居然攔不住你。",
+    "搖滾區第一排（緊鄰 300 分貝大音響）",
+  ],
+  ㄇ: [
+    "媽祖託夢幸運兒・柱子守護者",
+    "雖然被按鈕耍得團團轉，但憑著台灣人的頑強毅力還是進場了（只看得到柱子）。",
+    "特級鋼骨大柱子正後方 VIP",
+  ],
+  ㄈ: [
+    "大巨蛋下水道特等席住戶",
+    "沒關係，聽說下水道聽免費的還自帶立體環繞音效，記得帶除濕機跟手電筒。",
+    "B3 下水道通風口（免費入場）",
+  ],
+  ㄦ: [
+    "佛系免費仔・歸剛欸慢郎中",
+    "你結完帳時歌手已經唱完安可準備搭高鐵回台北了，感謝您的參與。",
+    "家裡沙發 480p 糊掉飯拍區",
+  ],
+  "∞": ["泡茶里長伯", "免緊張，茶泡第二輪才好喝。", "廟埕泡茶區（茶水自備）"],
 } as const;
+export const victim = "極品盤子：大綠鍵受害者協會榮譽會長";
+export const stamped = (mistakes: number) => mistakes > 8;
+export function allocation(rank: Rank, scene: string) {
+  const i = "ㄅㄆㄇㄈㄦ∞".indexOf(rank);
+  if (scene === "course")
+    return [
+      "講台正中央（代課一次）",
+      "第一排粉筆灰特區",
+      "投影機正後方 VIP",
+      "冷氣滴水特等席",
+      "宿舍重修直播區",
+      "系辦泡茶區",
+    ][i];
+  if (scene === "rail")
+    return [
+      "駕駛艙第 0 排（自備方向盤）",
+      "餐車旁便當香氣區",
+      "行李架正下方 VIP",
+      "車門旁行李箱夾心席",
+      "家裡沙發看列車直播區",
+      "月台泡茶區",
+    ][i];
+  return roles[rank][2];
+}
 export type Rank = keyof typeof roles;
 export function portrait(c: CanvasRenderingContext2D, grade: Rank) {
   const ink = "#171717",
@@ -15,6 +59,7 @@ export function portrait(c: CanvasRenderingContext2D, grade: Rank) {
     jade = "#56d59b",
     blue = "#6fc4ff";
   c.save();
+  c.textAlign = "left";
   c.lineWidth = 6;
   c.lineJoin = "round";
   c.lineCap = "round";
@@ -43,7 +88,9 @@ export function portrait(c: CanvasRenderingContext2D, grade: Rank) {
   path("M53 134L44 148H30 M115 134L127 148H142");
   if (grade === "ㄅ") {
     path("M24 60Q24 9 92 9Q150 9 163 57L191 65H24Z", jade);
-    path("M51 39L65 26M68 39L82 26", paper);
+    c.fillStyle = ink;
+    c.font = "900 23px sans-serif";
+    c.fillText("乖乖", 60, 45);
     path("M44 75H132L122 101H97L88 86L81 101H53Z", ink);
     c.strokeStyle = paper;
     path("M63 83L58 91M111 83L106 91");
@@ -72,9 +119,11 @@ export function portrait(c: CanvasRenderingContext2D, grade: Rank) {
     );
     path("M142 78Q179 87 185 121Q151 119 142 78Z", red);
   } else if (grade === "ㄈ") {
-    path("M145 47Q174 16 192 22L166 54L191 70L146 62", red);
+    path("M20 45Q92 -20 169 44Z", "#909da6");
     path("M23 39L165 31L171 55L25 63Z", paper);
-    dot(87, 47, 8, red);
+    c.fillStyle = ink;
+    c.font = "900 20px monospace";
+    c.fillText("B3 VIP", 57, 54);
     path("M54 77L73 87L54 93M120 77L102 87L120 93");
     dot(87, 111, 12, ink);
     path("M151 74Q124 107 151 110Q176 107 151 74Z", blue);
@@ -88,7 +137,7 @@ export function portrait(c: CanvasRenderingContext2D, grade: Rank) {
     c.fillStyle = "#b52a25";
     c.font = "900 33px Arial";
     c.textAlign = "center";
-    c.fillText("02", 29, 36);
+    c.fillText("480p", 29, 36, 52);
   } else {
     path("M13 61L94 9L184 61Q95 78 13 61Z", "#efa746");
     path("M87 28L58 54M104 28L134 54");

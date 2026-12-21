@@ -72,7 +72,7 @@ test("五關、過場與重置", () => {
 test("評級邊界不重疊", () => {
   const r = new Game().result();
   assert.deepEqual(
-    [20000, 20001, 30000, 30000.01, 45000, 45001, 59999].map(
+    [14999, 15000, 24999, 25000, 39999, 40000, 59999].map(
       (elapsed) => rating({ ...r, won: true, completedLevels: 5, elapsed })[0],
     ),
     ["ㄅ", "ㄆ", "ㄆ", "ㄇ", "ㄇ", "ㄈ", "ㄈ"],
@@ -163,7 +163,7 @@ test("舊紀錄保留，新完成率不以舊次數推估", () => {
   assert.equal(h[historyKey(0)].wins, 0);
   assert.equal(h[historyKey(0)].attempts, 1);
   assert.equal(h[historyKey(0)].best, undefined);
-  assert.equal(historyKey(1), "concert/unlimited/five-3");
+  assert.equal(historyKey(1), "concert/unlimited/five-4");
 });
 
 import { guidance } from "../src/cups";
@@ -507,19 +507,49 @@ test("精準命中與極限通關依序通知，已收藏仍計入當局", () =>
 test("臺味角色沿用注音分界，無限、逾時各自獨立", () => {
   const r = { ...new Game().result(), won: true, completedLevels: 5, mode: 0 };
   assert.deepEqual(
-    [20000, 20001, 30000, 30001, 45000, 45001, 59999, 60000].map(
+    [14999, 15000, 24999, 25000, 39999, 40000, 59999, 60000].map(
       (elapsed) => rating({ ...r, elapsed })[1],
     ),
     [
-      "飆速外送王",
-      "排隊扛霸子",
-      "排隊扛霸子",
-      "廟口神算",
-      "廟口神算",
-      "飛奔打卡仔",
-      "飛奔打卡仔",
-      "二號候補仔",
+      "機房綠乖乖本尊・人形外掛",
+      "超商 ibon 霸主・網咖光纖戰神",
+      "超商 ibon 霸主・網咖光纖戰神",
+      "媽祖託夢幸運兒・柱子守護者",
+      "媽祖託夢幸運兒・柱子守護者",
+      "大巨蛋下水道特等席住戶",
+      "大巨蛋下水道特等席住戶",
+      "佛系免費仔・歸剛欸慢郎中",
     ],
   );
   assert.equal(rating({ ...r, mode: 1, elapsed: 84000 })[1], "泡茶里長伯");
+});
+
+import { stamped } from "../src/roles";
+test("踩雷影響總耗時與評級，追逐、暫停、無限模式不罰時", () => {
+  const g = new Game();
+  g.start(0, false, 0);
+  g.action(15000, false, false, false, "trap");
+  assert.equal(g.activeTime, 12000);
+  assert.equal(g.result().elapsed, 15000);
+  assert.equal(
+    rating({ ...g.result(), won: true, completedLevels: 5 })[0],
+    "ㄆ",
+  );
+  g.action(15000, false, false, false, "chase");
+  g.pause(15000);
+  g.action(16000, false, false, false, "trap");
+  assert.equal(g.penalty, 3000);
+  assert.equal(g.mistakes, 1);
+  g.resume(16000);
+  g.action(59000, false, false, false, "trap");
+  assert.equal(g.phase, "TIMEOUT");
+  assert.equal(g.result().remainingTime, 0);
+  assert.equal(g.result().elapsed, 61000);
+  g.start(1, false, 0);
+  for (let i = 0; i < 8; i++) g.action(3000, false, false, false, "trap");
+  assert.equal(stamped(g.result().mistakes), false);
+  g.action(3000, false, false, false, "trap");
+  assert.equal(stamped(g.result().mistakes), true);
+  assert.equal(g.penalty, 0);
+  assert.equal(g.elapsed, 0);
 });

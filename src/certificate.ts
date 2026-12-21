@@ -1,4 +1,11 @@
-import { portrait, type Rank } from "./roles";
+import {
+  allocation,
+  roles,
+  stamped,
+  victim,
+  portrait,
+  type Rank,
+} from "./roles";
 import { scenarios } from "./scenarios";
 import { type Result, rating, joke, sincere, events } from "./game";
 export function certificateText(r: Result, attempts: number) {
@@ -11,7 +18,9 @@ export function certificateText(r: Result, attempts: number) {
           ? "五力挑戰完成。"
           : "闖完五關，還剩 " + (r.remainingTime / 1000).toFixed(2) + " 秒。")
       : "工作階段終止・已強制登出。" + scene.fail,
-    joke(r),
+    r.scenarioId === "concert" && r.result !== "exit"
+      ? roles[rating(r)[0] as Rank][1]
+      : joke(r),
   ];
 }
 export function paint(
@@ -81,8 +90,21 @@ export function paint(
   });
   box(95, 847, 890, 5);
   text(name, 94, 924, 53, 555);
-  text(title, 95, 982, 37, 540, red);
-  text(quote, 95, 1041, 35, 560);
+  text(allocation(grade as Rank, r.scenarioId), 95, 979, 32, 560, red);
+  const half = quote.length > 19 ? Math.ceil(quote.length / 2) : quote.length;
+  text(quote.slice(0, half), 95, 1026, 28, 560);
+  text(quote.slice(half), 95, 1063, 28, 560);
+  text(
+    title +
+      "　／　罰時 " +
+      r.penalty / 1000 +
+      " 秒　／　踩雷 " +
+      r.mistakes +
+      " 次",
+    95,
+    1129,
+    26,
+  );
   c.save();
   c.translate(809, 954);
   c.rotate(-0.13);
@@ -97,12 +119,17 @@ export function paint(
   c.restore();
   c.fillStyle = ink;
   for (let i = 0; i < 36; i++) c.fillRect(65 + i * 27, 1089, 15, 5);
-  for (let i = 0; i < 113; i++) box(91 + 8 * i, 1126, 1 + ((i * 5) % 7), 70);
+  for (let i = 0; i < 113; i++) box(91 + 8 * i, 1140, 1 + ((i * 5) % 7), 54);
   if (sincere(r)) {
     c.strokeStyle = red;
     c.lineWidth = 5;
     c.strokeRect(784, 1209, 198, 60);
     text("誠意認證", 801, 1254, 41, 164, red);
   }
-  text("互動展演紀念　／　遊戲戰績，無法兌換票券。", 95, 1254, 31, 660);
+  if (stamped(r.mistakes)) {
+    c.strokeStyle = red;
+    c.lineWidth = 5;
+    c.strokeRect(94, 1209, 650, 60);
+    text(victim, 106, 1251, 34, 620, red);
+  } else text("互動展演紀念　／　遊戲戰績，無法兌換票券。", 95, 1254, 31, 660);
 }

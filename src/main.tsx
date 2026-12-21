@@ -1,3 +1,4 @@
+import { arcade } from "./arcade";
 import { Boot, Tear, Seal, Handoff } from "./Transitions";
 import { tokens, serverBeat } from "./motion";
 import {
@@ -275,14 +276,44 @@ function App() {
     if (g.step === 1) sound.tone(310, 920, 0.2);
     draw();
   }
+  const fx = useRef<HTMLDivElement>(null);
+  const point = useRef<{ x: number; y: number } | null>(null);
   function act(
     ok: boolean,
     pass = false,
     comment?: string,
-    kind?: "chase" | "neutral",
+    kind?: "chase" | "neutral" | "trap",
   ) {
     if (g.paused || g.phase !== "PLAYING") return;
-    g.action(performance.now(), ok, pass);
+    const step = g.step;
+    const before = g.valid + g.invalid;
+    g.action(performance.now(), ok, pass, false, kind);
+    if (
+      g.valid + g.invalid !== before &&
+      kind !== "chase" &&
+      kind !== "neutral"
+    ) {
+      const penalty = kind === "trap" && !g.practice;
+      arcade(
+        fx.current,
+        point.current,
+        penalty ? "trap" : ok ? "good" : "bad",
+        penalty
+          ? "✕ 罰時 +3 秒"
+          : !ok
+            ? step === 4
+              ? "✕ 再試一次"
+              : "✕ 被耍 +1"
+            : pass
+              ? "✓ 過關 +1"
+              : step === 0
+                ? "✓ 追蹤 +1"
+                : step === 1
+                  ? "✓ 充氣 +1"
+                  : "✓ 沒上當！",
+        opts,
+      );
+    }
     if (g.done) finish();
     else if (g.reconnecting) {
       sound.stop();
@@ -292,8 +323,8 @@ function App() {
       sound.clearLevel(g.level - 1);
       draw();
     } else {
-      const tone = kind ?? (ok ? "good" : "bad");
-      if (!ok) sound.tone(140, 95);
+      const tone = kind === "trap" ? "bad" : (kind ?? (ok ? "good" : "bad"));
+
       if (tone === "bad" && comment) sound.chatter("error");
       const text =
         comment ??
@@ -304,7 +335,12 @@ function App() {
           scene.runnerTip,
           "請調整力度再擲筊。",
         ][g.step];
-      report({ text, tone, until: g.elapsed + 2100, step: g.step });
+      report({
+        text: kind === "trap" && !g.practice ? "罰時 +3 秒！" + text : text,
+        tone,
+        until: g.elapsed + 2100,
+        step: g.step,
+      });
     }
   }
   useEffect(() => {
@@ -478,7 +514,15 @@ function App() {
           {gear}
         </header>
       ) : (
-        <header className="hud">
+        <header
+          className="hud"
+          style={{
+            backgroundImage: "linear-gradient(#65dc92,#65dc92)",
+            backgroundPosition: "bottom left",
+            backgroundRepeat: "no-repeat",
+            backgroundSize: g.level * 20 + "% 4px",
+          }}
+        >
           <div>
             <Logo />
             <small>
@@ -486,7 +530,13 @@ function App() {
             </small>
           </div>
           <div className="clock">
-            <span>{g.practice ? "已玩時間" : "名額保留期限"}</span>
+            <span>
+              {g.practice
+                ? "已玩時間"
+                : g.penalty
+                  ? "已罰 +" + g.penalty / 1000 + " 秒"
+                  : "名額保留期限"}
+            </span>
             <strong ref={timer}>
               {g.practice
                 ? "∞ " + (g.elapsed / 1000).toFixed(1) + "s"
@@ -517,6 +567,12 @@ function App() {
         />
       ) : (
         <>
+          <div
+            className="arcade"
+            aria-hidden="true"
+            ref={fx}
+            hidden={g.paused || stalled}
+          />
           <main
             inert={stalled}
             aria-busy={stalled}
@@ -542,7 +598,11 @@ function App() {
                 )}
                 <section
                   className="board panel"
+                  onKeyDownCapture={() => {
+                    point.current = null;
+                  }}
                   onPointerDownCapture={(e) => {
+                    point.current = { x: e.clientX, y: e.clientY };
                     g.clicks++;
                     g.track(e.pointerId, e.pointerType, e.clientX, e.clientY);
                   }}
@@ -745,6 +805,7 @@ function App() {
                   "character",
                   "reduce",
                   "assist",
+                  "haptic",
                 ] as const
               ).map((k, i) => (
                 <label key={k}>
@@ -756,6 +817,7 @@ function App() {
                       "拖拖電子音",
                       "減少動態效果",
                       "輔助操作（下一局生效）",
+                      "答錯短震動（支援的手機）",
                     ][i]
                   }
                   <input
@@ -799,8 +861,9 @@ function App() {
                 </p>
               ))}
               <p>
-                看你花了幾秒，領取注音評級。ㄅ ≤20 秒、ㄆ ≤30 秒、ㄇ ≤45 秒、ㄈ
-                未滿 60 秒、ㄦ 逾時。無限模式通關為 ∞。
+                限時模式踩中陷阱每次加 3 秒，總耗時達 60 秒就逾時。未滿 15 秒為
+                ㄅ，15 至未滿 25 秒為 ㄆ，25 至未滿 40 秒為 ㄇ，40 至未滿 60
+                秒為 ㄈ，逾時為 ㄦ。無限模式不罰時，通關為 ∞。
               </p>
               <p>{notice}</p>
               <label>

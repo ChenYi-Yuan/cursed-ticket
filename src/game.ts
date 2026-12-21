@@ -21,9 +21,9 @@ export function modeName(mode: number, _scene: ScenarioId) {
   return modes[mode];
 }
 export const grades = [
-  [20000, "ㄅ", roles["ㄅ"][0]],
-  [30000, "ㄆ", roles["ㄆ"][0]],
-  [45000, "ㄇ", roles["ㄇ"][0]],
+  [15000, "ㄅ", roles["ㄅ"][0]],
+  [25000, "ㄆ", roles["ㄆ"][0]],
+  [40000, "ㄇ", roles["ㄇ"][0]],
   [60000, "ㄈ", roles["ㄈ"][0]],
 ] as const;
 export function pressure(ms: number) {
@@ -49,6 +49,7 @@ export const energy = (e: number, dt: number, add = 0) =>
   clamp(Math.max(0, e - dt * difficulty.decay) + add, 100);
 export const sec = (ms: number) => (ms / 1000).toFixed(2) + " 秒";
 export const defaults = {
+  haptic: false,
   mute: false,
   music: false,
   character: true,
@@ -140,7 +141,7 @@ export function historyKey(
   return [
     scene,
     modeIds[mode],
-    "five-3" + (name?.endsWith("・輔助") ? "-assist" : ""),
+    "five-4" + (name?.endsWith("・輔助") ? "-assist" : ""),
   ].join("/");
 }
 // Zero-based clause index, from the third through the fourth from last.
@@ -222,10 +223,13 @@ export class Game {
     return this.mode === 1;
   }
   get chaos() {
-    return chaos(
-      this.practice ? 0 : this.elapsed,
-      this.level / this.route.length,
-      this.tricks,
+    return clamp(
+      chaos(
+        this.practice ? 0 : this.elapsed,
+        this.level / this.route.length,
+        this.tricks,
+      ) + this.stress,
+      100,
     );
   }
 
@@ -237,6 +241,12 @@ export class Game {
   valid = 0;
   codeFailures = 0;
   invalid = 0;
+  stress = 0;
+  mistakes = 0;
+  penalty = 0;
+  get activeTime() {
+    return this.elapsed - this.penalty;
+  }
   tricks = 0;
   clicks = 0;
   get name() {
@@ -327,15 +337,30 @@ export class Game {
     this.last = t;
     this.paused = false;
   }
-  action(t: number, ok: boolean, pass = false, pointer = false) {
+  action(
+    t: number,
+    ok: boolean,
+    pass = false,
+    pointer = false,
+    kind?: "trap" | "neutral" | "chase",
+  ) {
     this.tick(t);
     if (this.paused || this.phase !== "PLAYING") return;
     if (pointer) this.clicks++;
     if (!ok) {
       this.invalid++;
+      if (kind !== "chase") this.stress = clamp(this.stress + 7, 30);
+      if (this.step !== 4 && kind !== "chase" && kind !== "neutral")
+        this.mistakes++;
+      if (kind === "trap" && !this.practice) {
+        this.penalty += 3000;
+        this.elapsed += 3000;
+        if (this.elapsed >= 60000) this.phase = "TIMEOUT";
+      }
       return;
     }
     this.valid++;
+    this.stress = clamp(this.stress - 4, 30);
     if (pass) {
       if (this.step === 4 && !this.sealed) return;
       this.prev.clear();
@@ -369,7 +394,7 @@ export class Game {
       at: new Date().toISOString(),
       version: gameVersion,
       stalledAt: this.stalledAt,
-      rulesetId: "five-3" + (this.assist ? "-assist" : ""),
+      rulesetId: "five-4" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],
       levelDuration: this.won
         ? [...this.times]
@@ -379,7 +404,10 @@ export class Game {
       interferenceCount: this.tricks,
       completedLevels: this.level,
       failureLevel: this.phase === "TIMEOUT" ? this.level + 1 : null,
-      remainingTime: this.practice ? null : 60000 - this.elapsed,
+      remainingTime: this.practice ? null : Math.max(0, 60000 - this.elapsed),
+      mistakes: this.mistakes,
+      penalty: this.penalty,
+      activeTime: this.activeTime,
       result: this.exited ? "exit" : this.won ? "success" : "timeout",
       event: this.event,
       scenarioId: this.scenarioId,
@@ -406,7 +434,18 @@ export function rating(r: Result) {
   if (!r.won || r.completedLevels !== 5 || (!r.mode && r.elapsed >= 60000))
     return ["ㄦ", roles["ㄦ"][0]];
   if (r.mode === 1) return ["∞", roles["∞"][0]];
-  const [, symbol, title] = grades.find(([max]) => r.elapsed <= max)!;
+  if (r.rulesetId && !r.rulesetId.startsWith("five-4")) {
+    const old =
+      r.elapsed <= 20000
+        ? "ㄅ"
+        : r.elapsed <= 30000
+          ? "ㄆ"
+          : r.elapsed <= 45000
+            ? "ㄇ"
+            : "ㄈ";
+    return [old, "舊規則"];
+  }
+  const [, symbol, title] = grades.find(([max]) => r.elapsed < max)!;
   return [symbol, title];
 }
 export function joke(r: Result) {

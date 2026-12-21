@@ -10,7 +10,7 @@ export async function readTerms(
   } = {},
 ) {
   const reader = page.getByRole("region", { name: /閱讀區/ }),
-    final = page.getByRole("checkbox", { name: "我已閱讀並同意所有條款。" }),
+    final = page.getByRole("checkbox", { name: /我不反對/ }),
     ack = reader.getByRole("checkbox"),
     submit = page.getByRole("button", { name: "同意並繼續" });
   const use = (l) =>
@@ -48,6 +48,7 @@ export async function readTerms(
       [...el.children].findIndex((c) => c.querySelector("input")),
     ]);
   const before = await position();
+  assert.ok(await final.isChecked());
   assert.ok(before[1] >= 2 && before[1] <= 10);
   if (keyboard) {
     await reader.focus();
@@ -69,13 +70,13 @@ export async function readTerms(
     await page
       .getByText("您尚有必要確認事項未完成，請重新檢查條款內容。")
       .waitFor();
-    assert.ok(await final.isChecked());
+    assert.ok(!(await final.isChecked()));
     assert.deepEqual(await position(), before);
     if (shot) await shot("error");
     await page.getByRole("button", { name: "暫停" }).click();
     await page.getByRole("button", { name: "繼續遊戲" }).click();
     assert.deepEqual(await position(), before);
-    assert.ok(await final.isChecked());
+    assert.ok(!(await final.isChecked()));
     if (touch) {
       const c = await page.context().newCDPSession(page);
       try {
@@ -105,5 +106,13 @@ export async function readTerms(
     if (shot) await shot("checked");
   }
   await use(submit);
+  const thanks = page.getByRole("button", { name: /不用謝謝/ });
+  await thanks.waitFor();
+  if (scene === "concert") {
+    await use(page.getByRole("button", { name: "關閉貼心提醒" }));
+    await page.locator('.fakeCare[data-big="true"]').waitFor();
+    if (shot) await shot("expanded");
+  }
+  await use(thanks);
   await page.getByText(success, { exact: false }).waitFor({ timeout: 6500 });
 }

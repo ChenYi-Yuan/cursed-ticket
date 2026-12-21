@@ -101,8 +101,13 @@ try {
   await tap("確認驗證碼");
   await check("terms", ".reader,.agreement button");
   await p.locator(".reader input").check();
-  await p.locator(".agreement input").check();
   await tap("同意並繼續");
+  assert.match(await p.locator(".readingStatus").innerText(), /黃牛/);
+  await p.locator(".agreement input").uncheck();
+  await tap("同意並繼續");
+  await tap("關閉貼心提醒");
+  await check("care", ".fakeCare button");
+  await tap("不用謝謝，我就愛受虐");
   await check("runner", ".arena button");
   for (let i = 0; i < 10 && (await p.locator(".arena button").count()); i++) {
     await p.locator(".arena button").tap();
@@ -111,13 +116,19 @@ try {
   await check("slip", ".cancelSlip button");
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.screenshot({ path: "artifacts/v1.0.0/09-cancel-slip.png" });
-  await tap("確定取消");
+  await tap("放棄購票");
   await check("retry", ".cancelSlip button");
   await p.screenshot({ path: "artifacts/v1.0.0/09-cancel-retry-mobile.png" });
+  for (let n = 0; n < 6; n++) await tap("放棄購票");
   await tap("取消取消");
   await check("cups", ".ritual,.divine input,.divine .actions button");
   await verifyDivine(p, { touch: true });
   await p.locator(".result").waitFor();
+  assert.match(await p.locator(".victim").innerText(), /極品盤子/);
+  await p.waitForTimeout(950);
+  await p
+    .locator(".printer canvas")
+    .screenshot({ path: "artifacts/v1.0.0/victim-ticket.png" });
   assert.equal(await p.locator("a[download]").count(), 0);
   assert.ok(await p.getByRole("button", { name: /PNG/ }).isVisible());
   assert.deepEqual(errors, []);

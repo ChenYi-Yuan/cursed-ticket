@@ -227,6 +227,7 @@ try {
       touch,
       scene: id,
       shot: async (state) => {
+        if (!unlimited && state === "expanded") await shot("08-fake-care");
         if (!unlimited && i === 1 && state === "checked")
           await shot("08-terms-confirmation");
       },
@@ -283,7 +284,7 @@ try {
     assert.match(await p.locator(".cancelSlip h3").innerText(), /取消/);
     if (i === 0) await capture("09-cancel-slip");
     if (i !== 2) {
-      await use(btn("確定取消"));
+      await use(btn(i === 0 ? "放棄購票" : "放棄加選"));
       await p.locator('.cancelSlip [data-retry="true"]').waitFor();
       assert.equal(await p.locator(".handoff").count(), 0);
       if (i === 1) await capture("09-cancel-retry-mobile");
@@ -335,6 +336,8 @@ try {
     assert.match(await p.locator(".personal").innerText(), /首次通關/);
     assert.match(await p.locator(".printer .slot").innerText(), /ISSUED/);
     assert.equal(r.codeFailures, 1);
+    assert.equal(r.penalty, unlimited ? 0 : [6000, 3000, 0][i]);
+    assert.equal(r.elapsed, r.activeTime + r.penalty);
     const title = (await p.locator(".grade").innerText()).slice(1).trim();
     assert.ok(texts.includes(title));
     assert.equal(r.version, "1.0.0");

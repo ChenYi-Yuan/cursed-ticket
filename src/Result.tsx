@@ -11,7 +11,14 @@ import {
   route,
   save,
 } from "./game";
-import { portrait, roles, type Rank } from "./roles";
+import {
+  allocation,
+  stamped,
+  victim,
+  portrait,
+  roles,
+  type Rank,
+} from "./roles";
 import { paint } from "./certificate";
 import { useRef, useEffect, useState } from "react";
 import { type Result, type History, sec, rating, joke, modeName } from "./game";
@@ -88,7 +95,7 @@ export function Records({
         return (
           <p key={key}>
             <b>
-              {a.version === "0.3.0" ? "舊規則 v0.3.0・" : ""}
+              {a.modeId && !a.rulesetId?.startsWith("five-4") ? "舊規則・" : ""}
               {old
                 ? "舊規則・" + key
                 : scenarios[a.scenarioId]?.title + " ／ " + a.name}
@@ -146,7 +153,8 @@ export function ResultView({
       " " +
       title +
       "・" +
-      joke(r) +
+      allocation(grade as Rank, r.scenarioId) +
+      (stamped(r.mistakes) ? "・" + victim : "") +
       "　" +
       (r.won ? scene.share : scene.fail) +
       " 完成 " +
@@ -216,12 +224,24 @@ export function ResultView({
             <strong className="grade">
               {grade}　{title}
             </strong>
-            <p>{roles[grade as Rank][1]}</p>
+            <b className="seatPrize">
+              {allocation(grade as Rank, r.scenarioId)}
+            </b>
+            <p>
+              {r.scenarioId === "concert" ? roles[grade as Rank][1] : joke(r)}
+            </p>
           </div>
         </div>
+        <p>
+          實玩 {sec(r.activeTime)}　＋ 罰時 {r.penalty / 1000} 秒　＝{" "}
+          {sec(r.elapsed)}　／　踩雷 {r.mistakes} 次
+        </p>
+        {stamped(r.mistakes) && <strong className="victim">{victim}</strong>}
         <Broadcast mood={r.won ? "celebrate" : "fail"}>
           {r.won ? "成功！" : "逾時強制登出。"}
-          {joke(r)}
+          {r.scenarioId === "concert"
+            ? joke(r)
+            : "拖延售票已為您配發專屬座位。"}
         </Broadcast>
         <b>
           {scene.title} ·{" "}

@@ -304,12 +304,200 @@
   text-underline-offset: 4px;
 }
 @media (max-height: 540px) {
-  .play:has(.cancelSlip) > h2, .play:has(.cancelSlip) > .instruction, .cancelSlip header {
+  .play:has(.cancelSlip) > h2,
+  .play:has(.cancelSlip) > .instruction,
+  .cancelSlip header {
     display: none;
   }
-  .cancelSlip, .cancelSlip h3, .cancelSlip > div {
+  .cancelSlip,
+  .cancelSlip h3,
+  .cancelSlip > div {
     margin: 2px auto;
   }
-  .cancelSlip > div { padding: 4px 0 6px; }
-  .cancelSlip p { font-size: 14px; }
+  .cancelSlip > div {
+    padding: 4px 0 6px;
+  }
+  .cancelSlip p {
+    font-size: 14px;
+  }
+}
+
+.arcade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.arcade b {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #08713a;
+  color: white;
+  font-size: 18px;
+  border: 2px solid #171717;
+  padding: 5px 10px;
+  box-shadow: 3px 3px #171717;
+  animation: scoreUp 900ms ease-out forwards;
+}
+.arcade:not([data-kind="good"]) b {
+  background: #ad2119;
+}
+@keyframes scoreUp {
+  0% {
+    translate: 0 4px;
+  }
+  68% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 -32px;
+    opacity: 0;
+  }
+}
+.reduced .arcade b {
+  animation: quietCue 850ms forwards;
+}
+@keyframes quietCue {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.play .broadcast[data-tone="bad"] {
+  background: #971f18;
+}
+.play .broadcast[data-tone="bad"] [role="status"] {
+  color: #fff;
+}
+.play .cancelSlip button.primary {
+  border-radius: 50px;
+  background: #58ff81;
+  color: #0b2915;
+  font-size: clamp(18px, 2vw, 25px);
+  padding: 12px clamp(10px, 3vw, 34px);
+  box-shadow:
+    0 0 16px #23df70a6,
+    0 5px #171717;
+}
+.play .cancelSlip button:last-child {
+  color: #555;
+  font-size: 16px;
+  padding: 5px;
+}
+.play .cancelSlip > div {
+  align-items: center;
+}
+.play[data-reading] .board:has(.fakeCare) {
+  align-items: center;
+  justify-content: center;
+  background: #f6f1e3;
+}
+.fakeCare {
+  width: min(88%, 380px);
+  background: #fffdf4;
+  border: 3px solid #171717;
+  box-shadow: 5px 5px #171717;
+  text-align: center;
+}
+.fakeCare[data-big="true"] {
+  width: min(96%, 630px);
+  padding-bottom: 14px;
+}
+.fakeCare > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f5de43;
+  border-bottom: 3px solid;
+  padding-left: 12px;
+}
+.fakeCare > div button {
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  box-shadow: none;
+  border: 0;
+  border-left: 3px solid;
+  font-size: 25px;
+}
+.fakeCare h3 {
+  margin: 16px auto;
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.4;
+}
+.fakeCare[data-big="true"] h3 {
+  font-size: clamp(20px, 3vw, 31px);
+}
+.fakeCare > b {
+  color: #a11915;
+  display: block;
+  font-size: 15px;
+}
+.fakeCare .thanks {
+  display: block;
+  margin: 8px 5px 0 auto;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #585858;
+  font-size: 15px;
+  text-decoration: underline;
+}
+@media (max-height: 540px) {
+  .play:has(.fakeCare) > :is(h2, .instruction, .dept) {
+    display: none;
+  }
+  .fakeCare h3,
+  .fakeCare[data-big="true"] h3 {
+    margin: 2px auto;
+    font-size: 16px;
+  }
+  .fakeCare h3 br {
+    display: none;
+  }
+  .fakeCare[data-big="true"] {
+    padding: 0;
+  }
+  .fakeCare .thanks {
+    margin-top: 0;
+  }
+  .play .cancelSlip button.primary {
+    padding-block: 5px;
+  }
+}
+.result .persona .grade {
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.result .persona .seatPrize {
+  display: block;
+  font-weight: 900;
+  margin-top: 10px;
+  background: #f5de43;
+  padding: 3px 6px;
+}
+.victim {
+  display: inline-block;
+  border: 4px double #a11915;
+  padding: 4px 8px;
+  color: #a11915;
+  transform: rotate(-1deg);
+  margin: 10px 0;
+}
+
+.play:has(.fakeCare, .cancelSlip) > .instruction {
+  display: none;
+}
+.play .meter[data-active="true"] div {
+  border-right: 4px solid #171717;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 2px),
+    #17171740 calc(10% - 2px) 10%
+  );
 }

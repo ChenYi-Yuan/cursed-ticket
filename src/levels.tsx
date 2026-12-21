@@ -14,7 +14,7 @@ export type Props = {
     ok: boolean,
     pass?: boolean,
     comment?: string,
-    kind?: "chase" | "neutral",
+    kind?: "chase" | "neutral" | "trap",
   ) => void;
 };
 export function Pump(props: Props) {
@@ -53,7 +53,7 @@ function Charge({
       false,
       value.current >= 100
         ? "手力合格！機器人先去旁邊休息。"
-        : "蓄力中，撐到 100%！",
+        : "撐住！地心引力正在偷你的" + g.scene.unit + "。",
     );
     if (value.current >= 100) complete();
   }
@@ -68,7 +68,7 @@ function Charge({
       const dt = g.elapsed - t;
       t = g.elapsed;
       if (dt > 0) {
-        value.current = energy(value.current, dt);
+        value.current = energy(value.current, held.current ? dt : dt * 4);
         if (held.current && t - last.current >= difficulty.held) push();
         const ctx = canvas.current?.getContext("2d");
         if (ctx && !reduce) {
@@ -97,7 +97,7 @@ function Charge({
   return (
     <>
       <b className="taskLine">
-        <span>01 / 02</span>按住或連點，蓄力到 100%
+        <span>01 / 02</span>按住或連點，充到 2 {g.scene.unit}
       </b>
       <div className="pump">
         <canvas ref={canvas} width="300" height="116" />
@@ -142,7 +142,7 @@ function Charge({
       <div className="meter" data-hot={v > 70} data-active={v > 0}>
         <div style={{ width: v + "%" }} />
         <b>
-          {g.scene.energy}　{Math.floor(v)}%
+          重力選量　{(Math.floor(v / 5) / 10).toFixed(1)} / 2 {g.scene.unit}
         </b>
       </div>
       <button
@@ -178,25 +178,59 @@ function Charge({
 export function Terms({ g, act }: Props) {
   const { scene } = g;
   const [ack, setAck] = useState(false);
-  const [final, setFinal] = useState(false);
+  const [waiver, setWaiver] = useState(true);
+  const [notice, setNotice] = useState<null | number>(null);
+  const [expanded, expand] = useState(false);
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (notice !== null) close.current?.focus({ preventScroll: true });
+  }, [notice]);
   const [error, setError] = useState("");
 
   function submit() {
-    if (!ack || !final) {
-      setError(
-        !ack
-          ? "您尚有必要確認事項未完成，請重新檢查條款內容。"
-          : "請勾選下方的同意聲明，再繼續。",
-      );
-      act(
-        false,
-        false,
-        !ack ? "漏了一項，回條文找找看。" : "還沒勾選最下方的同意聲明。",
-      );
-      return;
+    if (waiver) {
+      setError(scene.donated);
+      act(false, false, "你同意讓出名額了！", "trap");
+    } else if (!ack) {
+      setError("您尚有必要確認事項未完成，請重新檢查條款內容。");
+      act(false, false, "漏了一項，回條文找找看。");
+    } else {
+      setNotice(Math.floor(g.activeTime / 1000));
+      act(true, false, "條款通過！客服堅持要關心你。");
     }
-    act(true, true);
   }
+  if (notice !== null)
+    return (
+      <section
+        className="fakeCare"
+        data-big={expanded}
+        aria-labelledby="careTitle"
+      >
+        <div>
+          <b>拖延客服・貼心提醒</b>
+          <button
+            ref={close}
+            aria-label="關閉貼心提醒"
+            aria-describedby="careTitle"
+            onClick={() => {
+              expand(true);
+              act(false, false, "這個叉叉只會放大提醒，請讀右下角。", "trap");
+            }}
+          >
+            ×
+          </button>
+        </div>
+        <h3 id="careTitle">
+          您已經浪費了 {notice} 秒。
+          <br />
+          要繼續浪費時間嗎？
+        </h3>
+        {expanded && <b role="status">✕ 怕你看不清楚，幫你放大了！</b>}
+        <button className="thanks" onClick={() => act(true, true)}>
+          不用謝謝，我就愛受虐
+        </button>
+      </section>
+    );
   return (
     <>
       <div className="readerHead">
@@ -241,19 +275,19 @@ export function Terms({ g, act }: Props) {
         <label>
           <input
             type="checkbox"
-            checked={final}
+            checked={waiver}
             onChange={(e) => {
-              setFinal(e.target.checked);
+              setWaiver(e.target.checked);
               setError("");
               act(
                 true,
                 false,
-                e.target.checked ? "已勾選。" : "已取消勾選。",
-                e.target.checked ? undefined : "neutral",
+                e.target.checked ? "已選擇讓出名額。" : "守住名額了！",
+                e.target.checked ? "neutral" : undefined,
               );
             }}
           />
-          我已閱讀並同意所有條款。
+          {scene.waiver}
         </label>
         {
           <button className="yellow" onClick={submit}>
@@ -265,7 +299,7 @@ export function Terms({ g, act }: Props) {
         <div className="readingStatus" role="status">
           {error ? (
             <span>✕ {error}</span>
-          ) : ack && final ? (
+          ) : ack && !waiver ? (
             <span className="ready">✓ 確認完成，請按「同意並繼續」。</span>
           ) : null}
         </div>
@@ -341,20 +375,27 @@ export function Runner({ g, paused, act, reduce }: Props) {
     const action = g.scene.submit.slice(2);
     return (
       <section className="cancelSlip" aria-labelledby="cancelQuestion">
-        <header>拖延售票・撤件專櫃 <span>單號 04-404</span></header>
+        <header>
+          拖延售票・撤件專櫃 <span>單號 04-404</span>
+        </header>
         <h3 id="cancelQuestion" ref={question} tabIndex={-1}>
           確定要取消{action}申請嗎？
         </h3>
         <p aria-live="polite" data-retry={slip === "retry"}>
           {slip === "retry"
-            ? "✕ 差點放棄名額！選「取消取消」才會送出。"
+            ? "✕ 差點放棄名額！按「取消取消」才會送出。"
             : "本公司貼心提供一鍵放棄服務。"}
         </p>
         <div>
-          <button className="primary" onClick={() => {
-            showSlip("retry");
-            act(false, false, g.scene.cancelJoke);
-          }}>確定取消</button>
+          <button
+            className="primary"
+            onClick={() => {
+              showSlip("retry");
+              act(false, false, g.scene.cancelJoke, "trap");
+            }}
+          >
+            {g.scene.giveUp}
+          </button>
           <button onClick={() => act(true, true)}>取消取消</button>
         </div>
       </section>

@@ -29,7 +29,7 @@ try {
     ctx.font = "bold 20px monospace";
     ctx.fillText("CURSED TICKET   ✦   ROLE GUIDE", 1048, 47);
     const unique = new Set();
-    Object.entries(roles).forEach(([key, [name, quote]], i) => {
+    Object.entries(roles).forEach(([key, [name, quote, seat]], i) => {
       const x = 180 + (i % 3) * 360,
         y = 98 + Math.floor(i / 3) * 306;
       ctx.save();
@@ -45,18 +45,18 @@ try {
           ? "無限模式"
           : i === 4
             ? "限時挑戰逾時"
-            : (i === 0 ? "" : "> " + grades[i - 1][0] / 1000 + " 秒，") +
-              (i === 3 ? "未滿 60 秒" : grades[i][0] / 1000 + " 秒內"),
+            : (i === 0 ? "" : "≥ " + grades[i - 1][0] / 1000 + " 秒，") +
+              (i === 3 ? "未滿 60 秒" : "未滿 " + grades[i][0] / 1000 + " 秒"),
         x,
         y + 20,
       );
       ctx.fillStyle = "#f5de43";
       ctx.fillRect(x - 118, y + 218, 236, 15);
       ctx.fillStyle = "#171717";
-      ctx.font = "900 29px Arial";
-      ctx.fillText(key + "　" + name, x, y + 229);
+      ctx.font = "900 21px Arial";
+      ctx.fillText(key + "　" + name, x, y + 229, 328);
       ctx.font = "bold 18px Arial";
-      ctx.fillText(quote, x, y + 267, 326);
+      ctx.fillText(seat, x, y + 261, 318);
     });
     return unique.size;
   });
