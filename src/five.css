@@ -127,21 +127,6 @@ footer .version {
   border: 4px double;
   transform: rotate(-6deg);
 }
-.found {
-  position: fixed;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ink);
-  color: var(--y);
-  z-index: 30;
-  font-weight: bold;
-  padding: 10px 16px;
-  pointer-events: none;
-  width: max-content;
-  max-width: 90vw;
-  box-shadow: 4px 4px #ff5349;
-}
 .hud .clock {
   position: absolute;
   left: 50%;

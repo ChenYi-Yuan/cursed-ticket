@@ -21,13 +21,25 @@ export async function verifyDivine(
       await use(p.locator(".seal"));
       if (i === 3) await p.getByText(/神明感受到你的誠意了/).waitFor();
     }
-    await p.getByText("心誠則靈", { exact: true }).waitFor();
+    const pop = p.getByRole("dialog", { name: "心誠則靈", exact: true });
+    await pop.waitFor();
+    const clock = await p.locator(".clock strong").innerText();
+    await p.waitForTimeout(500);
+    assert.equal(await p.locator(".clock strong").innerText(), clock);
     await shot("14-secret-achievement");
+    await use(pop.getByRole("button", { name: "收下並繼續遊戲" }));
+    await pop.waitFor({ state: "detached" });
+  }
+  async function collectAwards() {
+    while (await p.locator("dialog.achievement").count())
+      await use(p.locator("dialog.achievement button"));
   }
   if (exact) {
     await slider.fill("50");
     await cast.press("Enter");
     await p.locator(".result").waitFor();
+    await p.getByRole("dialog", { name: "誠意十足" }).waitFor();
+    await collectAwards();
     assert.match(await p.locator(".result").innerText(), /誠意十足/);
     return;
   }
@@ -54,7 +66,7 @@ export async function verifyDivine(
         document.querySelector(".result") ||
         document.querySelector(".divine input:enabled"),
     );
-    if (await p.locator(".result").count()) return;
+    if (await p.locator(".result").count()) return collectAwards();
     const msg = await p.locator(".divine>b").innerText();
     if (msg.includes("不足")) lo = power + 6;
     else {

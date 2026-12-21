@@ -4,7 +4,13 @@ import { sound } from "./audio";
 import { clamp } from "./game";
 import { guidance, table } from "./cups";
 import type { Props } from "./levels";
-export function Divine({ g, paused, reduce, act }: Props) {
+export function Divine({
+  g,
+  paused,
+  reduce,
+  act,
+  onDiscovery,
+}: Props & { onDiscovery: () => void }) {
   const [power, set] = useState(30),
     [shot, fire] = useState<ReturnType<typeof table> | null>(null),
     [msg, say] = useState("拖動滑桿選力度，按「擲筊」求聖筊。");
@@ -24,7 +30,10 @@ export function Divine({ g, paused, reduce, act }: Props) {
     if (g.stampClicks === 3) show("神明感受到你的誠意了。");
     if (g.stampClicks === 5) {
       g.unlock("stamp");
-      show(g.scene.egg);
+      if (g.discoveries.includes("stamp")) {
+        show("");
+        onDiscovery();
+      } else show(g.scene.egg);
       sound.tone(587, 580, 0.7);
       sound.tone(886, 880, 0.58, 0.05);
     }

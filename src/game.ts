@@ -181,10 +181,11 @@ export class Game {
   targetPower = 0;
   stampClicks = 0;
   earned: Badge[] = [];
+  discoveries: Badge[] = [];
   unlock(b: Badge) {
     if (this.earned.includes(b)) return;
     this.earned.push(b);
-    collect(b);
+    if (collect(b)) this.discoveries.push(b);
   }
   chooseSeat(id: string) {
     if (this.step !== 0 || this.phase !== "PLAYING" || this.paused || this.seat)

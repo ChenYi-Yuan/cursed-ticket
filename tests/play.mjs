@@ -57,33 +57,73 @@ try {
   assert.equal(await p.getByText(/首次逾時/).count(), 0);
   await back();
   for (let i = 0; i < 4; i++) await btn("拖拖").tap();
+  const award = async (name, esc = false) => {
+    const pop = p.getByRole("dialog", { name, exact: true });
+    await pop.waitFor();
+    assert.match(await pop.innerText(), /隱藏成就解鎖/);
+    if (esc) await p.keyboard.press("Escape");
+    else await pop.getByRole("button").tap();
+    await pop.waitFor({ state: "detached" });
+  };
+  await p.locator("dialog.achievement").waitFor();
+  await p.waitForTimeout(380);
+  await shot("achievement-home");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await shot("achievement-mobile");
+  for (const [width, height] of [
+    [390, 844],
+    [568, 320],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await p.setViewportSize({ width, height });
+    const box = await p.locator("dialog.achievement button").boundingBox();
+    assert.ok(
+      box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= width &&
+        box.y + box.height <= height,
+    );
+  }
+  await award("拖拖的朋友", true);
   await click("品質認證章");
+  await award("品質保證極差");
+  await click("品質認證章");
+  assert.equal(await p.locator("dialog.achievement").count(), 0);
   await click("遊戲說明");
   assert.doesNotMatch(
     await p.locator("dialog").innerText(),
     /擲筊|第四次|隱藏勾選/,
   );
   await p.getByRole("checkbox").check();
+  await award("居然真的有人看", true);
+  assert.ok(await p.getByRole("checkbox").isChecked());
   await back();
   await click("關於拖延");
   await click("已讀客服 ↗");
   for (let i = 0; i < 4; i++) await p.locator(".chat button").click();
+  await award("已讀不回專家");
   await shot("customer-service");
   await back();
   await click("求神拜佛 ↗");
   await click("雙手合十・祈福");
   await click("誠意");
+  await award("香客報到");
   await back();
   await click("歷史受難活動 ↗");
   for (let i = 0; i < 4; i++)
     await p.locator(".historyCards button").nth(i).click();
+  await award("考古學家");
   await back();
   await click("誠意");
+  await award("誠意的秘密");
   await back();
   await click("音量與設定");
   await p.locator(".quality").click();
+  await award("系統工程師");
   await back();
-  for (let i = 0; i < 5; i++) await p.locator(".version").click();
+  for (let i = 0; i < 4; i++) await p.locator(".version").click();
+  await award("你也是工程師？");
   await click("意見回饋");
   assert.doesNotMatch(await p.locator("dialog").innerText(), /公開測試|預覽版/);
   assert.match(await p.locator("footer").innerText(), /展演版/);
@@ -132,7 +172,9 @@ try {
   await click("秘密檔案");
   assert.match(await p.locator("dialog").innerText(), /11 \/ 13/);
   assert.deepEqual(errors, []);
-  console.log("home, exploration, archive, legacy, feedback and no game download PASS");
+  console.log(
+    "home, exploration, archive, legacy, feedback and no game download PASS",
+  );
 } finally {
   await browser.close();
 }

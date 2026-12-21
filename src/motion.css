@@ -303,7 +303,7 @@
 }
 .result .grade,
 .result .certified,
-.found,
+.achievement .awardSeal,
 .blessing {
   animation: pressInk var(--motion-stamp) var(--snap);
 }
@@ -446,7 +446,7 @@
   }
 }
 .ritual.impact:after,
-.found:after {
+.achievement .awardSeal:after {
   content: "✦　·　✧　✦　✧　·　✦";
   position: absolute;
   pointer-events: none;
@@ -532,7 +532,7 @@ button[aria-label="取消靜音"] {
 .app[data-paused="true"] .play *:after {
   animation-play-state: paused !important;
 }
-.reduced :is(.impact, .found, .pump):after {
+.reduced :is(.impact, .achievement .awardSeal, .pump):after {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -546,7 +546,7 @@ button[aria-label="取消靜音"] {
   .tear,
   .impact:after,
   .pump:after,
-  .found:after {
+  .achievement .awardSeal:after {
     display: none;
   }
 }

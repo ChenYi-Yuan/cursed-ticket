@@ -75,6 +75,10 @@ try {
       await btn("退出").click();
       await btn("本機受難紀錄").click();
       await p.getByText(/首次逾時紀錄/).click();
+      await p
+        .getByRole("dialog", { name: "不堪回首" })
+        .getByRole("button")
+        .click();
       await p.waitForFunction(
         () => JSON.parse(localStorage.ct01collection).regret,
       );

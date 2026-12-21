@@ -46,6 +46,7 @@ import "./motion.css";
 import "./network.css";
 import "./broadcast.css";
 import "./devices.css";
+import { Achievement } from "./Achievement";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
 
@@ -88,25 +89,43 @@ function App() {
     return h && typeof h === "object" && !Array.isArray(h) ? h : {};
   });
   const prior = useRef<number | undefined>(undefined);
-  const [toast, notify] = useState("");
+  const [awards, setAwards] = useState<Badge[]>([]);
   const [tab, selectTab] = useState(false);
+  const resumeAfter = useRef(false);
   function find(key: Badge) {
     if (!collect(key)) return;
     sound.unlock();
     sound.tone(523, 659);
     sound.tone(784, 880, 0.16, 0.12);
-    notify(registry[key][0]);
+    setAwards((list) => [...list, key]);
   }
-  const message = toast && (
-    <div className="found" role="status">
-      ✦ 解鎖　{toast} ✦
-    </div>
-  );
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => notify(""), 2100);
-    return () => clearTimeout(id);
-  }, [toast]);
+  function presentDiscoveries() {
+    const batch = g.discoveries.splice(0);
+    if (batch.length) setAwards((list) => [...list, ...batch]);
+  }
+  function onDiscovery() {
+    if (!g.done && !g.paused) {
+      g.pause(performance.now());
+      if (g.done) {
+        finish();
+        return;
+      }
+      resumeAfter.current = true;
+      sound.stop();
+    }
+    presentDiscoveries();
+  }
+  function dismissAward() {
+    setAwards((list) => list.slice(1));
+    if (awards.length === 1 && resumeAfter.current) {
+      resumeAfter.current = false;
+      if (document.hidden) open("暫停");
+      else {
+        g.resume(performance.now());
+        sound.unlock();
+      }
+    }
+  }
   const [chosen, choose] = useState<ScenarioId>("concert");
   const [pending, setPending] = useState(0);
   const [alert, setAlert] = useState(0);
@@ -170,7 +189,6 @@ function App() {
     if (active && !g.done) abandon();
     report(null);
     setAlert(0);
-    notify("");
     sound.stop();
     sound.unlock();
     tear();
@@ -195,6 +213,7 @@ function App() {
   function persist() {
     if (g.published) return;
     g.published = true;
+    presentDiscoveries();
     const h = record(history, g.result());
     update(h);
     if (!save("scores", h)) warn(true);
@@ -538,6 +557,7 @@ function App() {
                     g={g}
                     paused={g.paused || stalled}
                     reduce={opts.reduce}
+                    onDiscovery={onDiscovery}
                     act={act}
                   />
                 </section>
@@ -631,10 +651,8 @@ function App() {
           )}
         </>
       )}
-      {!menu && message}
       {menu && (
         <Modal key={menu} close={close}>
-          {message}
           <h2>{menu}</h2>
           {menu === "這一場，你想搶什麼？" && (
             <>
@@ -859,6 +877,18 @@ function App() {
             </button>
           )}
         </Modal>
+      )}
+      {awards.length > 0 && (
+        <Achievement
+          key={awards[0]}
+          badge={awards[0]}
+          next={awards.length > 1}
+          description={
+            awards[0] === "stamp" ? g.scene.egg : registry[awards[0]][1]
+          }
+          resume={resumeAfter.current}
+          dismiss={dismissAward}
+        />
       )}
     </div>
   );

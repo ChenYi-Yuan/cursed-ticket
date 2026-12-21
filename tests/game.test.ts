@@ -482,3 +482,25 @@ test("首次、刷新、平手、一般與退件", () => {
   assert.equal(milestone(r, 20000), "clear");
   assert.equal(milestone({ ...r, won: false }), "timeout");
 });
+test("精準命中與極限通關依序通知，已收藏仍計入當局", () => {
+  const g = new Game();
+  const saved = { ...collected };
+  try {
+    delete collected.exact;
+    delete collected.limit;
+    for (let round = 0; round < 2; round++) {
+      g.start(0, false, 0, "concert", -1);
+      for (const t of [3000, 3850, 4700, 5550]) g.action(t, true, true);
+      assert.ok(g.cast(g.targetPower, 6750 + 59500));
+      g.unlock("exact");
+      g.action(68000, true, true);
+      assert.deepEqual(g.discoveries, round === 0 ? ["exact", "limit"] : []);
+      assert.deepEqual(g.earned, ["exact", "limit"]);
+      assert.equal(g.elapsed, 59500);
+    }
+  } finally {
+    delete collected.exact;
+    delete collected.limit;
+    Object.assign(collected, saved);
+  }
+});
