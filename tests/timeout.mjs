@@ -64,7 +64,7 @@ try {
       );
       if (i === 0)
         await p.screenshot({
-          path: "artifacts/v1.0.0/13-timeout-result.png",
+          path: "artifacts/v1.1.0/13-timeout-result.png",
           fullPage: true,
         });
       const file = p.waitForEvent("download");

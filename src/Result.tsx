@@ -138,6 +138,7 @@ export function ResultView({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     [status, set] = useState("");
+  const [preview, showPreview] = useState("");
   const scene = scenarios[r.scenarioId];
   const mark = milestone(r, previous);
   const [grade, title] = rating(r),
@@ -236,6 +237,23 @@ export function ResultView({
           實玩 {sec(r.activeTime)}　＋ 罰時 {r.penalty / 1000} 秒　＝{" "}
           {sec(r.elapsed)}　／　踩雷 {r.mistakes} 次
         </p>
+        <aside className="profile">
+          <b>拖拖側寫・遊戲紀錄</b>
+          <p>
+            {r.greenMs !== null
+              ? "撤件單跳出才 " +
+                (r.greenMs / 1000).toFixed(3) +
+                " 秒，你就把名額交給大綠鍵了！"
+              : r.slipShown && r.completedLevels >= 4
+                ? "大綠鍵對你眨了半天眼，你連一下都沒賞它。"
+                : "本次搶位尚未通過撤件專櫃。"}
+          </p>
+          <small>
+            卡頓期間 {r.stalledAt === null ? "未觸發" : r.networkTaps + " 下"}
+            　／　99% 等待期間{" "}
+            {r.completedLevels < 4 ? "未進入" : r.pendingTaps + " 下"}
+          </small>
+        </aside>
         {stamped(r.mistakes) && <strong className="victim">{victim}</strong>}
         <Broadcast mood={r.won ? "celebrate" : "fail"}>
           {r.won ? "成功！" : "逾時強制登出。"}
@@ -328,6 +346,7 @@ export function ResultView({
               const a = document.createElement("a");
               a.download = "Cursed-Ticket.png";
               a.href = canvas.current!.toDataURL();
+              showPreview(a.href);
               a.click();
             }}
           >
@@ -336,6 +355,15 @@ export function ResultView({
           <button onClick={copy}>複製戰績</button>
         </div>
         <small role="status">{status}</small>
+        {preview && (
+          <div className="pngPreview">
+            <p role="status">
+              沒有自動下載？請長按下圖儲存，或在系統瀏覽器開啟。
+            </p>
+            <img src={preview} alt={scene.certificate + "・可長按儲存的 PNG"} />
+            <button onClick={() => showPreview("")}>收起圖片</button>
+          </div>
+        )}
       </div>
       <div className="wide">
         <p>

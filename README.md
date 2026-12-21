@@ -1,12 +1,14 @@
 # 一位難求：拖延售票有限公司
 
-**Cursed Ticket · Cursed UI Challenge · v1.0.0｜互動展演版**
+**Cursed Ticket · Cursed UI Challenge · v1.1.0｜決賽展演候選版**
 
 展演版提供演唱會、大學選課、高鐵返鄉三個情境。每人選一場闖五關，拍下受難證明書後，按「返回首頁・換人玩」交棒。最佳紀錄與收藏由同一瀏覽器的玩家共用。觀展感想留在本機，不會自動上傳。
 
 在「音量與設定」開啟「背景音樂」，展開「拖拖點唱機」即可試聽五關配樂。再按同一首或收起點唱機即停止。音樂預設關閉，互動音效和拖拖電子音可分別調整。拖拖使用合成音，沒有真人配音。
 
-[28.6 秒試聽](artifacts/v1.0.0/Sound-Preview.wav) · [出券畫面](artifacts/v1.0.0/12-success-ranking.png) · [工程驗收](docs/V1_0_0_ACCEPTANCE_REPORT.md)
+[28.6 秒試聽](artifacts/v1.1.0/Sound-Preview.wav) · [出券畫面](artifacts/v1.1.0/12-success-ranking.png) · [工程驗收](docs/V1_1_0_ACCEPTANCE.md)
+
+這次保留 five-4 的玩法與成績。追同一個編號時留意裂痕和汗滴。出發前可開啟五關配樂，限時最後 15 秒會加速。結算證書新增當局推進、罰時與 503 紀錄，圖片下載受阻時可試著長按預覽圖。
 
 保留「網路是走路來的」隨機事件。前三關送出成功後，可能遇到三秒模擬卡頓。這段時間不扣秒，進度保留。事件期間可以暫停、靜音或退出。[桌面畫面](artifacts/v0.5.0/network-desktop.png) · [手機畫面](artifacts/v0.5.0/network-mobile.png)
 
@@ -30,7 +32,7 @@
 
 ## 立即遊玩
 
-[桌面首頁](artifacts/v1.0.0/04-home-desktop.png) · [手機首頁](artifacts/v1.0.0/05-home-mobile.png) · [本機修改與驗收](docs/V1_0_0_ACCEPTANCE_REPORT.md)
+[桌面首頁](artifacts/v1.1.0/04-home-desktop.png) · [手機首頁](artifacts/v1.1.0/05-home-mobile.png) · [本機修改與驗收](docs/V1_1_0_ACCEPTANCE.md)
 
 新版首頁以「給你 60 秒，搶一個根本不存在的位子。」說明任務，按「開始挑戰」後在同一面板選情境和模式，再按開始。本機開啟 dist-offline/Cursed-Ticket.html。提案影片為歷史版本。開機演出可按 Esc 跳過，關卡間可按「跳過演出」。
 
@@ -58,7 +60,7 @@ npm run build:release
 npm run test:e2e
 ```
 
-build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html，不放進公開網站。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v1.0.0/，逾時案例會真的等 63 秒。
+build 產出 dist/ 靜態站。build:offline 產出 dist-offline/Cursed-Ticket.html，不放進公開網站。重新建置網站會清空 dist，故交付前使用 build:release 依序執行兩者。端到端測試需已安裝 Chrome 和 Edge，會更新 artifacts/v1.1.0/，逾時案例會真的等 63 秒。
 
 React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.js 模擬筊杯，Canvas 2D 繪製粒子和證明書，Web Audio 合成原創聲音。產品執行不需網路。GitHub Actions 對 PR 執行測試與建置，main 的產品變更才部署至 Pages。Pages 僅發布 dist/。
 
@@ -66,10 +68,10 @@ React + TypeScript 管理介面及有限狀態機。Vite 封裝資源，Matter.j
 
 遊戲會依視窗尺寸切換排版，轉向時不需重新開局。平板直向採用上下排列，手機橫放時選單與擲筊控制左右並排。請用自己的裝置確認螢幕鍵盤與瀏覽器工具列的實際高度。
 
-[平板直向](artifacts/v1.0.0/device-home-768.png) · [橫向選位](artifacts/v1.0.0/device-seat-568.png) · [橫向擲筊](artifacts/v1.0.0/device-cups-844.png)
+[平板直向](artifacts/v1.1.0/device-home-768.png) · [橫向選位](artifacts/v1.1.0/device-seat-568.png) · [橫向擲筊](artifacts/v1.1.0/device-cups-844.png)
 
 ## 設計與限制
 
 把操作摩擦變成可學習、能避開的遊戲規則。個人的兩次操作無法證實 HCI 定律。file:// 儲存與剪貼簿權限依瀏覽器而異，移動檔案後紀錄可能不共用。尚待真人難度、視覺、聽感與實機無障礙試玩。
 
-[設計概念](docs/DESIGN_CONCEPT.md) · [玩法](docs/GAME_DESIGN.md) · [技術](docs/TECHNICAL_ARCHITECTURE.md) · [HCI](docs/HCI_ANALYSIS.md) · [本機驗收](docs/V1_0_0_ACCEPTANCE_REPORT.md) · [競賽影片與分鏡](docs/COMPETITION_PITCH.md) · [規劃](docs/DEVELOPMENT_ROADMAP.md)
+[設計概念](docs/DESIGN_CONCEPT.md) · [玩法](docs/GAME_DESIGN.md) · [技術](docs/TECHNICAL_ARCHITECTURE.md) · [HCI](docs/HCI_ANALYSIS.md) · [本機驗收](docs/V1_1_0_ACCEPTANCE.md) · [競賽影片與分鏡](docs/COMPETITION_PITCH.md) · [規劃](docs/DEVELOPMENT_ROADMAP.md)

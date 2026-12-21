@@ -213,6 +213,7 @@ export function Terms({ g, act }: Props) {
             aria-label="關閉貼心提醒"
             aria-describedby="careTitle"
             onClick={() => {
+              g.enlargedHelp = true;
               expand(true);
               act(false, false, "這個叉叉只會放大提醒，請讀右下角。", "trap");
             }}
@@ -315,7 +316,10 @@ export function Runner({ g, paused, act, reduce }: Props) {
   const reviewing = slip !== "chase";
   const question = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (reviewing) question.current?.focus({ preventScroll: true });
+    if (reviewing) {
+      g.markSlip(performance.now());
+      question.current?.focus({ preventScroll: true });
+    }
   }, [reviewing]);
   const max = g.assist ? 2 : difficulty.escapes;
   const pos = useRef({ x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, start: -1000 });
@@ -390,6 +394,7 @@ export function Runner({ g, paused, act, reduce }: Props) {
           <button
             className="primary"
             onClick={() => {
+              g.markSlip(performance.now(), true);
               showSlip("retry");
               act(false, false, g.scene.cancelJoke, "trap");
             }}

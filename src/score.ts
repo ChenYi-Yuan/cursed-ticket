@@ -38,8 +38,8 @@ export const tracks = [
 ] as const;
 export const pitch = (note: number) => 146.832 * 2 ** (note / 12);
 export function beatLength(level: number, left: number, chaos: number) {
-  const speed =
-    1 + Math.max(0, Math.min(100, chaos)) * 0.0007 + (left <= 10 ? 0.15 : 0);
+  const rush = left < 15 ? (left <= 10 ? 1.15 : 1.12) : 1;
+  const speed = (1 + Math.max(0, Math.min(100, chaos)) * 0.0007) * rush;
   return 30 / (tracks[level].bpm * speed);
 }
 export const voices = {

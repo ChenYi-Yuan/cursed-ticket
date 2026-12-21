@@ -553,3 +553,35 @@ test("踩雷影響總耗時與評級，追逐、暫停、無限模式不罰時",
   assert.equal(g.penalty, 0);
   assert.equal(g.elapsed, 0);
 });
+
+test("音樂在最後十五秒分段加速，不重複疊加原本的尾段加速", () => {
+  for (let i = 0; i < 5; i++) {
+    const normal = beatLength(i, 15, 70);
+    assert.equal(beatLength(i, Infinity, 70), normal);
+    assert.ok(Math.abs(normal / beatLength(i, 14.99, 70) - 1.12) < 1e-8);
+    assert.ok(Math.abs(normal / beatLength(i, 10, 70) - 1.15) < 1e-8);
+  }
+});
+test("撤件延遲排除暫停及罰時，保留首次誤按，重新開始清空", () => {
+  const g = new Game();
+  g.start(0, false, 0, "concert", -1);
+  for (const t of [3000, 3850, 4700]) g.action(t, true, true);
+  g.tick(5550);
+  g.markSlip(5560);
+  g.pause(5600);
+  g.resume(10600);
+  g.markSlip(11380, true);
+  g.action(11380, false, false, false, "trap");
+  g.markSlip(12000, true);
+  assert.equal(g.greenMs, 820);
+  assert.deepEqual(g.result().penalties, [830]);
+  g.action(12000, true, true);
+  g.tapWait();
+  g.tick(12450);
+  g.tapWait();
+  assert.equal(g.pendingTaps, 1);
+  g.start(0, false, 20000);
+  assert.equal(g.greenMs, null);
+  assert.deepEqual(g.penalties, []);
+  assert.equal(g.pendingTaps, 0);
+});

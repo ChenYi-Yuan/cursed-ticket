@@ -46,7 +46,7 @@ try {
   assert.ok((await p.locator("svg.tardy").count()) > 0);
   assert.match(
     await p.locator("footer").innerText(),
-    /v1\.0\.0.*Cursed Ticket.*展演版/,
+    /v1\.1\.0.*Cursed Ticket.*展演版/,
   );
   await p.locator(".boot").waitFor({ state: "hidden" });
   assert.equal(

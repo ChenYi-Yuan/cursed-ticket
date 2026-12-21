@@ -18,6 +18,7 @@ export function arcade(
   tag.textContent = label;
   tag.style.left = Math.max(86, Math.min(innerWidth - 86, x)) + "px";
   tag.style.top = Math.min(innerHeight - 50, Math.max(98, y - 58)) + "px";
+  layer.dataset.expires = String(performance.now() + 900);
   layer.replaceChildren(tag);
   layer.dataset.kind = outcome;
   const board = document.querySelector<HTMLElement>(".play .board");

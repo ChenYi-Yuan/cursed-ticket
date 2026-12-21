@@ -74,7 +74,7 @@ try {
         (stage === "cups" && width === 844)
       )
         await p.screenshot({
-          path: "artifacts/v1.0.0/device-" + stage + "-" + width + ".png",
+          path: "artifacts/v1.1.0/device-" + stage + "-" + width + ".png",
         });
     }
     console.log(stage, JSON.stringify(errors.filter((a) => a[0] === stage)));
@@ -84,7 +84,7 @@ try {
   );
   await check("home", ".front .primary");
   await tap("開始挑戰");
-  await check("picker", ".picker button,.launch,.back");
+  await check("picker", ".picker button,.launch,.launchMusic,.back");
   await p.getByRole("button", { name: /無限模式/ }).tap();
   await p.locator(".launch").tap();
   await p.locator(".seats").waitFor();
@@ -94,6 +94,31 @@ try {
   for (let i = 0; i < 18 && (await p.locator(".pump").count()); i++)
     await tap("按住驗證");
   await check("code", ".codeEntry input,.codeEntry button,.codeArt");
+  await p.evaluate(() => {
+    Object.defineProperty(visualViewport, "height", {
+      configurable: true,
+      value: 365,
+    });
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await p.waitForTimeout(250);
+  assert.ok(
+    await p
+      .locator(".codeArt,.codeEntry input,.codeEntry button")
+      .evaluateAll((nodes) =>
+        nodes.every((el) => {
+          const b = el.getBoundingClientRect();
+          return (
+            b.top >= visualViewport.offsetTop &&
+            b.bottom <= visualViewport.offsetTop + visualViewport.height + 1
+          );
+        }),
+      ),
+  );
+  await p.evaluate(() => {
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
   const code = (await p.locator(".codeArt svg").getAttribute("aria-label"))
     .slice(4)
     .replaceAll(" ", "");
@@ -105,7 +130,7 @@ try {
   assert.match(await p.locator(".readingStatus").innerText(), /黃牛/);
   await p.locator(".agreement input").uncheck();
   await tap("同意並繼續");
-  await tap("關閉貼心提醒");
+  for (let i = 0; i < 3; i++) await tap("關閉貼心提醒");
   await check("care", ".fakeCare button");
   await tap("不用謝謝，我就愛受虐");
   await check("runner", ".arena button");
@@ -115,22 +140,35 @@ try {
   }
   await check("slip", ".cancelSlip button");
   await p.setViewportSize({ width: 1440, height: 900 });
-  await p.screenshot({ path: "artifacts/v1.0.0/09-cancel-slip.png" });
+  await p.screenshot({ path: "artifacts/v1.1.0/09-cancel-slip.png" });
   await tap("放棄購票");
   await check("retry", ".cancelSlip button");
-  await p.screenshot({ path: "artifacts/v1.0.0/09-cancel-retry-mobile.png" });
+  await p.screenshot({ path: "artifacts/v1.1.0/09-cancel-retry-mobile.png" });
   for (let n = 0; n < 6; n++) await tap("放棄購票");
   await tap("取消取消");
   await check("cups", ".ritual,.divine input,.divine .actions button");
+  await p.screenshot({ path: "artifacts/v1.1.0/11-temple-mobile.png" });
   await verifyDivine(p, { touch: true });
   await p.locator(".result").waitFor();
   assert.match(await p.locator(".victim").innerText(), /極品盤子/);
   await p.waitForTimeout(950);
   await p
     .locator(".printer canvas")
-    .screenshot({ path: "artifacts/v1.0.0/victim-ticket.png" });
+    .screenshot({ path: "artifacts/v1.1.0/victim-ticket.png" });
   assert.equal(await p.locator("a[download]").count(), 0);
   assert.ok(await p.getByRole("button", { name: /PNG/ }).isVisible());
+  await p.evaluate(() => {
+    HTMLAnchorElement.prototype.click = () => {};
+  });
+  await tap("下載 PNG 證書");
+  const image = p.locator(".pngPreview img");
+  await image.evaluate((el) => el.decode());
+  assert.deepEqual(
+    await image.evaluate((el) => [el.naturalWidth, el.naturalHeight]),
+    [1080, 1350],
+  );
+  await image.scrollIntoViewIfNeeded();
+  await p.screenshot({ path: "artifacts/v1.1.0/png-preview.png" });
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

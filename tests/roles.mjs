@@ -63,7 +63,7 @@ try {
   assert.equal(distinct, 6);
   await p
     .locator("canvas")
-    .screenshot({ path: "artifacts/v1.0.0/role-sheet.png" });
+    .screenshot({ path: "artifacts/v1.1.0/role-sheet.png" });
 } finally {
   await browser.close();
   await site.close();

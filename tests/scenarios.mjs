@@ -4,7 +4,7 @@ import { readTerms } from "./terms.mjs";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const dir = "artifacts/v1.0.0/";
+const dir = "artifacts/v1.1.0/";
 const online = process.argv.includes("--online");
 const unlimited = process.argv.includes("--unlimited");
 const browser = await chromium.launch({
@@ -54,7 +54,7 @@ try {
       online
         ? undefined
         : p.screenshot({ path: dir + n + ".png", fullPage: true });
-    assert.match(await p.locator("footer").innerText(), /v1\.0\.0/);
+    assert.match(await p.locator("footer").innerText(), /v1\.1\.0/);
     await use(btn("開始挑戰"));
     await use(p.locator(".picker button").nth(i));
     if (unlimited) await use(btn(/無限模式/));
@@ -198,6 +198,11 @@ try {
           await p.locator(".broadcast").getAttribute("data-tone"),
           "good",
         );
+        assert.equal(await target.getAttribute("data-wear"), String(k + 1));
+        if (i === 0 && k === 1 && !unlimited) {
+          await wait(960);
+          await capture("04-fatigue");
+        }
         assert.ok(await target.isVisible());
         assert.match(await target.getAttribute("aria-label"), new RegExp(code));
       }
@@ -234,7 +239,12 @@ try {
     });
     const runner = btn(["確認購票", "確認加選", "確認訂位"][i]);
     await runner.waitFor();
-    await story(3);
+    if (i === 0)
+      assert.match(
+        await p.locator(".broadcast [role=status]").innerText(),
+        /叉叉/,
+      );
+    else await story(3);
     // Activate skip on the first rendered beat, independent of client polling latency.
     if (i === 1)
       await p.evaluate(() => {
@@ -293,6 +303,9 @@ try {
     if (!unlimited && i === 0 && !online) {
       {
         await p.waitForSelector('.handoff[data-beat="0"]', { polling: "raf" });
+        await p
+          .locator(".transfer")
+          .dispatchEvent("pointerdown", { button: 0 });
         await wait(150);
         await shot("09-server-progress-99");
       }
@@ -304,6 +317,7 @@ try {
     assert.equal(await p.locator(".result").count(), 0);
     await p.locator(".ritual").waitFor();
     await story(4);
+    assert.ok(await p.locator(".templeFrame").isVisible());
     const beats = await p.evaluate(() => window.beats);
     if (i === 1)
       assert.equal(await p.evaluate(() => window.skipped), "跳過演出");
@@ -336,12 +350,17 @@ try {
     assert.match(await p.locator(".personal").innerText(), /首次通關/);
     assert.match(await p.locator(".printer .slot").innerText(), /ISSUED/);
     assert.equal(r.codeFailures, 1);
+    if (!unlimited && i === 0 && !online) assert.equal(r.pendingTaps, 1);
+    assert.equal(r.greenMs !== null, i !== 2);
+    assert.equal(r.faultAt !== null, i !== 1);
+    assert.equal(r.penalty, r.penalties.length * 3000);
+    assert.ok(texts.some((t) => String(t).includes("血壓圖")));
     assert.equal(r.penalty, unlimited ? 0 : [6000, 3000, 0][i]);
     assert.equal(r.elapsed, r.activeTime + r.penalty);
     const title = (await p.locator(".grade").innerText()).slice(1).trim();
     assert.ok(texts.includes(title));
-    assert.equal(r.version, "1.0.0");
-    assert.ok(texts.some((t) => String(t).includes("v1.0.0")));
+    assert.equal(r.version, "1.1.0");
+    assert.ok(texts.some((t) => String(t).includes("v1.1.0")));
     assert.match(await p.locator(".result .broadcast").innerText(), /成功/);
     assert.equal(r.completedLevels, 5);
     assert.equal(r.seat, code);

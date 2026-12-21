@@ -37,11 +37,13 @@ try {
     await stall.waitFor();
     assert.ok(await p.locator("main").evaluate((el) => el.inert));
     assert.ok((await stall.innerText()).includes(mobile ? "教務處" : "門票"));
+    if (mobile)
+      for (let i = 0; i < 3; i++) await press(p.locator(".networkCard"));
     const frozen = await time();
     await p.clock.runFor(600);
     await p.screenshot({
       path:
-        "artifacts/v1.0.0/network-" + (mobile ? "mobile" : "desktop") + ".png",
+        "artifacts/v1.1.0/network-" + (mobile ? "mobile" : "desktop") + ".png",
     });
     await press(button("全域靜音"));
     await press(button("取消靜音"));
@@ -53,7 +55,9 @@ try {
     assert.equal(await stall.count(), 1);
     await p.clock.runFor(160);
     assert.equal(await stall.count(), 0);
-    await p.getByText("恭喜！網際網路發明成功。").waitFor();
+    await p
+      .getByText(mobile ? /你點了 3 下/ : "恭喜！網際網路發明成功。")
+      .waitFor();
     await p.clock.runFor(900);
     await button("按住驗證").waitFor();
     assert.deepEqual(errs, []);

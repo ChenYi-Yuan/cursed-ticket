@@ -166,11 +166,12 @@ export class Sound {
     this.next += beatLength(level, left, chaos);
   }
   playBeat(level: number, i: number, left: number, offset: number) {
+    const lift = left < 15 ? 1 : 0;
     const song = tracks[level],
       note = song.notes[i],
       bass = song.bass[Math.floor(i / 4)];
     if (note >= 0) {
-      const f = pitch(note);
+      const f = pitch(note + lift);
       this.tone(
         f,
         f,
@@ -185,8 +186,8 @@ export class Sound {
     }
     if (i % 4 === 0)
       this.tone(
-        pitch(bass) / 2,
-        pitch(bass) / 2,
+        pitch(bass + lift) / 2,
+        pitch(bass + lift) / 2,
         0.32,
         offset,
         true,

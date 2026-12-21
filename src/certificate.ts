@@ -23,6 +23,52 @@ export function certificateText(r: Result, attempts: number) {
       : joke(r),
   ];
 }
+// An event timeline, not a biometric reading. Use scored time so each penalty occupies its own interval.
+export function drawTrace(c: CanvasRenderingContext2D, r: Result) {
+  const span =
+    r.mode === 1 ? Math.max(1, r.elapsed) : Math.max(60000, r.elapsed);
+  const x = (ms: number) => 96 + Math.min(1, ms / span) * 680;
+  c.save();
+  c.strokeStyle = "#ac9460";
+  c.lineWidth = 1.5;
+  for (let i = 0; i <= 6; i++) {
+    const at = 96 + (i * 680) / 6;
+    c.beginPath();
+    c.moveTo(at, 1140);
+    c.lineTo(at, 1196);
+    c.stroke();
+  }
+  c.strokeStyle = "#00633b";
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(96, 1190);
+  let t = 0;
+  r.times.forEach((duration, i) => {
+    t += duration;
+    c.lineTo(x(t), 1190 - i * 8);
+    c.lineTo(x(t), 1182 - i * 8);
+  });
+  c.lineTo(x(r.elapsed), 1190 - r.times.length * 8);
+  c.stroke();
+  c.strokeStyle = "#c51d19";
+  for (const ms of r.penalties) {
+    const a = x(ms);
+    c.beginPath();
+    c.moveTo(a, 1189);
+    c.lineTo(a + 5, 1138);
+    c.lineTo(a + 11, 1192);
+    c.stroke();
+  }
+  if (r.faultAt !== null) {
+    const a = x(r.faultAt);
+    c.fillStyle = "#171717";
+    c.fillRect(a - 2, 1136, 4, 59);
+    c.font = "bold 22px monospace";
+    c.textAlign = "center";
+    c.fillText("503", Math.max(116, a - 25), 1155);
+  }
+  c.restore();
+}
 export function paint(
   el: HTMLCanvasElement,
   r: Result,
@@ -36,7 +82,7 @@ export function paint(
     scene = scenarios[r.scenarioId],
     yellow = scene.color;
   const [grade, name] = rating(r),
-    [title, line, quote] = certificateText(r, attempts);
+    [, line, quote] = certificateText(r, attempts);
   const box = (x: number, y: number, w: number, h: number, color = ink) => {
     c.fillStyle = color;
     c.fillRect(x, y, w, h);
@@ -95,16 +141,18 @@ export function paint(
   text(quote.slice(0, half), 95, 1026, 28, 560);
   text(quote.slice(half), 95, 1063, 28, 560);
   text(
-    title +
-      "　／　罰時 " +
+    (r.mode ? "本局" : "60 秒") +
+      "血壓圖　綠線推進・紅峰罰時　／　罰時 " +
       r.penalty / 1000 +
-      " 秒　／　踩雷 " +
+      " 秒　踩雷 " +
       r.mistakes +
       " 次",
     95,
-    1129,
+    1123,
     26,
+    885,
   );
+  drawTrace(c, r);
   c.save();
   c.translate(809, 954);
   c.rotate(-0.13);
@@ -119,7 +167,7 @@ export function paint(
   c.restore();
   c.fillStyle = ink;
   for (let i = 0; i < 36; i++) c.fillRect(65 + i * 27, 1089, 15, 5);
-  for (let i = 0; i < 113; i++) box(91 + 8 * i, 1140, 1 + ((i * 5) % 7), 54);
+  for (let i = 0; i < 32; i++) box(796 + 6 * i, 1140, 1 + ((i * 3) % 5), 54);
   if (sincere(r)) {
     c.strokeStyle = red;
     c.lineWidth = 5;

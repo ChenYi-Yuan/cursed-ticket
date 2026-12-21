@@ -1,6 +1,6 @@
 {
   "name": "cursed-ticket",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "directories": {
     "doc": "docs",
     "test": "tests"
@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite",
     "test": "tsx --test tests/game.test.ts",
-    "test:e2e": "node tests/sound.mjs && node tests/network.mjs && node tests/motion.mjs && node tests/play.mjs && node tests/devices.mjs && node tests/scenarios.mjs && node tests/scenarios.mjs --unlimited && node tests/timeout.mjs && node tests/lifecycle.mjs",
+    "test:e2e": "node tests/sound.mjs && node tests/network.mjs && node tests/exhibition.mjs && node tests/motion.mjs && node tests/play.mjs && node tests/devices.mjs && node tests/scenarios.mjs && node tests/scenarios.mjs --unlimited && node tests/timeout.mjs && node tests/lifecycle.mjs",
     "build": "tsc && vite build",
     "build:offline": "tsc && vite build --mode offline && node scripts/offline.mjs",
     "build:release": "npm run build && npm run build:offline"

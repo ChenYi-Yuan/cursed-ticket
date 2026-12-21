@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Props } from "./levels";
 import { matchesCode, newCode, errors } from "./verification";
 
@@ -51,6 +51,39 @@ export function CodeCheck({ g, act, paused, clearFeedback }: Props) {
   const [error, report] = useState("");
   const [count, setCount] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  // iOS may resize only the visual viewport when the keyboard opens.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || paused) return;
+    const root = document.documentElement;
+    let frame = 0;
+    function fit() {
+      if (!viewport) return;
+      const compact =
+        viewport.scale === 1 && viewport.height < innerHeight - 90;
+      root.classList.toggle("softKeyboard", compact);
+      if (!compact) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const form = input.current?.form;
+        if (!form || !viewport) return;
+        const top = form.querySelector(".codeArt")!.getBoundingClientRect().top;
+        const bottom = form
+          .querySelector(".codeEntry")!
+          .getBoundingClientRect().bottom;
+        const delta = bottom - viewport.offsetTop - viewport.height + 6;
+        if (delta > 1 || top < viewport.offsetTop)
+          window.scrollBy(0, delta > 1 ? delta : top - viewport.offsetTop - 5);
+      });
+    }
+    fit();
+    viewport.addEventListener("resize", fit);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", fit);
+      root.classList.remove("softKeyboard");
+    };
+  }, [paused]);
   function renew(message = "") {
     if (!message) clearFeedback?.();
     change(newCode(code));

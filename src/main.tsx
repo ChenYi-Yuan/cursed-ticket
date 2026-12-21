@@ -1,5 +1,5 @@
 import { arcade } from "./arcade";
-import { Boot, Tear, Seal, Handoff } from "./Transitions";
+import { Boot, Tear, Seal, Handoff, TempleFrame } from "./Transitions";
 import { tokens, serverBeat } from "./motion";
 import {
   powers,
@@ -48,6 +48,7 @@ import "./network.css";
 import "./broadcast.css";
 import "./devices.css";
 import "./feedback.css";
+import "./polish.css";
 import { Achievement } from "./Achievement";
 import { Seats } from "./Selection";
 import { Pump, Terms, Runner } from "./levels";
@@ -181,7 +182,10 @@ function App() {
     ? alert === 3
       ? "最後 10 秒！即將強制登出。"
       : "剩下 20 秒！名額即將釋出。"
-    : (live?.text ?? scene.story[g.step]);
+    : (live?.text ??
+      (g.step === 3 && g.enlargedHelp
+        ? "剛剛連叉叉都按不好，按鈕會跑你確定？"
+        : scene.story[g.step]));
   function settings(s: Partial<Settings>) {
     const next = { ...opts, ...s };
     sound.configure(next);
@@ -231,6 +235,32 @@ function App() {
     draw();
     window.scrollTo(0, 0);
   }
+  useEffect(() => {
+    if (!active) return;
+    const original = document.title;
+    let caught = false;
+    const visibility = () => {
+      if (document.hidden && !g.paused && !g.done) {
+        caught = true;
+        document.title = "喂！位子要被搶光了還滑別頁？";
+        pause();
+      } else if (!document.hidden && caught) {
+        caught = false;
+        document.title = original;
+        report({
+          text: "去查攻略了嗎？沒用喔！",
+          tone: "neutral",
+          step: g.step,
+          until: g.elapsed + 2400,
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      document.title = original;
+    };
+  }, [active]);
   function pause(name = "暫停") {
     if (active && !g.paused) {
       g.pause(performance.now());
@@ -351,6 +381,9 @@ function App() {
     let id = 0,
       prev = 0;
     function frame(t: number) {
+      const cue = fx.current;
+      if (cue?.firstChild && t >= Number(cue.dataset.expires))
+        cue.replaceChildren();
       const before = g.phase,
         beat = serverBeat(g.wait);
       g.tick(Math.max(g.last, t));
@@ -373,6 +406,7 @@ function App() {
         draw();
       }
       if (before !== g.phase) {
+        if (g.phase === "PLAYING") cue?.replaceChildren();
         if (before === "RECONNECTING") {
           sound.stamp();
           sound.tone(494, 740, 0.16);
@@ -393,6 +427,7 @@ function App() {
       } else {
         const left = g.practice ? Infinity : (60000 - g.elapsed) / 1000;
         if (timer.current) {
+          timer.current.closest(".hud")?.classList.toggle("sprint", left < 15);
           timer.current.textContent = g.practice
             ? "∞ " + (g.elapsed / 1000).toFixed(1) + "s"
             : left.toFixed(1).padStart(4, "0");
@@ -432,21 +467,16 @@ function App() {
       }
       id = requestAnimationFrame(frame);
     }
-    const hide = () => {
-      if (document.hidden && !g.paused) pause();
-    };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !g.paused) {
         e.preventDefault();
         pause();
       }
     };
-    document.addEventListener("visibilitychange", hide);
     window.addEventListener("keydown", key);
     id = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(id);
-      document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("keydown", key);
     };
   }, [g.phase, g.paused, g.mode, history, alert, dispatch, urgent]);
@@ -484,6 +514,11 @@ function App() {
     <div
       style={tokens as React.CSSProperties}
       data-paused={g.paused}
+      data-temple={
+        active && g.step === 4 && (playing || serverBeat(g.wait) === 2)
+          ? "yes"
+          : undefined
+      }
       className={opts.reduce ? "app reduced" : "app"}
     >
       {home && !opts.reduce && !tears && <Boot />}
@@ -573,6 +608,9 @@ function App() {
             ref={fx}
             hidden={g.paused || stalled}
           />
+          {g.step === 4 && (playing || serverBeat(g.wait) === 2) && (
+            <TempleFrame />
+          )}
           <main
             inert={stalled}
             aria-busy={stalled}
@@ -691,7 +729,11 @@ function App() {
                         )}
                         <Broadcast mood="celebrate">
                           {g.stalledAt === g.level - 1
-                            ? "恭喜！網際網路發明成功。"
+                            ? g.networkTaps
+                              ? "轉圈三秒你點了 " +
+                                g.networkTaps +
+                                " 下，網速不會變快喔！"
+                              : "恭喜！網際網路發明成功。"
                             : "過關！下一關 ／ " + powers[g.step]}
                         </Broadcast>
                         <button onClick={skip}>跳過演出</button>
@@ -703,7 +745,14 @@ function App() {
             )}
           </main>
           {stalled && (
-            <div className="networkFog" role="status" aria-live="polite">
+            <div
+              onPointerDown={(e) => {
+                if (e.button === 0) g.tapWait();
+              }}
+              className="networkFog"
+              role="status"
+              aria-live="polite"
+            >
               <div className="networkCard">
                 <div className="networkStrip">
                   <span>拖拖播報室</span>
@@ -763,6 +812,24 @@ function App() {
                   ? "想慢慢玩？五關不限時，成績分開記。"
                   : "選一個情境，在 60 秒內闖過五關。"}
               </p>
+              <button
+                type="button"
+                className="launchMusic"
+                aria-pressed={opts.music && !opts.mute}
+                onClick={() => {
+                  const enable = !opts.music || opts.mute;
+                  sound.unlock();
+                  settings(
+                    enable ? { music: true, mute: false } : { music: false },
+                  );
+                  if (enable) sound.playBeat(0, 0, 60, 0);
+                }}
+              >
+                {opts.music && !opts.mute
+                  ? "♫ 五關原創配樂已開啟"
+                  : "♫ 開啟五關原創配樂，體感加倍"}
+                {opts.mute && <small>同時解除靜音</small>}
+              </button>
               <button
                 className="primary launch"
                 onClick={() => start(pending, 0, chosen)}

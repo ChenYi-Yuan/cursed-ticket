@@ -69,9 +69,17 @@ export function Seal({ g }: { g: Game }) {
 }
 export function Handoff({ g, skip }: { g: Game; skip: () => void }) {
   const beat = serverBeat(g.wait);
+  useEffect(() => {
+    if (beat === 1) g.faultAt ??= g.elapsed;
+  }, [beat, g]);
   return (
     <article className="handoff" data-beat={beat}>
-      <section key={beat}>
+      <section
+        key={beat}
+        onPointerDown={(e) => {
+          if (e.button === 0 && beat === 0) g.tapWait();
+        }}
+      >
         {beat === 0 ? (
           <>
             <Seal g={g} />
@@ -94,5 +102,51 @@ export function Handoff({ g, skip }: { g: Game; skip: () => void }) {
       </section>
       <button onClick={skip}>跳過演出</button>
     </article>
+  );
+}
+
+export function TempleFrame() {
+  return (
+    <div className="templeFrame" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <svg
+          key={i}
+          viewBox="0 0 130 320"
+          fill="#bf241b"
+          stroke="#541811"
+          strokeWidth="4"
+        >
+          <path d="M65 0v65M38 60h54v18H38zM38 202h54v18H38z" fill="#ffcf62" />
+          <path d="M65 69C-7 69-7 212 65 212S137 69 65 69Z" />
+          <path
+            d="M65 69C21 69 21 212 65 212S109 69 65 69ZM65 69v143"
+            fill="#ec4229"
+            stroke="#912419"
+          />
+          <path
+            d="M22 89Q65 108 108 89M22 192Q65 173 108 192M65 220v23"
+            fill="none"
+            stroke="#ffcb61"
+          />
+          <path d="M65 103l36 37-36 38-36-38Z" fill="#ffe38c" />
+          <text
+            x="65"
+            y="153"
+            textAnchor="middle"
+            stroke="none"
+            fill="#99160c"
+            fontSize="36"
+            fontWeight="900"
+          >
+            {i ? "安" : "平"}
+          </text>
+          <circle cx="65" cy="238" r="10" fill="#ffd865" />
+          <path d="M59 249h12l10 55H49Z" />
+          <path d="M65 251v51" stroke="#ffbd35" />
+        </svg>
+      ))}
+      <i />
+      <i />
+    </div>
   );
 }

@@ -240,6 +240,31 @@ export class Game {
   wait = 3000;
   valid = 0;
   codeFailures = 0;
+  enlargedHelp = false;
+  networkTaps = 0;
+  pendingTaps = 0;
+  slipAt: number | null = null;
+  greenMs: number | null = null;
+  faultAt: number | null = null;
+  penalties: number[] = [];
+  // Measure reaction latency on the active clock, excluding pauses and penalties.
+  markSlip(now: number, green = false) {
+    if (this.phase !== "PLAYING" || this.step !== 3 || this.paused) return;
+    const at = this.activeTime + Math.max(0, now - this.last);
+    if (!green) this.slipAt ??= at;
+    else if (this.slipAt !== null)
+      this.greenMs ??= Math.max(0, Math.round(at - this.slipAt));
+  }
+  tapWait() {
+    if (this.paused) return;
+    if (this.reconnecting) this.networkTaps++;
+    else if (
+      this.phase === "LEVEL_COMPLETE" &&
+      this.level === 4 &&
+      this.wait > 800
+    )
+      this.pendingTaps++;
+  }
   invalid = 0;
   stress = 0;
   mistakes = 0;
@@ -353,6 +378,7 @@ export class Game {
       if (this.step !== 4 && kind !== "chase" && kind !== "neutral")
         this.mistakes++;
       if (kind === "trap" && !this.practice) {
+        this.penalties.push(this.elapsed);
         this.penalty += 3000;
         this.elapsed += 3000;
         if (this.elapsed >= 60000) this.phase = "TIMEOUT";
@@ -393,6 +419,12 @@ export class Game {
       name: this.name,
       at: new Date().toISOString(),
       version: gameVersion,
+      networkTaps: this.networkTaps,
+      pendingTaps: this.pendingTaps,
+      greenMs: this.greenMs,
+      slipShown: this.slipAt !== null,
+      penalties: [...this.penalties],
+      faultAt: this.faultAt,
       stalledAt: this.stalledAt,
       rulesetId: "five-4" + (this.assist ? "-assist" : ""),
       modeId: modeIds[this.mode],

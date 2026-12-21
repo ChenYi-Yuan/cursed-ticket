@@ -87,7 +87,13 @@ export function Seats({ g, act, reduce }: Props) {
       <button
         key={id}
         data-target={id}
-        aria-label={label + (tired ? "，累了" : "")}
+        data-wear={g.seatAttemptCounts[id] || 0}
+        aria-label={
+          label +
+          (["", "，邊框裂了", "，開始冒汗", "，累了"][
+            g.seatAttemptCounts[id]
+          ] ?? "")
+        }
         className={
           free ? "yellow" + (tired && !reduce ? " tiredSeat" : "") : ""
         }
@@ -133,6 +139,24 @@ export function Seats({ g, act, reduce }: Props) {
         }}
       >
         {body}
+        {!!g.seatAttemptCounts[id] && (
+          <svg className="wear" aria-hidden="true" viewBox="0 0 22 22">
+            <path
+              d="M2 0L8 6L5 9L12 14"
+              stroke="#171717"
+              strokeWidth="2.4"
+              fill="none"
+            />
+            {g.seatAttemptCounts[id] >= 2 && (
+              <path
+                d="M15 2 Q4 15 15 17 Q26 15 15 2Z"
+                stroke="#151515"
+                strokeWidth="1.7"
+                fill="#65deff"
+              />
+            )}
+          </svg>
+        )}
       </button>
     );
   };

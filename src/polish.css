@@ -1,0 +1,351 @@
+/* Temptations resemble each other. Real HUD actions stay untouched. */
+.selection button[data-wear]:not([data-wear="0"]) {
+  position: relative;
+}
+.wear {
+  position: absolute;
+  inset: -2px auto auto 0;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+.cabin .wear {
+  width: 14px;
+  height: 14px;
+}
+.selection button[data-wear="3"] {
+  border-style: dashed;
+  box-shadow: inset 0 0 0 2px #b74922;
+}
+.app:not(.reduced) .selection button.tiredSeat {
+  animation:
+    track 0.21s ease-out,
+    shiver 0.19s 0.21s 4;
+}
+@keyframes shiver {
+  25% {
+    rotate: 2deg;
+  }
+  75% {
+    rotate: -2deg;
+  }
+}
+.charm {
+  display: none;
+}
+.app[data-temple] {
+  --temple: #922011;
+  background:
+    radial-gradient(ellipse at center, #fff8cf 0%, transparent 68%),
+    repeating-linear-gradient(130deg, #ab491710 0 1px, transparent 2px 6px),
+    radial-gradient(ellipse at top, #ffec91 20%, #f1b641 90%);
+  isolation: isolate;
+}
+.templeFrame {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  border-inline: clamp(6px, 2.3vw, 40px) solid #8c190f;
+  box-shadow:
+    inset 0 0 0 4px #e99020,
+    inset 0 0 0 7px #8c190f,
+    inset 0 -16px #a11e14;
+  background: repeating-radial-gradient(
+      ellipse at 50% 100%,
+      transparent 0 12px,
+      #bc581823 13px 15px,
+      transparent 16px 22px
+    )
+    0 0/88px 44px;
+}
+.templeFrame svg {
+  position: absolute;
+  top: 20px;
+  width: clamp(60px, calc((100vw - 760px) * 0.31), 163px);
+  left: 3.4%;
+  transform-origin: top center;
+  animation: sway 4s infinite ease-in-out alternate;
+}
+.templeFrame svg + svg {
+  left: auto;
+  right: 3.4%;
+  animation-delay: -2s;
+}
+@keyframes sway {
+  from {
+    rotate: -3deg;
+  }
+  to {
+    rotate: 3deg;
+  }
+}
+.templeFrame i {
+  position: absolute;
+  bottom: 0;
+  left: 6%;
+  width: 6px;
+  height: 18vh;
+  background: linear-gradient(#ed4119 3%, #7c3822 3% 74%, #cc2215 74%);
+  box-shadow:
+    15px 9px #9f3913,
+    -15px 12px #9f3913;
+}
+.templeFrame i + i {
+  left: auto;
+  right: 6%;
+}
+.templeFrame i:after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: -25px;
+  width: 62px;
+  height: 180px;
+  filter: blur(8px);
+  background:
+    radial-gradient(ellipse at 40% 85%, #fff9da 0, transparent 57%),
+    radial-gradient(ellipse at 75% 40%, #fff5d6, transparent 47%);
+  animation: incense 4s ease-in-out alternate infinite;
+}
+@keyframes incense {
+  to {
+    transform: skewX(10deg) scaleY(1.15);
+    opacity: 0.6;
+  }
+}
+.templeFrame:before,
+.templeFrame:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #1b1715;
+  clip-path: polygon(
+    0 0,
+    54% 0,
+    48% 20%,
+    55% 38%,
+    50% 59%,
+    56% 79%,
+    47% 100%,
+    0 100%
+  );
+  animation: splitPaper 0.48s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+.templeFrame:after {
+  clip-path: polygon(
+    54% 0,
+    100% 0,
+    100% 100%,
+    47% 100%,
+    56% 79%,
+    50% 59%,
+    55% 38%,
+    48% 20%
+  );
+  animation-name: splitRight;
+}
+@keyframes splitPaper {
+  to {
+    translate: -58%;
+  }
+}
+@keyframes splitRight {
+  to {
+    translate: 58%;
+  }
+}
+.reduced .templeFrame:before,
+.reduced .templeFrame:after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .templeFrame:before,
+  .templeFrame:after {
+    display: none;
+  }
+}
+[data-temple] .charm {
+  display: block;
+}
+[data-temple] .errorSeal {
+  display: none;
+}
+[data-temple] .hud,
+[data-temple] .broadcast {
+  background-color: #63130e;
+  color: #fff0bd;
+}
+[data-temple] .play > h2,
+[data-temple] .play > .dept {
+  color: #661509;
+}
+[data-temple] .board {
+  background: linear-gradient(110deg, #fff6ce, #ffdf93);
+  border: 5px double #8c190f;
+  box-shadow:
+    4px 5px #741909,
+    inset 0 0 0 4px #ffc248;
+}
+[data-temple] .ritual {
+  background:
+    repeating-linear-gradient(75deg, #9933170b 0 2px, transparent 3px 7px),
+    #fff0bd;
+  border-color: #8d2017;
+}
+[data-temple] .divine .actions button {
+  background: #a91d10;
+  color: #fff2ad;
+  border: 3px double #ffd962;
+  box-shadow: 3px 4px #651508;
+  min-width: 116px;
+}
+[data-temple] .play > .instruction {
+  background: #fff3bf;
+  color: #611412;
+  padding-inline: 6px;
+}
+[data-temple] .play > .progress b {
+  background: #fff3c4;
+}
+[data-temple] .play > .progress b.yellow {
+  background: #911f15;
+  color: #ffefac;
+}
+@media (max-width: 999px) {
+  .templeFrame svg {
+    top: 50px;
+    left: 0;
+    width: clamp(32px, 8vw, 64px);
+  }
+  .templeFrame svg + svg {
+    right: 0;
+  }
+  .templeFrame i {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .templeFrame svg {
+    top: 57px;
+  }
+  .templeFrame {
+    border-width: 4px;
+  }
+}
+
+html:has(.play),
+body:has(.play) {
+  overscroll-behavior-y: none;
+}
+.play .selection button,
+.play .pump + .meter + button,
+.play .fakeCare button {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.launchMusic {
+  display: block;
+  width: 100%;
+  background: #fff5ce;
+  font-weight: 900;
+  border: 2px solid;
+  box-shadow: 3px 3px #171717;
+  padding: 6px;
+  margin: 8px 0 13px;
+  font-size: 16px;
+}
+.launchMusic[aria-pressed="true"] {
+  background: #65dc92;
+}
+.launchMusic small {
+  display: block;
+}
+.hud.sprint {
+  box-shadow: inset 0 0 0 3px #ff5349;
+}
+.app:not(.reduced):not([data-paused="true"]) .hud.sprint {
+  animation: sprint 1.35s ease-in-out alternate infinite;
+}
+@keyframes sprint {
+  from {
+    box-shadow: inset 0 0 0 2px #ff534968;
+  }
+  to {
+    box-shadow: inset 0 0 15px 3px #ff5349be;
+  }
+}
+.profile {
+  border-left: 5px solid #171717;
+  background: #f8e793;
+  padding: 9px 14px;
+  text-align: left;
+  margin: 10px 0;
+}
+.profile p {
+  margin: 5px 0;
+  line-height: 1.45;
+}
+.pngPreview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  -webkit-touch-callout: default;
+  user-select: auto;
+  margin-bottom: 12px;
+}
+.pngPreview {
+  font-weight: bold;
+  margin-top: 12px;
+}
+.softKeyboard .play:has(.codeCheck) {
+  margin-block: 0 auto;
+  padding-block: 0;
+}
+.softKeyboard
+  .play:has(.codeCheck)
+  > :is(.instruction, h2, .dept, .progress, .chaos) {
+  display: none;
+}
+.softKeyboard .play .board:has(.codeCheck) {
+  min-height: 0;
+  margin: 3px 0;
+  padding: 5px;
+}
+.softKeyboard .play .codeCheck {
+  gap: 4px;
+}
+.softKeyboard .play .codeArt {
+  width: min(65%, 220px);
+}
+@media (max-height: 480px) {
+  dialog:has(.launchMusic) {
+    padding-block: 8px;
+  }
+  dialog:has(.launchMusic) > p {
+    display: none;
+  }
+  dialog:has(.launchMusic)
+    :is(.launch, .back, .launchMusic, .switches, .picker) {
+    margin-block: 4px;
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  dialog:has(.launchMusic) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 10px;
+  }
+  dialog:has(.launchMusic) h2 {
+    grid-column: 1/-1;
+  }
+  dialog:has(.launchMusic) h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  dialog:has(.launchMusic) .launchMusic {
+    font-size: 14px;
+  }
+}

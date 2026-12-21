@@ -110,7 +110,35 @@ export function Tardy({ mood = "idle" }: { mood?: Mood }) {
               />
             </>
           )}
-          <g transform="translate(148 119) rotate(-12)" stroke="#b52a25">
+          <g className="charm">
+            <path
+              d="M65 26L144 120L194 25"
+              stroke="#b02616"
+              fill="none"
+              strokeWidth="5"
+            />
+            <path
+              d="M114 113L144 96L174 113V164H114Z"
+              fill="#bf261a"
+              stroke="#ffdb6d"
+              strokeWidth="4"
+            />
+            <text
+              x="128"
+              y="148"
+              fontSize="32"
+              stroke="none"
+              fill="#ffe58c"
+              fontWeight="900"
+            >
+              福
+            </text>
+          </g>
+          <g
+            className="errorSeal"
+            transform="translate(148 119) rotate(-12)"
+            stroke="#b52a25"
+          >
             <rect
               width="67"
               height="26"
